@@ -1,0 +1,72 @@
+# AWIA-BM Synthetic generator prototype
+
+This folder documents the BM0 synthetic data generator. It creates benchmark
+fixtures only; it does not implement a memory engine, retrieval system, or
+mechanism-learning runtime.
+
+## Generate the pilot fixture
+
+From the repository root:
+
+\`\`\`bash
+python -m pip install -e ".[dev]"
+python examples/generate_biomemory_synthetic.py \
+  --output-dir artifacts/biomemory-synthetic-pilot
+\`\`\`
+
+Defaults produce 30 independent worlds: 10 train, 5 validation, 10
+confirmatory, and 5 stress worlds; each world has 200 episodes. The generator
+uses a deterministic balanced M1/M2 assignment across the requested world
+seeds. M1/M2 labels are stored only in evaluator records and the audit
+manifest.
+
+Output layout:
+
+- \`agent-visible/<split>.jsonl\`: event stream available to a memory system.
+- \`evaluator-only/<split>.jsonl\`: per-episode mechanism, latent variables,
+  intervention truth, and other scoring truth.
+- \`audit-manifest.json\`: seeds, split membership, configuration, mechanism
+  assignment, counts, and leakage policy.
+
+**Never mount \`evaluator-only/\` or \`audit-manifest.json\` into the agent's
+runtime or retrieval index.** The two JSONL areas are separate by design.
+
+## Mechanism construction
+
+Both candidate worlds use \(X=0.8Z+0.6U_X\). Under M1,
+\(Y=\beta X+\epsilon_Y\). Under M2, \(Y=(\beta/0.8)Z+\epsilon'_Y\), where
+\(\epsilon'_Y\) is chosen so the observational Gaussian covariance of
+\((X,Y)\) matches M1. With Z hidden and no randomized intervention, the
+observational distributions are therefore designed to be indistinguishable.
+Under a compliant randomized \(do(X)\), the direct effect is \(\beta\) in M1
+and zero in M2.
+
+The generator separately records assignment, actual execution, and observed
+execution status. Rare forced non-compliance cases make the assignment-versus-
+treatment distinction testable. Some execution statuses are withheld from the
+agent and remain available only to the evaluator.
+
+Environment B begins at the configured change point. By default it applies a
+parameter shift; \`--structural-shift\` switches M1/M2 structure instead.
+Counterfactual projections are generated from a fixed unverified planner
+proposal, are tagged \`source_type=simulation\`, and explicitly carry
+\`evidence_eligible=false\`. They are not generated from the hidden true
+mechanism.
+
+## Current limitations
+
+- The current version generates event data, not task prompts or evaluator
+  scores for P1–P6.
+- It has not yet been used in a pilot and establishes no performance result.
+- The world is deliberately low-dimensional and linear-Gaussian; non-Gaussian
+  noise, more complex temporal dynamics, and multi-step mechanisms remain
+  future stress extensions.
+- The M1/M2 observational equivalence guarantee applies to the specified
+  unshifted Gaussian model with Z hidden and no intervention. It is not a
+  general theorem for arbitrary mechanisms or finite samples.
+- External baselines (especially Hindsight) have not yet been installed and
+  behaviorally reproduced against this fixture.
+
+Before using any generated data in a formal comparison, run the leakage tests,
+freeze the generator SHA/configuration, and verify that no evaluator artifacts
+are visible to the agent process.
