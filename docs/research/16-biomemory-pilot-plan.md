@@ -1,6 +1,6 @@
 # AWIA-BM Synthetic Pilot 计划：最小机制学习闭环
 
-版本 0.8｜2026-12-17｜全量 CI 已通过；开发/验证数据质量 Pilot 已提交，运行中
+版本 0.9｜2026-12-17｜全量 CI 已通过；开发/验证数据质量 Pilot 已通过；Hindsight adapter mock 阶段进行中
 
 ## 0. Pilot 目标
 
