@@ -5,12 +5,21 @@ import inspect
 from importlib.metadata import version
 
 from hindsight_client import Hindsight
+from hindsight_client_api.models.memory_item import MemoryItem
 
 
 def main() -> None:
     installed = version("hindsight-client")
     if installed != "1.3.2":
         raise SystemExit(f"expected hindsight-client 1.3.2, found {installed}")
+
+    item_fields = set(MemoryItem.model_fields)
+    required_item_fields = {
+        "content", "timestamp", "context", "document_id",
+        "metadata", "tags", "observation_scopes",
+    }
+    if not required_item_fields.issubset(item_fields):
+        raise SystemExit(f"unexpected MemoryItem schema: {sorted(item_fields)}")
 
     client = Hindsight(base_url="http://127.0.0.1:8888")
     required_async = ("acreate_bank", "aretain_batch", "arecall")
@@ -54,6 +63,7 @@ def main() -> None:
     print(f"hindsight-client={installed}")
     print("async methods: acreate_bank, aretain_batch, arecall")
     print("documents methods: list_documents, get_document")
+    print("MemoryItem field contract: PASS")
     print("required async method parameters: PASS")
     print("No HTTP request or live service was used.")
 
