@@ -334,6 +334,26 @@ def _predict_standardized_polynomial(
     return sum(coef * x**power for power, coef in enumerate(coefficients))
 
 
+
+
+def _bootstrap_sample_indices(
+    rng: random.Random, sample_count: int, block_size: int = 1
+) -> list[int]:
+    """Resample validation indices using IID or non-circular moving blocks."""
+    if block_size < 1 or block_size > sample_count:
+        raise ValueError(
+            "bootstrap_block_size must be between 1 and validation sample count"
+        )
+    if block_size == 1:
+        return [rng.randrange(sample_count) for _ in range(sample_count)]
+    indices: list[int] = []
+    maximum_start = sample_count - block_size
+    while len(indices) < sample_count:
+        start = rng.randrange(maximum_start + 1)
+        indices.extend(range(start, start + block_size))
+    return indices[:sample_count]
+
+
 def audit_polynomial_candidate_coverage(
     samples: Sequence[Sample],
     parent: Parent,
@@ -345,6 +365,7 @@ def audit_polynomial_candidate_coverage(
     bootstrap_samples: int = 500,
     confidence_level: float = 0.95,
     seed: int = 0,
+    bootstrap_block_size: int = 1,
 ) -> FunctionCoverageAudit:
     """Compare declared and diagnostic polynomial families on held-out samples.
 
@@ -400,7 +421,7 @@ def audit_polynomial_candidate_coverage(
     rng = random.Random(seed)
     bootstrap_relative: list[float] = []
     for _ in range(bootstrap_samples):
-        indices = [rng.randrange(validation_size) for _ in range(validation_size)]
+        indices = _bootstrap_sample_indices(rng, validation_size, bootstrap_block_size)
         mean_base = sum(baseline_losses[i] for i in indices) / validation_size
         mean_gain = sum(paired_improvements[i] for i in indices) / validation_size
         bootstrap_relative.append(mean_gain / max(mean_base, 1e-12))
@@ -466,6 +487,7 @@ def audit_interaction_coverage(
     bootstrap_samples: int = 500,
     confidence_level: float = 0.95,
     seed: int = 0,
+    bootstrap_block_size: int = 1,
 ) -> InteractionCoverageAudit:
     """Test whether A*B improves a held-out additive two-variable model.
 
@@ -526,7 +548,7 @@ def audit_interaction_coverage(
     rng = random.Random(seed)
     bootstrap = []
     for _ in range(bootstrap_samples):
-        indices = [rng.randrange(validation_size) for _ in range(validation_size)]
+        indices = _bootstrap_sample_indices(rng, validation_size, bootstrap_block_size)
         base = sum(base_losses[i] for i in indices) / validation_size
         gain = sum(differences[i] for i in indices) / validation_size
         bootstrap.append(gain / max(base, 1e-12))
@@ -567,6 +589,7 @@ def audit_heteroscedastic_noise(
     bootstrap_samples: int = 500,
     confidence_level: float = 0.95,
     seed: int = 0,
+    bootstrap_block_size: int = 1,
 ) -> NoiseVarianceAudit:
     """Test constant versus |parent|-dependent Gaussian residual variance.
 
@@ -645,7 +668,7 @@ def audit_heteroscedastic_noise(
     rng = random.Random(seed)
     bootstrap = []
     for _ in range(bootstrap_samples):
-        indices = [rng.randrange(validation_size) for _ in range(validation_size)]
+        indices = _bootstrap_sample_indices(rng, validation_size, bootstrap_block_size)
         bootstrap.append(sum(differences[i] for i in indices) / validation_size)
     bootstrap.sort()
     tail = (1.0 - confidence_level) / 2.0
@@ -686,6 +709,7 @@ def audit_additional_parent_coverage(
     bootstrap_samples: int = 500,
     confidence_level: float = 0.95,
     seed: int = 0,
+    bootstrap_block_size: int = 1,
 ) -> AdditionalParentAudit:
     """Test whether the unselected observed variable adds held-out mean signal.
 
@@ -773,7 +797,7 @@ def audit_additional_parent_coverage(
     rng = random.Random(seed)
     bootstrap = []
     for _ in range(bootstrap_samples):
-        indices = [rng.randrange(validation_size) for _ in range(validation_size)]
+        indices = _bootstrap_sample_indices(rng, validation_size, bootstrap_block_size)
         base = sum(baseline_losses[i] for i in indices) / validation_size
         gain = sum(differences[i] for i in indices) / validation_size
         bootstrap.append(gain / max(base, 1e-12))
@@ -826,6 +850,7 @@ def audit_heteroscedastic_noise_robust(
     bootstrap_samples: int = 500,
     confidence_level: float = 0.95,
     seed: int = 0,
+    bootstrap_block_size: int = 1,
 ) -> RobustNoiseScaleAudit:
     """Distribution-robust scale-shape probe using log-|residual| and Laplace loss.
 
@@ -915,7 +940,7 @@ def audit_heteroscedastic_noise_robust(
     rng = random.Random(seed)
     bootstrap = []
     for _ in range(bootstrap_samples):
-        indices = [rng.randrange(validation_size) for _ in range(validation_size)]
+        indices = _bootstrap_sample_indices(rng, validation_size, bootstrap_block_size)
         bootstrap.append(sum(differences[i] for i in indices) / validation_size)
     bootstrap.sort()
     tail = (1.0 - confidence_level) / 2.0

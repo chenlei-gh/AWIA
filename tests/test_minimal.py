@@ -905,3 +905,32 @@ def test_mechanism_noise_ar1_rejects_invalid_correlation():
 
     with pytest.raises(ValueError):
         SwitchingCausalWorld(seed=741, noise_ar1=0.99)
+
+
+def test_moving_block_bootstrap_preserves_local_sequence():
+    import random
+    from awia.mechanism_models import _bootstrap_sample_indices
+
+    indices = _bootstrap_sample_indices(random.Random(750), 100, block_size=5)
+    assert len(indices) == 100
+    for start in range(0, 100, 5):
+        block = indices[start:start + 5]
+        assert block == list(range(block[0], block[0] + 5))
+
+
+def test_robust_noise_probe_runs_with_moving_block_bootstrap():
+    from awia.mechanism_models import audit_heteroscedastic_noise_robust
+
+    stream = generate_stream(
+        seed=751, before_change=100, after_change=600, noise_std=0.05,
+        intervention_probability=0.5, b_noise_std=0.0,
+        post_change_regime="B_to_C_heteroscedastic",
+        noise_distribution="student_t3", noise_ar1=0.7,
+    )
+    audit = audit_heteroscedastic_noise_robust(
+        stream[100:], "B", bootstrap_samples=300,
+        confidence_level=1.0 - 0.05 / 4.0, seed=13,
+        bootstrap_block_size=10,
+    )
+    assert audit.validation_size == 180
+    assert audit.status in {"misspecified", "not_detected", "inconclusive"}

@@ -16,7 +16,7 @@ CONFIDENCE = 1.0 - 0.05 / 4.0
 AR1 = 0.7
 
 
-def run_one(seed: int, regime: str, distribution: str) -> dict[str, object]:
+def run_one(seed: int, regime: str, distribution: str, block_size: int) -> dict[str, object]:
     stream = generate_stream(
         seed=seed,
         before_change=600,
@@ -42,15 +42,15 @@ def run_one(seed: int, regime: str, distribution: str) -> dict[str, object]:
     mean_statuses = (
         audit_polynomial_candidate_coverage(
             samples, parent, bootstrap_samples=300, confidence_level=CONFIDENCE,
-            seed=seed + 1_000,
+            seed=seed + 1_000, bootstrap_block_size=block_size,
         ).status,
         audit_additional_parent_coverage(
             samples, parent, bootstrap_samples=300, confidence_level=CONFIDENCE,
-            seed=seed + 2_000,
+            seed=seed + 2_000, bootstrap_block_size=block_size,
         ).status,
         audit_interaction_coverage(
             samples, bootstrap_samples=300, confidence_level=CONFIDENCE,
-            seed=seed + 3_000,
+            seed=seed + 3_000, bootstrap_block_size=block_size,
         ).status,
     )
     if any(status != "not_detected" for status in mean_statuses):
@@ -59,10 +59,12 @@ def run_one(seed: int, regime: str, distribution: str) -> dict[str, object]:
     gaussian = audit_heteroscedastic_noise(
         samples, parent, bootstrap_samples=300,
         confidence_level=CONFIDENCE, seed=seed + 4_000,
+        bootstrap_block_size=block_size,
     )
     robust = audit_heteroscedastic_noise_robust(
         samples, parent, bootstrap_samples=300,
         confidence_level=CONFIDENCE, seed=seed + 5_000,
+        bootstrap_block_size=block_size,
     )
     return {"run": True, "gaussian": gaussian.status, "robust": robust.status}
 
@@ -79,16 +81,18 @@ if __name__ == "__main__":
         ("Student-t3 heteroscedastic AR(1)", "B_to_C_heteroscedastic", "student_t3"),
     )
     print(f"# AR(1) noise correlation={AR1}; seed cohort={SEEDS.start}-{SEEDS.stop - 1}")
-    print("| truth | seeds | gate/run rate | Gaussian misspecified | Gaussian not-detected | Gaussian inconclusive | robust misspecified | robust not-detected | robust inconclusive |")
-    print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
-    for label, regime, distribution in scenarios:
-        rows = [run_one(seed, regime, distribution) for seed in SEEDS]
-        print(
-            f"| {label} | {len(rows)} | {rate(rows, 'run', True):.2f} | "
-            f"{rate(rows, 'gaussian', 'misspecified'):.2f} | "
-            f"{rate(rows, 'gaussian', 'not_detected'):.2f} | "
-            f"{rate(rows, 'gaussian', 'inconclusive'):.2f} | "
-            f"{rate(rows, 'robust', 'misspecified'):.2f} | "
-            f"{rate(rows, 'robust', 'not_detected'):.2f} | "
-            f"{rate(rows, 'robust', 'inconclusive'):.2f} |"
-        )
+    for mode, block_size in (("IID bootstrap", 1), ("moving-block bootstrap (L=10)", 10)):
+        print(f"## {mode}")
+        print("| truth | seeds | gate/run rate | Gaussian misspecified | Gaussian not-detected | Gaussian inconclusive | robust misspecified | robust not-detected | robust inconclusive |")
+        print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+        for label, regime, distribution in scenarios:
+            rows = [run_one(seed, regime, distribution, block_size) for seed in SEEDS]
+            print(
+                f"| {label} | {len(rows)} | {rate(rows, 'run', True):.2f} | "
+                f"{rate(rows, 'gaussian', 'misspecified'):.2f} | "
+                f"{rate(rows, 'gaussian', 'not_detected'):.2f} | "
+                f"{rate(rows, 'gaussian', 'inconclusive'):.2f} | "
+                f"{rate(rows, 'robust', 'misspecified'):.2f} | "
+                f"{rate(rows, 'robust', 'not_detected'):.2f} | "
+                f"{rate(rows, 'robust', 'inconclusive'):.2f} |"
+            )
