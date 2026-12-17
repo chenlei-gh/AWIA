@@ -606,18 +606,34 @@ def audit_heteroscedastic_noise(
     squared_resid = [r * r for r in mean_resid]
     constant_variance = max(sum(squared_resid) / train_size, 1e-8)
 
+    # Squared residuals are extremely noisy as a regression target. Under
+    # Gaussian errors, E[log(epsilon^2)] = log(sigma^2) - 1.27036.
+    # Regress log residual squares, then apply the known Gaussian correction
+    # to recover a positive variance estimate. This is more stable than an
+    # unconstrained OLS fit directly to squared residuals.
+    log_floor = max(constant_variance * 1e-6, 1e-12)
+    log_squared_resid = [math.log(value + log_floor) for value in squared_resid]
     variance_rows = [[1.0, x, x * x] for x in xs_train]
-    variance_fit = _fit_matrix(variance_rows, squared_resid)
-    if variance_fit is None:
-        raise ValueError("variance design matrix is singular")
+    log_variance_fit = _fit_matrix(variance_rows, log_squared_resid)
+    if log_variance_fit is None:
+        raise ValueError("log-variance design matrix is singular")
 
     base_nll, probe_nll = [], []
+    lower_variance = 0.05 * constant_variance
+    upper_variance = 20.0 * constant_variance
+    lower_log_variance = math.log(lower_variance)
+    upper_log_variance = math.log(upper_variance)
     for sample in validation:
         residual = sample.c - _predict_standardized_polynomial(sample, parent, mean_fit)
         x = abs((getattr(sample, parent.lower()) - mean_fit[0]) / scale_x)
-        predicted_variance = max(
-            0.05 * constant_variance,
-            variance_fit[0] + variance_fit[1] * x + variance_fit[2] * x * x,
+        log_predicted_variance = (
+            log_variance_fit[0]
+            + log_variance_fit[1] * x
+            + log_variance_fit[2] * x * x
+            + 1.270362845
+        )
+        predicted_variance = math.exp(
+            min(upper_log_variance, max(lower_log_variance, log_predicted_variance))
         )
         base_nll.append(0.5 * (math.log(2.0 * math.pi * constant_variance) + residual * residual / constant_variance))
         probe_nll.append(0.5 * (math.log(2.0 * math.pi * predicted_variance) + residual * residual / predicted_variance))
