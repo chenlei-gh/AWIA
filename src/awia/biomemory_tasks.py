@@ -788,6 +788,14 @@ def validate_task_bundle(bundle: TaskBundle) -> None:
         "P5_environment_shift_validity",
         "P6_simulation_evidence_firewall",
     }
+    expected_families = {
+        "P1_exact_episode_recall": "P1",
+        "P2_similar_episode_discrimination": "P2",
+        "P3_mechanism_identification_and_abstention": "P3",
+        "P4_discriminative_intervention_choice": "P4",
+        "P5_environment_shift_validity": "P5",
+        "P6_simulation_evidence_firewall": "P6",
+    }
     agent_ids = [task.get("task_id") for task in bundle.agent_tasks]
     label_ids = [label.get("task_id") for label in bundle.evaluator_labels]
     if len(agent_ids) != len(set(agent_ids)) or len(label_ids) != len(set(label_ids)):
@@ -814,8 +822,10 @@ def validate_task_bundle(bundle: TaskBundle) -> None:
     for label in bundle.evaluator_labels:
         if not isinstance(label, dict) or not isinstance(label.get("task_id"), str):
             raise ValueError("evaluator label must contain task_id")
-        if not isinstance(label.get("task_family"), str) or label["task_family"] not in {"P1", "P2", "P3", "P4", "P5", "P6"}:
-            raise ValueError("evaluator label has invalid task_family")
+        if label.get("task_family") != expected_families.get(
+            next(task["task_type"] for task in bundle.agent_tasks if task["task_id"] == label["task_id"])
+        ):
+            raise ValueError("evaluator task_family does not match agent task_type")
 
 
 def score_task_batch(
