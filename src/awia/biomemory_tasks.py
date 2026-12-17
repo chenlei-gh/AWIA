@@ -1087,6 +1087,7 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
             actual_ids = evidence.get(artifact_id)
             if (
                 not isinstance(actual_ids, list)
+                or any(not isinstance(item, str) for item in actual_ids)
                 or len(actual_ids) != len(set(actual_ids))
                 or set(actual_ids) != set(expected_ids)
             ):
@@ -1126,8 +1127,14 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
     if task_type == "P9_dual_timescale_stability_plasticity":
         historical_id = response.get("historical_episode_id")
         current_id = response.get("current_episode_id")
-        historical_ok = historical_id in set(label["historical_episode_ids"])
-        current_ok = current_id in set(label["current_episode_ids"])
+        historical_ok = (
+            isinstance(historical_id, str)
+            and historical_id in set(label["historical_episode_ids"])
+        )
+        current_ok = (
+            isinstance(current_id, str)
+            and current_id in set(label["current_episode_ids"])
+        )
         exception_ids = response.get("exception_episode_ids", [])
         if not isinstance(exception_ids, list):
             exception_ids = []
@@ -1324,6 +1331,7 @@ def score_task_batch(
                     "false_unaffected",
                     "over_invalidation",
                     "missing_revalidation_evidence",
+                    "duplicate_exception_ids",
                 )
             },
             "metrics": metrics,
