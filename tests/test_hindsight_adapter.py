@@ -208,6 +208,29 @@ def test_observation_source_validation_fails_closed():
     )
 
 
+def test_observation_provenance_accepts_sdk_model_objects():
+    from types import SimpleNamespace
+
+    observation = SimpleNamespace(source_fact_ids=["fact-1"])
+    source_facts = {
+        "fact-1": SimpleNamespace(
+            id="fact-1",
+            metadata={
+                "source_type": "real_observation",
+                "episode_id": "episode-1",
+                "environment": "environment-A",
+            },
+        )
+    }
+    assert validate_observation_sources(
+        observation,
+        source_facts,
+        source_facts_truncated=False,
+        expected_episode_id="episode-1",
+        expected_environment="environment-A",
+    )
+
+
 def test_ensure_world_bank_uses_world_scoped_bank_and_observations():
     class FakeClient:
         def __init__(self):
