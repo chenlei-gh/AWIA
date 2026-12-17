@@ -47,3 +47,8 @@
 ## 独立种子复验
 
 首轮使用 seeds 0–29。下一步专项工作流固定使用 seeds 30–59；不改变噪声生成器、训练/验证切分、均值层 gate、bootstrap 次数和判定门槛。只有在独立 cohort 中同样表现出较低误报和较高重尾异方差检出，才进一步考虑默认路由。
+
+
+## 独立复验（seeds 30–59）
+
+独立复验由 [CI run #7](https://github.com/chenlei-gh/AWIA/actions/runs/49963578596) 执行，配对结果见 [实验 35](35-r2c2-robust-scale-replication.md)。Student-t(3) 异方差稳健检出率为 0.63、Gaussian baseline 为 0.20；Gaussian 异方差稳健检出略低（0.70 对 0.77）。因此稳健方法进入后续偏态/污染/时序测试，但不立即替代 Gaussian baseline。

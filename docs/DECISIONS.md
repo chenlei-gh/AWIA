@@ -244,3 +244,12 @@
 - 代价：Gaussian heteroscedastic 检出率从 0.70 降到 0.67；Student-t(3) heteroscedastic 仍有 0.37 未决。
 - 下一步：独立种子复验，并扩展偏态、混合/污染分布、时间相关和多种尺度函数；比较成本和跨环境稳定性。
 - 边界：Laplace score 方法依赖大致对称的尺度族和独立验证样本，不是分布无关检验。
+
+
+## D-031 — 稳健尺度候选的重尾收益通过独立种子复验，但不设为最终默认
+
+- 日期：2026-12-17
+- 决策：保留 robust log-absolute estimator 作为优先候选，进入偏态/污染/序列相关压力测试；暂不删除 Gaussian log-square baseline，也不宣布稳健方法为最终默认。
+- 依据：首轮 seeds 0–29 与独立 seeds 30–59 两轮中，Student-t(3) heteroscedastic detection 分别为 0.60/0.63；Gaussian estimator 分别为 0.30/0.20。Laplace/Student-t(3) homoskedastic 下 robust not_detected rates 分别为 0.90/0.90 和 0.93/0.83；Gaussian baseline 分别为 0.33/0.20 和 0.33/0.00。
+- 代价：Gaussian heteroscedastic detection 两轮分别为 robust 0.67/0.70、Gaussian baseline 0.70/0.77。
+- 边界：只在两个独立 30-seed cohort、当前单变量尺度函数和独立验证数据上成立；还需偏态、污染、时序依赖与跨环境复验。
