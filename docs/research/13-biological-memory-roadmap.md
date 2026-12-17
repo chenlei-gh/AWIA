@@ -290,13 +290,13 @@ G-BM5：
 
 ## 9. 研发顺序与当前授权
 
-当前已批准的是把 BioMemory 纳入 AWIA 总路线图并推进 BM0 研究规格。已完成四个外部系统的稳定 release/commit 固定及第二轮关键代码路径审计；BM0 生成器、P1–P6 任务/评分器 schema 与全量 CI 专项审计通过；开发/验证数据质量 Pilot 已通过（10 development + 5 validation worlds，3,000 episodes，P1–P6 全覆盖，confirmatory/stress 未生成）。覆盖审计同时发现 P1–P6 尚未直接检验差异性重放、机制版本下游重验证和双时间尺度稳定性—可塑性；已在 BM0 设计中新增 P7–P9 规格，必须补齐后才可申请 G-BM0。Hindsight v1.3.2 的纯 adapter、exact document retrieval、mock tests、trusted staging firewall 与 live smoke runner 已提交；SDK 基础合约检查通过，最新 adapter/staging/provenance 回归仍在 CI 队列。尚未启动 Hindsight 服务或执行 live retain/recall/document round-trip，尚未完成评分一致性实验、难度/方差分析或 agent 记忆系统 Pilot。独立 G-BM0 评审尚未进行。当前不代表：
+当前已批准的是把 BioMemory 纳入 AWIA 总路线图并推进 BM0 研究规格。已完成四个外部系统的稳定 release/commit 固定及第二轮关键代码路径审计；BM0 生成器 v0.7.0、P1–P7 任务/评分器与基础 schema CI 已通过；P1–P6 v0.6.0 历史数据质量 Pilot 与 P1–P7 v0.7.0 更新数据质量 Pilot 均已通过（10 development + 5 validation worlds，3,000 episodes，confirmatory/stress 未生成）。P7 使用 Gaussian KL 期望信息增益和双干预臂平衡评分，已补上差异性重放的任务级测试。P8 机制版本下游重验证与 P9 双时间尺度稳定性—可塑性仍待实现与验证，完整 BM0 基准未冻结。Hindsight v1.3.2 的纯 adapter、exact document retrieval、mock tests、trusted staging firewall 与 live smoke runner 已提交；SDK 基础合约检查通过，最新 adapter/staging/provenance 回归仍在 CI 队列。尚未启动 Hindsight 服务或执行 live retain/recall/document round-trip，尚未完成评分一致性实验、难度/方差分析或 agent 记忆系统 Pilot。独立 G-BM0 评审尚未进行。当前不代表：
 - BioMemory 已经实现；
 - 生物启发方案已证明优于 Mem0、Zep、Letta、Hindsight 或其他系统；
 - AWIA 已具备人类式理解、意识或通用学习能力；
 - 现有 R2 机制实验可以被记忆模块替代。
 
-下一项工作是通过 Hindsight adapter 的 mock/CI 验证，随后固定 Hindsight v1.3.2 与 Ollama/embedding/reranker 的可复现配置，完成服务 health、retain/recall/document round-trip、provenance 与隔离审计；再进行 development/validation 的 agent Pilot 和评分/方差分析。数据质量 Pilot 报告见 [BM0 Pilot 报告](19-biomemory-dev-validation-pilot-report.md)。在 BM0 阶段门通过之前，不启动 BM1 记忆引擎实现；任何后续实现都应由单独授权决定。
+下一项工作是通过 Hindsight adapter 的 mock/CI 验证，随后固定 Hindsight v1.3.2 与 Ollama/embedding/reranker 的可复现配置，完成服务 health、retain/recall/document round-trip、provenance 与隔离审计；再进行 development/validation 的 agent Pilot 和评分/方差分析。数据质量 Pilot 报告见 [历史 P1–P6 Pilot 报告](19-biomemory-dev-validation-pilot-report.md) 和 [当前 P1–P7 Pilot 报告](20-biomemory-p1-p7-dev-validation-report.md)。在 BM0 阶段门通过之前，不启动 BM1 记忆引擎实现；任何后续实现都应由单独授权决定。
 
 ## 10. 与 ATG/GMC 的关系
 
