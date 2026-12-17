@@ -66,6 +66,7 @@ def audit_stream(seed: int, regime: str):
     )
     overall_statuses = (
         polynomial_status,
+        additional_parent_status,
         interaction_status,
         noise_status if noise_ran else "inconclusive",
     )
