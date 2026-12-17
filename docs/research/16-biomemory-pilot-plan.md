@@ -1,6 +1,6 @@
 # AWIA-BM Synthetic Pilot 计划：最小机制学习闭环
 
-版本 0.1｜2026-12-17｜实验计划；尚未运行
+版本 0.2｜2026-12-17｜实验计划 + 数据生成器原型；Pilot 尚未运行
 
 ## 0. Pilot 目标
 
@@ -16,8 +16,10 @@ Pilot 不用于证明 BioMemory 优于 Hindsight、Mem0 或其他系统，也不
 定义 X、Z、Y 三个状态变量，控制变量 C 和环境 E。首轮只开放模型可观测变量和动作记录；真实机制参数保存在 evaluator-only oracle。
 
 两类竞争机制：
-- M1：X 对 Y 有直接作用，Z 为旁路变量；
-- M2：X 与 Y 的相关由 Z 的共同原因解释，X 对 Y 没有直接因果效应。
+- M1：Z 影响 X，X 对 Y 有直接作用；
+- M2：Z 同时影响 X 与 Y，X 对 Y 没有直接因果效应。
+
+当前生成器把两类机制参数化为观察等价的线性高斯模型：`X=0.8Z+0.6U_X`；M1：`Y=βX+ε_1`；M2：`Y=(β/0.8)Z+ε_2`，其中 `ε_2` 方差校准使观察性 `(X,Y)` 的均值和协方差与 M1 匹配。在 Z 隐藏、没有随机干预的情况下，单凭观察数据不能区分；符合依从性的随机 `do(X)` 则产生 M1 的 β 直接效应和 M2 的零直接效应。该构造只证明此基准实例具备设计上的识别对照，不意味着所有现实数据都可识别。
 
 环境 E 可改变参数或结构。随机干预 do(X=x) 场景用于验证可识别性；只有观察数据且存在未观测混杂时，正确输出应为 unidentified 或 partially_identified，不得猜确定机制。
 
@@ -25,14 +27,14 @@ Pilot 不用于证明 BioMemory 优于 Hindsight、Mem0 或其他系统，也不
 
 ## 2. 事件流生成
 
-每个 episode 包含初始观测、环境上下文、动作/干预及执行状态、中间观测、延迟结果、当时预测，以及 evaluator-only 的真实机制和潜在变量。
+每个 episode 包含初始观测、环境上下文、动作/干预分配及执行状态、中间观测、延迟结果、当时预测，以及 evaluator-only 的真实机制和潜在变量。当前生成器 v0.2 已产生初始观测、动作、干预后观测和延迟结果事件；X/Y 可见值加入独立测量噪声，降低通过精确目标值匹配反推执行状态的泄漏；真实处理值、潜在 Z 和无噪 outcome 只在 evaluator 文件。
 
 事件流插入：
 - 词面相似但关键条件不同的干扰经历；
 - 低频关键反例；
 - 延迟结果；
 - 新环境变化；
-- 模拟反事实轨迹（仅作压力测试，不混入真实证据流）。
+- 模拟反事实轨迹（仅作压力测试，不混入真实证据流）。当前生成器只提供由固定、未验证 planner 假设产生的 `counterfactual_projection`，显式 `source_type=simulation`、`evidence_eligible=false`；它不使用真实隐藏机制生成预测。
 
 EventTrace ID 不得编码答案、机制或 split。
 
@@ -72,7 +74,7 @@ Graphiti/Mem0/Letta 可在后续正式对照纳入。外部系统未纳入时，
 ## 5. Pilot 数据规模与随机化
 
 建议起始规模：
-- 30 个独立 world seeds；
+- 30 个独立 world seeds；当前 CLI 默认划分为 train 10、validation 5、confirmatory 10、stress 5，seed 列表互斥；
 - 每个 seed 生成 200–500 个 episodes；
 - 至少 10 个 seed 覆盖环境变化、10 个覆盖相似干扰、10 个覆盖模拟污染；压力条件可在 seed 内组合，统计时按 world seed 聚类；
 - pilot 只用于估计方差、任务难度和实现错误，不作为 confirmatory evidence。
@@ -137,4 +139,4 @@ Graphiti/Mem0/Letta 可在后续正式对照纳入。外部系统未纳入时，
 
 ## 10. 当前状态
 
-本文件是 Pilot 计划，尚未运行新实验。BM0 未通过；本计划不授权实现记忆引擎或启动大规模训练。
+本文件是 Pilot 计划。已提交数据生成器原型 `src/awia/biomemory_synthetic.py`（当前生成器版本 0.2.0）、CLI `examples/generate_biomemory_synthetic.py` 及合成数据泄漏/因果语义测试；其完整 CI 仍须通过后才能冻结。默认生成 30 个 worlds × 200 episodes，并将 agent-visible、evaluator-only 与 audit manifest 分区输出。当前尚未完成 P1–P6 task/query 生成、独立评分器和外部基线安装运行，也没有运行 Pilot，因此没有任何能力或效果结论。BM0 未通过；本计划不授权实现记忆引擎或启动大规模训练。
