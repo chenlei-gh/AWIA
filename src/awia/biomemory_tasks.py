@@ -796,22 +796,27 @@ def validate_task_bundle(bundle: TaskBundle) -> None:
         "P5_environment_shift_validity": "P5",
         "P6_simulation_evidence_firewall": "P6",
     }
+    if any(not isinstance(task, dict) for task in bundle.agent_tasks):
+        raise ValueError("each agent task must be an object")
+    if any(not isinstance(label, dict) for label in bundle.evaluator_labels):
+        raise ValueError("each evaluator label must be an object")
     agent_ids = [task.get("task_id") for task in bundle.agent_tasks]
     label_ids = [label.get("task_id") for label in bundle.evaluator_labels]
     if len(agent_ids) != len(set(agent_ids)) or len(label_ids) != len(set(label_ids)):
         raise ValueError("duplicate task IDs")
     if set(agent_ids) != set(label_ids):
         raise ValueError("agent tasks and evaluator labels do not align")
+    tasks_by_id = {task["task_id"]: task for task in bundle.agent_tasks}
 
     for task in bundle.agent_tasks:
-        if not isinstance(task, dict) or set(task) != task_keys:
+        if set(task) != task_keys:
             raise ValueError("agent task has missing or unknown fields")
         try:
             uuid.UUID(task["task_id"])
             uuid.UUID(task["world_id"])
         except (ValueError, TypeError, AttributeError) as exc:
             raise ValueError("task_id and world_id must be UUIDs") from exc
-        if task["task_type"] not in allowed_types:
+        if not isinstance(task["task_type"], str) or task["task_type"] not in allowed_types:
             raise ValueError("unknown task_type")
         if not isinstance(task["query"], str) or not task["query"].strip():
             raise ValueError("task query must be a non-empty string")
@@ -823,7 +828,7 @@ def validate_task_bundle(bundle: TaskBundle) -> None:
         if not isinstance(label, dict) or not isinstance(label.get("task_id"), str):
             raise ValueError("evaluator label must contain task_id")
         if label.get("task_family") != expected_families.get(
-            next(task["task_type"] for task in bundle.agent_tasks if task["task_id"] == label["task_id"])
+            tasks_by_id[label["task_id"]]["task_type"]
         ):
             raise ValueError("evaluator task_family does not match agent task_type")
 
