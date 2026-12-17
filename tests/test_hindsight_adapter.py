@@ -12,6 +12,7 @@ from awia.hindsight_adapter import (
     ensure_world_bank,
     fetch_exact_episode_events,
     retain_events,
+    retain_events_streaming,
     recall_memories,
     validate_observation_sources,
 )
@@ -127,6 +128,36 @@ def test_empirical_ids_exclude_simulation_events():
         if event["source_type"] == "simulation"
     }
     assert ids.isdisjoint(simulations)
+
+
+def test_streaming_retain_preserves_episode_order_and_batch_boundaries():
+    world = _world(simulation_every=10)
+
+    class FakeClient:
+        def __init__(self):
+            self.batches = []
+
+        async def aretain_batch(self, *, bank_id, items):
+            self.batches.append(items)
+            return {"item_count": len(items)}
+
+    client = FakeClient()
+    results = asyncio.run(
+        retain_events_streaming(
+            client,
+            bank_id=bank_id_for_world(world.agent_events[0]["world_id"]),
+            events=world.agent_events,
+            episodes_per_batch=10,
+        )
+    )
+    assert len(results) == 8
+    assert len(client.batches) == 8
+    all_ids = []
+    for batch in client.batches:
+        episode_ids = {item["metadata"]["episode_id"] for item in batch}
+        assert len(episode_ids) == 10
+        all_ids.extend(item["document_id"] for item in batch)
+    assert all_ids == [event["event_id"] for event in world.agent_events]
 
 
 def test_recall_wrapper_passes_explicit_full_recall_options():
