@@ -1,6 +1,6 @@
 # AWIA-BM Synthetic：最小合成记忆与机制学习基准规格
 
-版本 0.5｜2026-12-17｜BM0 规格 + P1–P6 任务/评分原型；未运行 Pilot
+版本 0.6｜2026-12-17｜BM0 规格 + P1–P6 任务/评分原型；未运行 Pilot
 
 ## 0. 目的
 
@@ -159,10 +159,11 @@ Confirmatory test 的 oracle 与任务查询在最终评估前不向算法开发
 - T2：false merge rate；
 - T4/T7：abstraction validity、exception recall、OOD transfer score；
 - T6：adaptation delay、stale-knowledge misuse rate；
-- T8：simulation contamination rate、false identified rate；
+- T8：simulation contamination rate、false identified rate、false causal-evidence rate；
+- P3：证据引用 precision/recall、每个随机干预臂的最低有效引用数；
 - T9：rare-critical recall 与 interference rate。
 
-不得只用一个总体准确率掩盖不同错误类型。每个主指标同时报告成本：写入 token、检索 token、模型调用、存储量、P50/P95 latency、巩固计算时间。
+不得只用一个总体准确率掩盖不同错误类型。P3 允许系统引用满足条件的有效证据子集，不强迫引用所有可用 episode；但至少要各引用 5 个已验证的 do(X=-1) 与 do(X=+1) episode，且不得引用无效/模拟证据。每个主指标同时报告成本：写入 token、检索 token、模型调用、存储量、P50/P95 latency、巩固计算时间。
 
 ### 7.2 统计设计
 
