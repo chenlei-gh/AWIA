@@ -157,10 +157,12 @@ API 字段、metadata 写入/回传路径、tag filter、observation scopes、ex
 - 一 event 一稳定 document_id，content 保留规范 JSON 原文；
 - metadata 全部转成字符串，action event 的 environment tag/metadata 从同 episode 的 agent-visible initial_observation 继承；
 - 使用 observation_scopes=shared；
-- 提供 `retain_events()` / `recall_memories()` 异步封装，Recall 明确分为 raw-fact-only（`all_strict`）与 full（`all`，包含 shared observations），并固定 `include_source_facts` / `include_chunks`；
+- 提供 `ensure_world_bank()`、`retain_events()`、`recall_memories()` 和 `fetch_exact_episode_events()`：Recall 明确分为 raw-fact-only（`all_strict`）与 full（`all`，包含 shared observations），固定 `include_source_facts` / `include_chunks`；P1 通过 Documents API 读取 `original_text`，缺失时 fail closed；
 - 区分 raw-fact-only（all_strict、world/experience）与 full recall（all、world/experience/observation），均要求 source facts/chunks；
 - 仅生成 candidate-only causal evidence chain，要求 action + post-action check + delayed outcome，并检查执行状态、同 episode/world/environment 与时间顺序；
 - observation source validation 对缺失来源、截断、simulation 和跨 episode/environment fail closed。
+- 新增 `src/awia/biomemory_staging.py` 与 `examples/stage_biomemory_agent_visible.py`：可信 staging 进程先校验全部 agent-visible 文件 SHA-256，再只复制选定 split 的 `events.jsonl` 与 `tasks.jsonl`；不复制 evaluator-only、audit manifest 或 split 身份字段。
+- 新增 `examples/run_hindsight_live_smoke.py`：只接受隔离 staging 目录，创建 world bank、retain 一条 episode、通过 Documents API 精确回读，再进行 raw-fact recall；该 live smoke 尚未运行。
 
 新增 `tests/test_hindsight_adapter.py` 覆盖映射、稳定 ID、模拟证据隔离、双干预臂有效候选、Recall 模式和 mock `aretain_batch` 调用。一次早期测试暴露 action event 本身不携带 environment 字段，导致 P3 environment tag 缺失；已修正为从同 episode 的初始观测继承，并增加回归断言。截至 run `50000056971`，adapter 核心映射/来源测试的完整 `pytest -q` 已通过；随后新增 recall wrapper 与更严格的 tag/source-ID 测试仍在最新 CI 队列中，尚不记为已验证。Hindsight SDK 合约 workflow `50000435567` 已通过，实际安装 `hindsight-client==1.3.2` 并验证 `aretain_batch`、`arecall`、`documents.list_documents`、`documents.get_document` 四个 async API 存在；此检查未发送 HTTP 请求，不等于服务集成。
 
