@@ -548,3 +548,17 @@ def test_task_bundle_validator_rejects_unknown_top_level_fields(bundle):
     tampered = replace(bundle, agent_tasks=(task, *bundle.agent_tasks[1:]))
     with pytest.raises(ValueError, match="missing or unknown"):
         validate_task_bundle(tampered)
+
+
+
+def test_task_bundle_validator_rejects_task_family_label_mismatch(bundle):
+    from dataclasses import replace
+
+    label = dict(bundle.evaluator_labels[0])
+    label["task_family"] = "P6" if label["task_family"] != "P6" else "P1"
+    tampered = replace(
+        bundle,
+        evaluator_labels=(label, *bundle.evaluator_labels[1:]),
+    )
+    with pytest.raises(ValueError, match="does not match"):
+        validate_task_bundle(tampered)
