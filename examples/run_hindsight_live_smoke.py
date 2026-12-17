@@ -24,6 +24,7 @@ from awia.hindsight_adapter import (
     retain_events_streaming,
 )
 from awia.biomemory_synthetic import validate_agent_visible
+from awia.biomemory_staging import validate_single_world_bundle
 
 
 def _read_jsonl_objects(path: Path, *, label: str) -> list[dict[str, Any]]:
@@ -48,27 +49,6 @@ def _read_events(path: Path) -> list[dict[str, Any]]:
     return _read_jsonl_objects(path, label="events.jsonl")
 
 
-def _validate_staged_tasks(path: Path, world_id: str) -> None:
-    expected_types = {
-        "P1_exact_episode_recall",
-        "P2_similar_episode_discrimination",
-        "P3_mechanism_identification_and_abstention",
-        "P4_discriminative_intervention_choice",
-        "P5_environment_shift_validity",
-        "P6_simulation_evidence_firewall",
-        "P7_discriminative_replay_selection",
-        "P8_mechanism_version_downstream_revalidation",
-        "P9_dual_timescale_stability_plasticity",
-    }
-    tasks = _read_jsonl_objects(path, label="tasks.jsonl")
-    if any(task.get("world_id") != world_id for task in tasks):
-        raise ValueError("staged tasks contain a different or missing world_id")
-    if len({task.get("task_id") for task in tasks}) != len(tasks):
-        raise ValueError("staged tasks contain duplicate task IDs")
-    if {task.get("task_type") for task in tasks} != expected_types or len(tasks) != len(expected_types):
-        raise ValueError("staged tasks do not contain exactly one P1-P9 task per world")
-
-
 async def _run(args: argparse.Namespace, safe_manifest: dict[str, Any]) -> None:
     base_url = os.environ.get("HINDSIGHT_BASE_URL")
     if not base_url:
@@ -88,9 +68,9 @@ async def _run(args: argparse.Namespace, safe_manifest: dict[str, Any]) -> None:
         or safe_manifest.get("audit_manifest_copied") is not False
     ):
         raise ValueError("staging manifest does not attest evaluator-only isolation")
-    _validate_staged_tasks(args.staging_dir / "tasks.jsonl", world_id)
+    tasks = _read_jsonl_objects(args.staging_dir / "tasks.jsonl", label="tasks.jsonl")
     world_events = events
-    validate_agent_visible(world_events)
+    validate_single_world_bundle(world_events, tasks, world_id)
     episode_id = world_events[0]["episode_id"]
     episode_events = [
         event for event in world_events if event["episode_id"] == episode_id
