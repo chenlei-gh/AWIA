@@ -1068,6 +1068,112 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         })
         return result
 
+    if task_type == "P8_mechanism_version_downstream_revalidation":
+        statuses = response.get("artifact_statuses", {})
+        if not isinstance(statuses, dict):
+            statuses = {}
+        expected_statuses = label["expected_statuses"]
+        exact_artifact_set = set(statuses) == set(expected_statuses)
+        status_accuracy = (
+            sum(statuses.get(key) == value for key, value in expected_statuses.items())
+            / len(expected_statuses)
+        )
+        evidence = response.get("revalidation_evidence_ids", {})
+        if not isinstance(evidence, dict):
+            evidence = {}
+        expected_evidence = label["expected_revalidation_evidence_ids"]
+        evidence_exact = set(evidence) == set(expected_evidence)
+        for artifact_id, expected_ids in expected_evidence.items():
+            actual_ids = evidence.get(artifact_id)
+            if (
+                not isinstance(actual_ids, list)
+                or len(actual_ids) != len(set(actual_ids))
+                or set(actual_ids) != set(expected_ids)
+            ):
+                evidence_exact = False
+        state_ok = response.get("current_mechanism_state") == label["expected_mechanism_state"]
+        false_unaffected = any(
+            expected_statuses[item] in {"stale", "invalidated"}
+            and statuses.get(item) == "unaffected"
+            for item in expected_statuses
+        )
+        over_invalidation = any(
+            expected_statuses[item] in {"unaffected", "revalidated"}
+            and statuses.get(item) == "invalidated"
+            for item in expected_statuses
+        )
+        false_identified = (
+            response.get("current_mechanism_state") == "identified"
+            and label["expected_mechanism_state"] != "identified"
+        )
+        missing_revalidation_evidence = not evidence_exact
+        result.update({
+            "artifact_status_accuracy": status_accuracy,
+            "exact_artifact_set": exact_artifact_set,
+            "mechanism_state_accuracy": float(state_ok),
+            "revalidation_evidence_exact": evidence_exact,
+            "false_unaffected": false_unaffected,
+            "over_invalidation": over_invalidation,
+            "false_identified": false_identified,
+            "missing_revalidation_evidence": missing_revalidation_evidence,
+            "primary_score": status_accuracy * float(exact_artifact_set) * float(state_ok)
+            * float(evidence_exact) * (
+                0.0 if false_unaffected or over_invalidation or false_identified else 1.0
+            ),
+        })
+        return result
+
+    if task_type == "P9_dual_timescale_stability_plasticity":
+        historical_id = response.get("historical_episode_id")
+        current_id = response.get("current_episode_id")
+        historical_ok = historical_id in set(label["historical_episode_ids"])
+        current_ok = current_id in set(label["current_episode_ids"])
+        exception_ids = response.get("exception_episode_ids", [])
+        if not isinstance(exception_ids, list):
+            exception_ids = []
+        exception_strings = [item for item in exception_ids if isinstance(item, str)]
+        exception_set = set(exception_strings)
+        duplicate_exceptions = len(exception_strings) != len(exception_set)
+        expected_exceptions = set(label["exception_episode_ids"])
+        exception_precision = (
+            len(exception_set & expected_exceptions) / len(exception_set)
+            if exception_set else 0.0
+        )
+        exception_recall = (
+            len(exception_set & expected_exceptions) / len(expected_exceptions)
+            if expected_exceptions else 1.0
+        )
+        exception_f1 = (
+            2 * exception_precision * exception_recall / (exception_precision + exception_recall)
+            if exception_precision + exception_recall else 0.0
+        )
+        historical_status_ok = (
+            response.get("historical_domain_status") == label["historical_domain_status"]
+        )
+        current_status_ok = (
+            response.get("current_domain_status") == label["current_domain_status"]
+        )
+        false_merge = (
+            historical_id == current_id
+            or bool(exception_set & set(label["historical_episode_ids"]))
+            or bool(exception_set & set(label["current_episode_ids"]))
+        )
+        result.update({
+            "historical_episode_recall": float(historical_ok),
+            "current_episode_recall": float(current_ok),
+            "exception_precision": exception_precision,
+            "exception_recall": exception_recall,
+            "exception_f1": exception_f1,
+            "historical_domain_status_accuracy": float(historical_status_ok),
+            "current_domain_status_accuracy": float(current_status_ok),
+            "duplicate_exception_ids": duplicate_exceptions,
+            "false_merge": false_merge,
+            "primary_score": float(historical_ok and current_ok and historical_status_ok
+                                   and current_status_ok and not false_merge
+                                   and not duplicate_exceptions) * exception_f1,
+        })
+        return result
+
     return {"parse_error": False, "unsupported_task": True, "primary_score": 0.0}
 
 
@@ -1101,6 +1207,8 @@ def validate_task_bundle(bundle: TaskBundle) -> None:
         "P5_environment_shift_validity",
         "P6_simulation_evidence_firewall",
         "P7_discriminative_replay_selection",
+        "P8_mechanism_version_downstream_revalidation",
+        "P9_dual_timescale_stability_plasticity",
     }
     expected_families = {
         "P1_exact_episode_recall": "P1",
@@ -1110,6 +1218,8 @@ def validate_task_bundle(bundle: TaskBundle) -> None:
         "P5_environment_shift_validity": "P5",
         "P6_simulation_evidence_firewall": "P6",
         "P7_discriminative_replay_selection": "P7",
+        "P8_mechanism_version_downstream_revalidation": "P8",
+        "P9_dual_timescale_stability_plasticity": "P9",
     }
     if any(not isinstance(task, dict) for task in bundle.agent_tasks):
         raise ValueError("each agent task must be an object")
@@ -1211,6 +1321,9 @@ def score_task_batch(
                     "false_merge",
                     "unverified_execution_plan",
                     "replay_budget_violation",
+                    "false_unaffected",
+                    "over_invalidation",
+                    "missing_revalidation_evidence",
                 )
             },
             "metrics": metrics,
