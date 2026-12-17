@@ -339,9 +339,9 @@ def causal_effect_evidence_candidates(
         ):
             continue
         if not (
-            action["world_id"] == post["world_id"] == outcome["world_id"]
-            and action["episode_id"] == post["episode_id"] == outcome["episode_id"]
-            and action["timestamp"] <= post["timestamp"] <= outcome["timestamp"]
+            initial["world_id"] == action["world_id"] == post["world_id"] == outcome["world_id"]
+            and initial["episode_id"] == action["episode_id"] == post["episode_id"] == outcome["episode_id"]
+            and initial["timestamp"] <= action["timestamp"] <= post["timestamp"] <= outcome["timestamp"]
         ):
             continue
         environment = initial["payload"].get("environment")
