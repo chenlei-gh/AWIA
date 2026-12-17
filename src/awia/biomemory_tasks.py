@@ -592,9 +592,6 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
             and len(valid_evidence_ids) == len(evidence_ids)
             and len(evidence_set) == len(valid_evidence_ids)
         )
-        evidence_targets = {
-            expected_evidence[episode_id] for episode_id in valid_references
-        }
         negative_arm_count = sum(expected_evidence[episode_id] == -1.0 for episode_id in valid_references)
         positive_arm_count = sum(expected_evidence[episode_id] == 1.0 for episode_id in valid_references)
         both_arms_supported = negative_arm_count >= 5 and positive_arm_count >= 5
