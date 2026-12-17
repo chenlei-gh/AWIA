@@ -164,12 +164,12 @@ API 字段、metadata 写入/回传路径、tag filter、observation scopes、ex
 - 新增 `src/awia/biomemory_staging.py` 与 `examples/stage_biomemory_agent_visible.py`：可信 staging 进程先校验全部 agent-visible 文件 SHA-256，再只复制选定 split 的 `events.jsonl` 与 `tasks.jsonl`；不复制 evaluator-only、audit manifest 或 split 身份字段。
 - 新增 `examples/run_hindsight_live_smoke.py`：只接受隔离 staging 目录，创建 world bank、retain 一条 episode、通过 Documents API 精确回读，再进行 raw-fact recall；该 live smoke 尚未运行。
 
-新增 `tests/test_hindsight_adapter.py` 覆盖映射、稳定 ID、模拟证据隔离、双干预臂有效候选、Recall 模式和 mock `aretain_batch` 调用。一次早期测试暴露 action event 本身不携带 environment 字段，导致 P3 environment tag 缺失；已修正为从同 episode 的初始观测继承，并增加回归断言。截至 run `50000056971`，adapter 核心映射/来源测试的完整 `pytest -q` 已通过；随后新增 recall wrapper 与更严格的 tag/source-ID 测试仍在最新 CI 队列中，尚不记为已验证。Hindsight SDK 合约 workflow `50000435567` 已通过，实际安装 `hindsight-client==1.3.2` 并验证 `aretain_batch`、`arecall`、`documents.list_documents`、`documents.get_document` 四个 async API 存在；此检查未发送 HTTP 请求，不等于服务集成。
+新增 `tests/test_hindsight_adapter.py` 覆盖映射、稳定 ID、模拟证据隔离、双干预臂有效候选、Recall 模式和 mock `aretain_batch` 调用。一次早期测试暴露 action event 本身不携带 environment 字段，导致 P3 environment tag 缺失；已修正为从同 episode 的初始观测继承，并增加回归断言。Hindsight SDK 完整 contract workflow `50001941024` 已通过，安装 `hindsight-client==1.3.2` 并验证 `MemoryItem` 字段、`acreate_bank`、`aretain_batch`、`arecall` 与 Documents API 的异步方法/参数签名；未发送 HTTP 请求，不等于服务集成。adapter 的 exact-document、P8/P9 provenance、streaming 与 staging 新增测试仍以最新 full pytest CI 为准。
 
 当前尚未：
 - 启动 Hindsight v1.3.2 服务并执行 live retain/recall/document round-trip；
 - 配置并固定 Ollama / embedding / reranker 的模型 digest；
 - 运行服务 health / retain / recall / document API 集成测试；
-- 执行任何 P1–P6 Pilot。
+- 执行任何 agent-level P1–P9 Pilot。
 
 因此此文档是 adapter 设计，不是运行通过或行为复现报告。
