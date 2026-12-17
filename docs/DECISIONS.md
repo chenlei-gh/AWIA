@@ -148,3 +148,11 @@
 - 决策：在受控候选网格中，confirmed consensus 暂用 revision_patience=5；每个窗口的 raw consensus、分数与候选证据仍必须保留。
 - 依据：CI #103：真实结构变化下函数族修订从 raw 2.40 降至 confirmed 1.40，父集确认延迟从 54.1 增至 58.1；patience=10 可降至 1.10，但延迟达 63.1。非线性函数变化下 patience=5 仅把函数族修订从 1.70 降至 1.55。
 - 边界：相邻窗口高度重叠，不是独立证据；patience 只平滑状态发布，不能增加因果识别强度。R2-B2 部分支持，不宣称根治状态抖动。
+
+
+## D-021 — 模型适配性必须经过 held-out 候选覆盖诊断
+
+- 日期：2026-12-17
+- 决策：候选空间内的最优 BIC 只代表相对候选排名，不证明候选空间充分。R2-C 使用独立验证段和明确函数族 probe 诊断候选覆盖，并保留 misspecified / not_detected / inconclusive 三种状态。
+- 依据：R1-C 已证明线性候选集会把函数族错设混入父集变化；R2-C 第一项实验以 degree-3 probe 检查 degree-2 候选是否存在显著 held-out 收益。
+- 边界：单一 cubic probe 不能证明一般模型适配性；not_detected 仅表示当前测试探针未发现超过阈值的改善。

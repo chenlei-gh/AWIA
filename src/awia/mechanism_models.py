@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+import random
 from typing import Literal, Sequence
 
 from .synthetic import Sample
@@ -278,3 +279,149 @@ class MechanismFamilyRevisionModel:
         if self.best_fit is None:
             return 0.0
         return self.best_fit.predict(sample)
+
+
+CoverageStatus = Literal["misspecified", "not_detected", "inconclusive"]
+
+
+@dataclass(frozen=True)
+class FunctionCoverageAudit:
+    """Held-out test of whether an omitted higher-order function improves prediction."""
+
+    parent: Parent
+    baseline_degree: int
+    probe_degree: int
+    train_size: int
+    validation_size: int
+    baseline_validation_mse: float
+    probe_validation_mse: float
+    relative_improvement: float
+    relative_improvement_ci_low: float
+    relative_improvement_ci_high: float
+    status: CoverageStatus
+
+
+def _fit_standardized_polynomial(
+    samples: Sequence[Sample], parent: Parent, degree: int
+) -> tuple[float, float, tuple[float, ...]] | None:
+    xs = [float(getattr(sample, parent.lower())) for sample in samples]
+    ys = [float(sample.c) for sample in samples]
+    mean_x = sum(xs) / len(xs)
+    scale_x = math.sqrt(sum((x - mean_x) ** 2 for x in xs) / len(xs))
+    if scale_x < 1e-10:
+        return None
+    design = [
+        [((x - mean_x) / scale_x) ** power for power in range(degree + 1)]
+        for x in xs
+    ]
+    size = degree + 1
+    xtx = [
+        [sum(row[i] * row[j] for row in design) for j in range(size)]
+        for i in range(size)
+    ]
+    xty = [sum(row[i] * y for row, y in zip(design, ys)) for i in range(size)]
+    coefficients = _solve(xtx, xty)
+    if coefficients is None:
+        return None
+    return mean_x, scale_x, tuple(coefficients)
+
+
+def _predict_standardized_polynomial(
+    sample: Sample, parent: Parent, fit: tuple[float, float, tuple[float, ...]]
+) -> float:
+    mean_x, scale_x, coefficients = fit
+    x = (float(getattr(sample, parent.lower())) - mean_x) / scale_x
+    return sum(coef * x**power for power, coef in enumerate(coefficients))
+
+
+def audit_polynomial_candidate_coverage(
+    samples: Sequence[Sample],
+    parent: Parent,
+    *,
+    baseline_degree: int = 2,
+    probe_degree: int = 3,
+    train_fraction: float = 0.7,
+    minimum_relative_improvement: float = 0.10,
+    bootstrap_samples: int = 500,
+    seed: int = 0,
+) -> FunctionCoverageAudit:
+    """Compare declared and diagnostic polynomial families on held-out samples.
+
+    The chronological prefix fits both models. The suffix is reserved for
+    paired loss comparison. A bootstrap lower confidence bound above the
+    practical-improvement threshold flags the declared family as misspecified
+    for this probe. A negative result only says this probe was not detected.
+    """
+    if parent not in {"A", "B"}:
+        raise ValueError("parent must be A or B")
+    if baseline_degree < 1 or probe_degree <= baseline_degree:
+        raise ValueError("probe_degree must be greater than baseline_degree >= 1")
+    if not 0.5 <= train_fraction <= 0.9:
+        raise ValueError("train_fraction must be between 0.5 and 0.9")
+    if not 0.0 <= minimum_relative_improvement < 1.0:
+        raise ValueError("minimum_relative_improvement must be in [0, 1)")
+    if bootstrap_samples < 100:
+        raise ValueError("bootstrap_samples must be at least 100")
+
+    data = list(samples)
+    train_size = int(len(data) * train_fraction)
+    validation_size = len(data) - train_size
+    required_train = max(4 * (probe_degree + 1), 20)
+    if train_size < required_train or validation_size < 12:
+        raise ValueError(
+            f"need at least {required_train} training and 12 validation samples"
+        )
+    train, validation = data[:train_size], data[train_size:]
+    baseline_fit = _fit_standardized_polynomial(train, parent, baseline_degree)
+    probe_fit = _fit_standardized_polynomial(train, parent, probe_degree)
+    if baseline_fit is None or probe_fit is None:
+        raise ValueError("polynomial design matrix is singular")
+
+    baseline_losses: list[float] = []
+    probe_losses: list[float] = []
+    for sample in validation:
+        base_error = sample.c - _predict_standardized_polynomial(sample, parent, baseline_fit)
+        probe_error = sample.c - _predict_standardized_polynomial(sample, parent, probe_fit)
+        baseline_losses.append(base_error * base_error)
+        probe_losses.append(probe_error * probe_error)
+
+    baseline_mse = sum(baseline_losses) / validation_size
+    probe_mse = sum(probe_losses) / validation_size
+    relative_improvement = (
+        baseline_mse - probe_mse
+    ) / max(baseline_mse, 1e-12)
+    paired_improvements = [
+        base - probe for base, probe in zip(baseline_losses, probe_losses)
+    ]
+
+    rng = random.Random(seed)
+    bootstrap_relative: list[float] = []
+    for _ in range(bootstrap_samples):
+        indices = [rng.randrange(validation_size) for _ in range(validation_size)]
+        mean_base = sum(baseline_losses[i] for i in indices) / validation_size
+        mean_gain = sum(paired_improvements[i] for i in indices) / validation_size
+        bootstrap_relative.append(mean_gain / max(mean_base, 1e-12))
+    bootstrap_relative.sort()
+    ci_low = bootstrap_relative[max(0, int(0.025 * bootstrap_samples))]
+    ci_high = bootstrap_relative[min(bootstrap_samples - 1, int(0.975 * bootstrap_samples))]
+
+    if ci_low > minimum_relative_improvement:
+        status: CoverageStatus = "misspecified"
+    elif ci_high < minimum_relative_improvement:
+        status = "not_detected"
+    else:
+        status = "inconclusive"
+
+    return FunctionCoverageAudit(
+        parent=parent,
+        baseline_degree=baseline_degree,
+        probe_degree=probe_degree,
+        train_size=train_size,
+        validation_size=validation_size,
+        baseline_validation_mse=baseline_mse,
+        probe_validation_mse=probe_mse,
+        relative_improvement=relative_improvement,
+        relative_improvement_ci_low=ci_low,
+        relative_improvement_ci_high=ci_high,
+        status=status,
+    )

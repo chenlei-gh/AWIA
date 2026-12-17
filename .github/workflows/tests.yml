@@ -39,3 +39,5 @@ jobs:
         run: python examples/run_mechanism_family_threshold_sweep.py
       - name: Run mechanism-family persistence sweep
         run: python examples/run_mechanism_family_persistence_sweep.py
+      - name: Run candidate-family coverage and misspecification audit
+        run: python examples/run_candidate_coverage_audit.py

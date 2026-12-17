@@ -593,3 +593,56 @@ def test_mechanism_family_revision_patience_must_be_positive():
 
     with pytest.raises(ValueError):
         MechanismFamilyRevisionModel(revision_patience=0)
+
+
+def test_candidate_coverage_audit_detects_cubic_outside_candidate_grid():
+    from awia.mechanism_models import audit_polynomial_candidate_coverage
+
+    stream = generate_stream(
+        seed=401, before_change=100, after_change=1, noise_std=0.05,
+        intervention_probability=0.5, b_noise_std=0.0,
+        post_change_regime="B_to_C_cubic",
+    )
+    audit = audit_polynomial_candidate_coverage(
+        stream[:100], "B", bootstrap_samples=300, seed=4
+    )
+    assert audit.status == "misspecified"
+    assert audit.relative_improvement_ci_low > 0.10
+
+
+def test_candidate_coverage_audit_does_not_flag_covered_quadratic_family():
+    from awia.mechanism_models import audit_polynomial_candidate_coverage
+
+    stream = generate_stream(
+        seed=402, before_change=100, after_change=1, noise_std=0.05,
+        intervention_probability=0.5, b_noise_std=0.0,
+        post_change_regime="B_to_C_nonlinear",
+    )
+    audit = audit_polynomial_candidate_coverage(
+        stream[:100], "B", bootstrap_samples=300, seed=5
+    )
+    assert audit.status == "not_detected"
+
+
+def test_candidate_coverage_audit_requires_independent_validation_samples():
+    import pytest
+    from awia.mechanism_models import audit_polynomial_candidate_coverage
+
+    stream = generate_stream(
+        seed=403, before_change=20, after_change=1, post_change_regime="B_to_C"
+    )
+    with pytest.raises(ValueError):
+        audit_polynomial_candidate_coverage(stream[:20], "B")
+
+
+def test_candidate_coverage_misspecification_maps_to_causal_status():
+    from awia.causal_status import CausalClaimEvidence, assess_causal_claim
+
+    result = assess_causal_claim(
+        CausalClaimEvidence(
+            model_adequacy="misspecified",
+            candidate_space_exhaustive=True,
+            function_space_validated=False,
+        )
+    )
+    assert result.status == "model_misspecified"
