@@ -1,7 +1,9 @@
 # AWIA-BM P1–P7 development/validation data-quality pilot
 
 Date: 2026-12-17  
-Status: **PASS — data generation and task coverage only**  
+Status: **PASS — historical v0.7.0 P1–P7 data generation/task coverage only**
+
+Historical note: superseded by the [P1–P9 v0.3.0 report](21-biomemory-p1-p9-dev-validation-report.md); retained for audit history.  
 Workflow: [50002791041](https://github.com/chenlei-gh/AWIA/actions/runs/50002791041)  
 Run source commit: `45b8e3dbfd658f056d19271fe275596664d34a4f`
 
