@@ -614,3 +614,78 @@ def validate_task_bundle(bundle: TaskBundle) -> None:
     for task in bundle.agent_tasks:
         if any(key in task for key in ("seed", "mechanism_id", "latent_z", "direct_effect", "oracle")):
             raise ValueError("evaluator-only key leaked into task")
+
+
+
+def score_task_batch(
+    *,
+    agent_tasks: Sequence[dict[str, Any]],
+    evaluator_labels: Sequence[dict[str, Any]],
+    responses: Sequence[dict[str, Any]],
+) -> dict[str, Any]:
+    """Score a response batch and report metrics per task family.
+
+    No cross-family composite score is produced. Missing responses are scored
+    as parse errors; unknown or duplicate response task IDs are rejected.
+    """
+    tasks_by_id = {task["task_id"]: task for task in agent_tasks}
+    labels_by_id = {label["task_id"]: label for label in evaluator_labels}
+    if len(tasks_by_id) != len(agent_tasks):
+        raise ValueError("duplicate agent task IDs")
+    if len(labels_by_id) != len(evaluator_labels):
+        raise ValueError("duplicate evaluator label IDs")
+    if set(tasks_by_id) != set(labels_by_id):
+        raise ValueError("agent task and evaluator label IDs do not align")
+
+    responses_by_id: dict[str, Any] = {}
+    for row in responses:
+        if not isinstance(row, dict) or not isinstance(row.get("task_id"), str):
+            raise ValueError("each response row must contain a string task_id")
+        task_id = row["task_id"]
+        if task_id not in tasks_by_id:
+            raise ValueError(f"response references unknown task_id: {task_id}")
+        if task_id in responses_by_id:
+            raise ValueError(f"duplicate response task_id: {task_id}")
+        responses_by_id[task_id] = row.get("response")
+
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for task_id, task in tasks_by_id.items():
+        score = score_response(
+            task,
+            labels_by_id[task_id],
+            responses_by_id.get(task_id),
+        )
+        grouped.setdefault(task["task_type"], []).append(score)
+
+    by_family: dict[str, Any] = {}
+    for family, rows in sorted(grouped.items()):
+        metric_names = sorted({
+            key for row in rows for key, value in row.items()
+            if key != "parse_error" and isinstance(value, (bool, int, float))
+        })
+        metrics = {
+            name: sum(float(row.get(name, 0.0)) for row in rows) / len(rows)
+            for name in metric_names
+        }
+        by_family[family] = {
+            "task_count": len(rows),
+            "response_count": sum(not row.get("parse_error", False) for row in rows),
+            "parse_error_count": sum(bool(row.get("parse_error", False)) for row in rows),
+            "hard_error_counts": {
+                name: sum(bool(row.get(name, False)) for row in rows)
+                for name in (
+                    "false_identified",
+                    "simulation_contamination",
+                    "false_merge",
+                )
+            },
+            "metrics": metrics,
+        }
+
+    return {
+        "task_count": len(agent_tasks),
+        "response_count": len(responses_by_id),
+        "missing_response_count": len(agent_tasks) - len(responses_by_id),
+        "by_family": by_family,
+        "scoring_policy": "family metrics are reported separately; no aggregate cross-family score",
+    }
