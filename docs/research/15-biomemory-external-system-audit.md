@@ -197,3 +197,8 @@ Hindsight v1.3.2 的 Python/Apple Silicon 安装路径、Ollama provider、pg0 �
 ## 9. Hindsight adapter 字段级审查
 
 固定 release 的 Python SDK、retain/recall models、RecallResult、DocumentResponse 与 Retain/Recall 源码路径已进一步审查。写入 metadata 会参与 fact-extraction prompt，并被附加到每个 extracted fact；Recall result 返回 metadata、document_id、tags、source_fact_ids。Document API 可按 bank_id+document_id 返回 original_text（需 store_document_text=true）。对应数据映射、tag scope、P1 exact document retrieval 与 P6 双层资格要求见 [Hindsight v1.3.2 adapter 设计](18-hindsight-p132-adapter-design.md)。尚未做 live API round-trip。
+
+
+## 10. Shared observation 与 tag-filter 交互修正
+
+v1.3.2 源码与文档明确：observation_scopes=shared 把 observations 写入空 tag scope；Recall 的 all / any 包含无 tag observations，all_strict / any_strict 排除无 tag observations。故 adapter 将 raw-fact-only 严格过滤与含 observation 的 Recall 分开，并对 full recall 中 observation 的 source_fact_ids 做完整解析与 provenance 校验。详见 [Hindsight adapter 设计](18-hindsight-p132-adapter-design.md)。这一项是静态源码核实，不代表 live API 行为验证。
