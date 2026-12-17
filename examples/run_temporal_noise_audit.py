@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import statistics
-from collections.abc import Callable
-
 from awia.mechanism_models import (
     MechanismFamilyRevisionModel,
     audit_polynomial_candidate_coverage,
@@ -138,7 +136,7 @@ def _summary(rows: dict[int, dict[str, object]], method: str) -> dict[str, objec
     }
 
 
-def _print_summary_table(rows_by_seed: dict[int, dict[str, object]], method: str) -> None:
+def _print_summary_table(method: str) -> None:
     unit = "NLL gain" if method == "gaussian" else "Laplace-loss gain"
     print(f"### {method} probe ({unit}; CI level={CONFIDENCE:.4f})")
     print(
@@ -242,7 +240,7 @@ if __name__ == "__main__":
         print(f"\n## {block_label}")
         SCENARIO_RESULTS = results_by_block[block_size]
         for method in ("gaussian", "robust"):
-            _print_summary_table({}, method)
+            _print_summary_table(method)
 
     iid = results_by_block[1]
     for block_label, block_size in BOOTSTRAPS[1:]:
