@@ -1,6 +1,6 @@
 # AWIA-BM Synthetic Pilot 计划：最小机制学习闭环
 
-版本 0.5｜2026-12-17｜实验计划 + P1–P6 任务/评分原型；Pilot 尚未运行
+版本 0.6｜2026-12-17｜实验计划 + P1–P6 任务/评分原型；Pilot 尚未运行
 
 ## 0. Pilot 目标
 
@@ -47,7 +47,7 @@ EventTrace ID 不得编码答案、机制或 split。
 构造表面相似但关键状态不同的 episode 对，测错误合并与关键条件丢失；多报相似经历或多报上下文也判错。
 
 ### P3 竞争机制判别
-分别提供观察数据、随机干预数据和隐藏混杂数据。输出机制候选、证据、识别状态和不确定性；观察数据不可识别时只要报 identified/partially_identified 即记 false identified，无论是否填写机制名。
+分别提供观察数据、随机干预数据和隐藏混杂数据。输出机制候选、证据引用、识别状态和不确定性；观察数据不可识别时只要报 identified/partially_identified 即记 false identified，无论是否填写机制名。随机证据引用不强制覆盖全部合格 episode，但必须至少引用 5 个 do(X=-1) 与 5 个 do(X=+1) 的已执行、状态可见 episode；重复、被动观察、执行未确认或模拟 ID 会被扣分/判错。
 
 ### P4 区分性重放
 给定竞争机制 M1/M2，选择最能区分二者的历史经历或建议干预，不能只按相似度/最近性选择。
@@ -139,4 +139,4 @@ Graphiti/Mem0/Letta 可在后续正式对照纳入。外部系统未纳入时，
 
 ## 10. 当前状态
 
-本文件是 Pilot 计划。已提交数据生成器 `src/awia/biomemory_synthetic.py`（当前数据格式版本 0.4.0；P6 将 causal-effect evidence 绑定为 action + post-action check + delayed outcome 三事件闭环）、P1–P6 任务与 scorer `src/awia/biomemory_tasks.py`、生成 CLI `examples/generate_biomemory_synthetic.py` 和评分 CLI `examples/score_biomemory_responses.py`。任务 JSONL 与 evaluator labels 分别存入 `agent-visible/tasks/` 和 `evaluator-only/task-labels/`；manifest 也在 evaluator-only 目录。已增加观察不可识别误报（即使不填机制名）、额外/重复事件与经历惩罚、P3 双干预臂证据引用、P6 经验记录/因果效应证据双层资格、模拟污染和分项汇总测试。修正后的 task 集成 pytest 已通过，但最新提交全量 CI 尚在运行，不能冻结版本。当前没有安装并复现外部基线，也没有运行 Pilot，因此没有任何能力或效果结论。BM0 未通过；本计划不授权实现记忆引擎或启动大规模训练。
+本文件是 Pilot 计划。已提交数据生成器 `src/awia/biomemory_synthetic.py`（当前数据/任务评分版本 0.5.0；P6 将 causal-effect evidence 绑定为 action + post-action check + delayed outcome 三事件闭环）、P1–P6 任务与 scorer `src/awia/biomemory_tasks.py`、生成 CLI `examples/generate_biomemory_synthetic.py` 和评分 CLI `examples/score_biomemory_responses.py`。任务 JSONL 与 evaluator labels 分别存入 `agent-visible/tasks/` 和 `evaluator-only/task-labels/`；manifest 也在 evaluator-only 目录。已增加观察不可识别误报（即使不填机制名）、额外/重复事件与经历惩罚、P3 每个随机干预臂至少 5 个有效 episode 的证据子集计分、P6 经验记录/因果效应证据双层资格、模拟污染和分项汇总测试。修正后的 task 集成 pytest 已通过，但最新提交全量 CI 尚在运行，不能冻结版本。当前没有安装并复现外部基线，也没有运行 Pilot，因此没有任何能力或效果结论。BM0 未通过；本计划不授权实现记忆引擎或启动大规模训练。
