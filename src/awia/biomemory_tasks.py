@@ -6,6 +6,7 @@ constructed separately and must never be mounted into an agent runtime.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 import random
 import uuid
 from typing import Any, Sequence
@@ -495,6 +496,33 @@ def generate_tasks(
             if row["episode_id"] in p7_valid_ids
         }
         replay_budget = 6
+        reference = p7_valid_by_target[-1.0][0]
+        params = reference["mechanism_parameters"]
+        beta_contrast = params["observational_covariance_xy"]
+        measurement_variance = reference["y_measurement_noise_std"] ** 2
+        sigma_m1_squared = 0.8 ** 2
+        sigma_m2_squared = (
+            params["observational_variance_y"] - (beta_contrast / 0.8) ** 2
+        )
+        if reference["mechanism_id"] == "M1":
+            true_mean = beta_contrast
+            true_variance = sigma_m1_squared + measurement_variance
+            alternative_mean = 0.0
+            alternative_variance = sigma_m2_squared + measurement_variance
+        else:
+            true_mean = 0.0
+            true_variance = sigma_m2_squared + measurement_variance
+            alternative_mean = beta_contrast
+            alternative_variance = sigma_m1_squared + measurement_variance
+        kl_per_episode = 0.5 * (
+            math.log(alternative_variance / true_variance)
+            + (
+                true_variance
+                + (true_mean - alternative_mean) ** 2
+            ) / alternative_variance
+            - 1.0
+        )
+        optimal_information_gain = replay_budget * kl_per_episode
         task = _make_task(
             rng,
             world_id,
@@ -520,7 +548,8 @@ def generate_tasks(
                 "eligible_target_by_episode": target_by_candidate,
                 "replay_budget": replay_budget,
                 "optimal_balanced_count_per_arm": 3,
-                "optimal_utility": 1.0,
+                "kl_per_episode_nats": kl_per_episode,
+                "optimal_information_gain_nats": optimal_information_gain,
             },
         )
 
