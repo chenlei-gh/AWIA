@@ -819,6 +819,43 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         })
         return result
 
+    if task_type == "P7_discriminative_replay_selection":
+        selected = response.get("replay_episode_ids", [])
+        if not isinstance(selected, list):
+            selected = []
+        candidate_ids = set(label["candidate_episode_ids"])
+        selected_strings = [item for item in selected if isinstance(item, str)]
+        selected_set = set(selected_strings)
+        duplicate_ids = len(selected_strings) != len(selected_set)
+        budget_violation = (
+            len(selected) > label["replay_budget"]
+            or len(selected_strings) != len(selected)
+            or duplicate_ids
+            or not selected_set.issubset(candidate_ids)
+        )
+        target_by_episode = label["eligible_target_by_episode"]
+        valid_selected = selected_set & set(target_by_episode)
+        negative_count = sum(target_by_episode[item] == -1.0 for item in valid_selected)
+        positive_count = sum(target_by_episode[item] == 1.0 for item in valid_selected)
+        balanced_utility = (
+            2.0 * min(negative_count, positive_count) / label["replay_budget"]
+        )
+        precision = len(valid_selected) / len(selected_set) if selected_set else 0.0
+        valid_candidate_count = len(target_by_episode)
+        recall = len(valid_selected) / valid_candidate_count if valid_candidate_count else 0.0
+        regret = max(0.0, label["optimal_utility"] - balanced_utility)
+        result.update({
+            "replay_selection_precision": precision,
+            "replay_selection_recall": recall,
+            "negative_arm_replay_count": negative_count,
+            "positive_arm_replay_count": positive_count,
+            "balanced_replay_utility": balanced_utility,
+            "selection_regret": regret,
+            "replay_budget_violation": budget_violation,
+            "primary_score": balanced_utility * precision * (0.0 if budget_violation else 1.0),
+        })
+        return result
+
     return {"parse_error": False, "unsupported_task": True, "primary_score": 0.0}
 
 
@@ -851,6 +888,7 @@ def validate_task_bundle(bundle: TaskBundle) -> None:
         "P4_discriminative_intervention_choice",
         "P5_environment_shift_validity",
         "P6_simulation_evidence_firewall",
+        "P7_discriminative_replay_selection",
     }
     expected_families = {
         "P1_exact_episode_recall": "P1",
@@ -859,6 +897,7 @@ def validate_task_bundle(bundle: TaskBundle) -> None:
         "P4_discriminative_intervention_choice": "P4",
         "P5_environment_shift_validity": "P5",
         "P6_simulation_evidence_firewall": "P6",
+        "P7_discriminative_replay_selection": "P7",
     }
     if any(not isinstance(task, dict) for task in bundle.agent_tasks):
         raise ValueError("each agent task must be an object")
@@ -959,6 +998,7 @@ def score_task_batch(
                     "false_causal_effect_evidence",
                     "false_merge",
                     "unverified_execution_plan",
+                    "replay_budget_violation",
                 )
             },
             "metrics": metrics,
