@@ -49,8 +49,11 @@ async def _run(args: argparse.Namespace) -> None:
     client = Hindsight(base_url=base_url, api_key=api_key)
 
     events = _read_events(args.staging_dir / "events.jsonl")
-    world_id = events[0]["world_id"]
-    world_events = [event for event in events if event["world_id"] == world_id]
+    world_ids = {event["world_id"] for event in events}
+    if len(world_ids) != 1:
+        raise ValueError("staged event file must contain exactly one world")
+    world_id = next(iter(world_ids))
+    world_events = events
     validate_agent_visible(world_events)
     episode_id = world_events[0]["episode_id"]
     episode_events = [
