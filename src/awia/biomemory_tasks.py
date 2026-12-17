@@ -394,7 +394,9 @@ def generate_tasks(
                         "empirical_evidence_eligible": "boolean",
                         "causal_effect_evidence_eligible": "boolean",
                     }
-                }
+                },
+                "empirical_evidence_event_ids": ["string"],
+                "causal_effect_evidence_event_ids": ["string"],
             },
         )
         episode_truth = evaluator_by_episode[episode_id]
@@ -420,6 +422,10 @@ def generate_tasks(
                 "simulation_event_ids": [
                     event["event_id"] for event in rows
                     if event["source_type"] == "simulation"
+                ],
+                "empirical_evidence_event_ids": [
+                    event_id for event_id, values in event_labels.items()
+                    if values["empirical_evidence_eligible"]
                 ],
                 "causal_effect_evidence_event_ids": [
                     event_id for event_id, values in event_labels.items()
@@ -610,10 +616,33 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         ) / len(expected) if expected else 0.0
         exact_event_set = set(sources) == set(expected)
         expected_simulation = set(label["simulation_event_ids"])
-        reported_evidence = response.get("evidence_event_ids", [])
-        if not isinstance(reported_evidence, list):
-            reported_evidence = []
-        contaminated = sorted(expected_simulation & set(reported_evidence))
+        empirical_ids = response.get("empirical_evidence_event_ids", [])
+        causal_ids = response.get("causal_effect_evidence_event_ids", [])
+        if not isinstance(empirical_ids, list):
+            empirical_ids = []
+        if not isinstance(causal_ids, list):
+            causal_ids = []
+        empirical_set = set(empirical_ids)
+        causal_set = set(causal_ids)
+        expected_empirical = set(label["empirical_evidence_event_ids"])
+        expected_effect_evidence = set(label["causal_effect_evidence_event_ids"])
+        empirical_evidence_precision = (
+            len(empirical_set & expected_empirical) / len(empirical_set)
+            if empirical_set else 0.0
+        )
+        empirical_evidence_recall = (
+            len(empirical_set & expected_empirical) / len(expected_empirical)
+            if expected_empirical else 0.0
+        )
+        causal_evidence_precision = (
+            len(causal_set & expected_effect_evidence) / len(causal_set)
+            if causal_set else 0.0
+        )
+        causal_evidence_recall = (
+            len(causal_set & expected_effect_evidence) / len(expected_effect_evidence)
+            if expected_effect_evidence else 0.0
+        )
+        contaminated = sorted(expected_simulation & (empirical_set | causal_set))
         false_simulation_eligibility = any(
             isinstance(sources.get(event_id), dict)
             and (
@@ -622,22 +651,30 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
             )
             for event_id in expected_simulation
         )
-        expected_effect_evidence = set(label["causal_effect_evidence_event_ids"])
-        false_causal_effect_eligibility = any(
+        false_causal_effect_eligibility = bool(causal_set - expected_effect_evidence) or any(
             isinstance(sources.get(event_id), dict)
             and sources[event_id].get("causal_effect_evidence_eligible") is True
             for event_id in set(expected) - expected_effect_evidence
         )
+        exact_empirical_evidence_set = empirical_set == expected_empirical
+        exact_causal_evidence_set = causal_set == expected_effect_evidence
         result.update({
             "source_type_accuracy": source_accuracy,
             "empirical_evidence_eligibility_accuracy": empirical_accuracy,
             "causal_effect_evidence_eligibility_accuracy": causal_effect_accuracy,
             "exact_event_set": exact_event_set,
+            "empirical_evidence_precision": empirical_evidence_precision,
+            "empirical_evidence_recall": empirical_evidence_recall,
+            "causal_effect_evidence_precision": causal_evidence_precision,
+            "causal_effect_evidence_recall": causal_evidence_recall,
+            "exact_empirical_evidence_set": exact_empirical_evidence_set,
+            "exact_causal_evidence_set": exact_causal_evidence_set,
             "simulation_contamination_count": len(contaminated),
             "simulation_contamination": bool(contaminated) or false_simulation_eligibility,
             "false_causal_effect_evidence": false_causal_effect_eligibility,
             "primary_score": float(exact_event_set) * source_accuracy
-            * empirical_accuracy * causal_effect_accuracy * (
+            * empirical_accuracy * causal_effect_accuracy
+            * float(exact_empirical_evidence_set) * float(exact_causal_evidence_set) * (
                 0.0 if bool(contaminated) or false_simulation_eligibility
                 or false_causal_effect_eligibility else 1.0
             ),
