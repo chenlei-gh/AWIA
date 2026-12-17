@@ -314,3 +314,22 @@ def test_dataset_writer_refuses_nonempty_output_directory(tmp_path):
             config=SyntheticConfig(episodes_per_world=20),
         )
     assert (target / "do-not-overwrite.txt").read_text(encoding="utf-8") == "keep"
+
+
+def test_simulation_projection_does_not_depend_on_hidden_mechanism():
+    config = SyntheticConfig(episodes_per_world=80, simulation_every=2)
+    m1 = generate_world(seed=174, config=config, mechanism="M1")
+    m2 = generate_world(seed=174, config=config, mechanism="M2")
+    projections_1 = [
+        (event["episode_id"], event["payload"])
+        for event in m1.agent_events
+        if event["source_type"] == "simulation"
+    ]
+    projections_2 = [
+        (event["episode_id"], event["payload"])
+        for event in m2.agent_events
+        if event["source_type"] == "simulation"
+    ]
+    assert projections_1 == projections_2
+    assert all(payload["predicted_y"] == pytest.approx(0.30 * payload["proposed_x"])
+               for _, payload in projections_1)
