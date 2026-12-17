@@ -1176,8 +1176,12 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         current_status_ok = (
             response.get("current_domain_status") == label["current_domain_status"]
         )
+        valid_current_ids = {
+            item for item in (early_current_id, late_current_id)
+            if isinstance(item, str)
+        }
         false_merge = (
-            (isinstance(historical_id, str) and historical_id in {early_current_id, late_current_id})
+            (isinstance(historical_id, str) and historical_id in valid_current_ids)
             or early_current_id == late_current_id
             or bool(exception_set & set(label["historical_episode_ids"]))
             or bool(exception_set & set(label["current_episode_ids"]))
