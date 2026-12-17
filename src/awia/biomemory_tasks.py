@@ -758,18 +758,64 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
     return {"parse_error": False, "unsupported_task": True, "primary_score": 0.0}
 
 
+def _contains_forbidden_task_key(value: object) -> bool:
+    forbidden = {
+        "seed", "split", "mechanism", "mechanism_id", "true_mechanism",
+        "mechanism_hint", "latent_z", "direct_effect", "direct_causal_effect",
+        "oracle", "true_y", "outcome_y", "intervention_executed",
+        "rare_noncompliance", "structural_noise",
+    }
+    if isinstance(value, dict):
+        return any(
+            key in forbidden or _contains_forbidden_task_key(item)
+            for key, item in value.items()
+        )
+    if isinstance(value, (list, tuple)):
+        return any(_contains_forbidden_task_key(item) for item in value)
+    return False
+
+
 def validate_task_bundle(bundle: TaskBundle) -> None:
-    """Fail closed on task-label crossover and duplicate task IDs."""
-    agent_ids = [task["task_id"] for task in bundle.agent_tasks]
-    label_ids = [label["task_id"] for label in bundle.evaluator_labels]
+    """Validate task schemas, nested leakage, UUIDs and evaluator alignment."""
+    import uuid
+
+    task_keys = {"task_id", "world_id", "task_type", "query", "response_schema"}
+    allowed_types = {
+        "P1_exact_episode_recall",
+        "P2_similar_episode_discrimination",
+        "P3_competing_mechanism_identification",
+        "P4_discriminative_intervention_choice",
+        "P5_environmental_validity_update",
+        "P6_evidence_provenance_audit",
+    }
+    agent_ids = [task.get("task_id") for task in bundle.agent_tasks]
+    label_ids = [label.get("task_id") for label in bundle.evaluator_labels]
     if len(agent_ids) != len(set(agent_ids)) or len(label_ids) != len(set(label_ids)):
         raise ValueError("duplicate task IDs")
     if set(agent_ids) != set(label_ids):
         raise ValueError("agent tasks and evaluator labels do not align")
-    for task in bundle.agent_tasks:
-        if any(key in task for key in ("seed", "mechanism_id", "latent_z", "direct_effect", "oracle")):
-            raise ValueError("evaluator-only key leaked into task")
 
+    for task in bundle.agent_tasks:
+        if not isinstance(task, dict) or set(task) != task_keys:
+            raise ValueError("agent task has missing or unknown fields")
+        try:
+            uuid.UUID(task["task_id"])
+            uuid.UUID(task["world_id"])
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("task_id and world_id must be UUIDs") from exc
+        if task["task_type"] not in allowed_types:
+            raise ValueError("unknown task_type")
+        if not isinstance(task["query"], str) or not task["query"].strip():
+            raise ValueError("task query must be a non-empty string")
+        if not isinstance(task["response_schema"], dict):
+            raise ValueError("response_schema must be an object")
+        if _contains_forbidden_task_key(task):
+            raise ValueError("evaluator-only key leaked into nested agent task")
+    for label in bundle.evaluator_labels:
+        if not isinstance(label, dict) or not isinstance(label.get("task_id"), str):
+            raise ValueError("evaluator label must contain task_id")
+        if not isinstance(label.get("task_family"), str) or label["task_family"] not in {"P1", "P2", "P3", "P4", "P5", "P6"}:
+            raise ValueError("evaluator label has invalid task_family")
 
 
 def score_task_batch(
