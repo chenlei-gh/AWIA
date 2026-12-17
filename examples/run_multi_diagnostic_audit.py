@@ -16,7 +16,7 @@ SEEDS = range(30)
 
 def audit_stream(seed: int, regime: str):
     stream = generate_stream(
-        seed=seed, before_change=100, after_change=100, noise_std=0.05,
+        seed=seed, before_change=600, after_change=600, noise_std=0.05,
         intervention_probability=0.5, b_noise_std=0.0, post_change_regime=regime,
     )
     samples = stream[100:]
