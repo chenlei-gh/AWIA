@@ -8,6 +8,19 @@
 
 证据等级：A=官方源代码/文档直接支持；B=项目方公开性能声明；C=基于公开材料的研究解释，仍需实验验证。
 
+## 0.1 固定代码快照（本轮）
+
+以下是本轮在官方仓库读取关键文件时使用的 main HEAD commit：
+
+| 项目 | 仓库 | 审计 commit |
+|---|---|---|
+| Hindsight | https://github.com/hindsightai/hindsight | c48e03cb5a40892b520a85688cea0569a357c4c8 |
+| Mem0 | https://github.com/mem0ai/mem0 | 01e71093f862b7a76d83384433f7be3a955da06e |
+| Graphiti | https://github.com/getzep/graphiti | 7a8efd5b27a24be9f9e9201568b7d3a09a67a6bf |
+| Letta Code | https://github.com/letta-ai/letta-code | a8565e61cb1d898aaf8140c194dce697049b9b65 |
+
+本轮关键文件：Hindsight README.md；Mem0 mem0/memory/main.py；Graphiti graphiti_core/graphiti.py；Letta Code src/agent/prompts/letta.md。注意这些是滚动 main 分支快照，不是稳定 release。正式实验仍须优先选择稳定 tag 并固定其 commit；若没有合适 tag，才以这些 SHA 作为临时可复现版本。
+
 ## 1. 核心结论
 
 **重大修正：此前 BM0 对 Hindsight 的定位低估了其能力。**
@@ -139,6 +152,6 @@ Hindsight 已明确提供 world facts、experiences、observations、mental mode
 
 ## 8. 审计裁决
 
-第一轮架构与接口审计完成。Hindsight 升级为 P0 最强近邻。AWIA 的差异化目标从“生物式记忆架构”收窄为“记忆驱动的可验证世界机制学习与主动因果实验”。
+第一轮架构/接口审计与关键入口代码快照审查已完成，并固定了四个仓库 HEAD commit。Hindsight 升级为 P0 最强近邻。AWIA 的差异化目标从“生物式记忆架构”收窄为“记忆驱动的可验证世界机制学习与主动因果实验”。
 
-**状态：第一轮审计完成；深度代码审计、固定版本复现和公平比较未完成。G-BM0 不通过。**
+**状态：关键入口代码已审查；完整数据流/存储模型追踪、稳定 release 复现和公平比较未完成。G-BM0 不通过。**
