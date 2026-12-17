@@ -161,7 +161,7 @@ API 字段、metadata 写入/回传路径、tag filter、observation scopes、ex
 - 仅生成 candidate-only causal evidence chain，要求 action + post-action check + delayed outcome，并检查执行状态、同 episode/world/environment 与时间顺序；
 - observation source validation 对缺失来源、截断、simulation 和跨 episode/environment fail closed。
 
-新增 `tests/test_hindsight_adapter.py` 覆盖映射、稳定 ID、模拟证据隔离、双干预臂有效候选、Recall 模式和 mock `aretain_batch` 调用。一次早期测试暴露 action event 本身不携带 environment 字段，导致 P3 environment tag 缺失；已修正为从同 episode 的初始观测继承，并增加回归断言。最新 CI 正在验证修订版本。
+新增 `tests/test_hindsight_adapter.py` 覆盖映射、稳定 ID、模拟证据隔离、双干预臂有效候选、Recall 模式和 mock `aretain_batch` 调用。一次早期测试暴露 action event 本身不携带 environment 字段，导致 P3 environment tag 缺失；已修正为从同 episode 的初始观测继承，并增加回归断言。最新 adapter 代码/测试对应 Actions run `50000056971` 的完整 `pytest -q` 已通过；该 run 后续机制族专项审计仍在运行，因此此处只确认单元测试，不提前宣称全量 CI 完成。
 
 当前尚未：
 - 在本地安装 Hindsight v1.3.2；
