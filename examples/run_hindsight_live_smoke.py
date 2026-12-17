@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -93,10 +94,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--staging-dir", type=Path, required=True)
     args = parser.parse_args()
-    if not (args.staging_dir / "staging-manifest.json").is_file():
-        raise SystemExit("staging-manifest.json is required; stage data with the trusted staging CLI first")
-    if (args.staging_dir / "evaluator-only").exists() or (args.staging_dir / "audit-manifest.json").exists():
-        raise SystemExit("staging directory contains forbidden evaluator-only content")
+    allowed = {"events.jsonl", "tasks.jsonl", "staging-manifest.json"}
+    present = {path.name for path in args.staging_dir.iterdir()}
+    if present != allowed:
+        raise SystemExit("staging directory must contain only events.jsonl, tasks.jsonl, and staging-manifest.json")
+    manifest_path = args.staging_dir / "staging-manifest.json"
+    safe_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    expected = safe_manifest.get("staged_files_sha256")
+    if not isinstance(expected, dict) or set(expected) != {"events.jsonl", "tasks.jsonl"}:
+        raise SystemExit("staging manifest has an invalid file hash map")
+    for name, digest in expected.items():
+        actual = hashlib.sha256((args.staging_dir / name).read_bytes()).hexdigest()
+        if actual != digest:
+            raise SystemExit(f"staged file SHA-256 mismatch: {name}")
     asyncio.run(_run(args))
 
 
