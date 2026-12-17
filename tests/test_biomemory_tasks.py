@@ -38,6 +38,7 @@ def bundle(world):
 
 
 def test_generates_all_nine_task_families_without_label_leakage(bundle):
+    assert bundle.audit_record["task_generator_version"] == "0.3.0"
     families = {task["task_type"] for task in bundle.agent_tasks}
     assert families == {
         "P1_exact_episode_recall",
