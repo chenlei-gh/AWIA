@@ -19,6 +19,18 @@ def main() -> None:
         if method is None or not inspect.iscoroutinefunction(method):
             raise SystemExit(f"missing async SDK method: {name}")
 
+    retain_params = set(inspect.signature(client.aretain_batch).parameters)
+    if not {"bank_id", "items"}.issubset(retain_params):
+        raise SystemExit(f"unexpected aretain_batch signature: {sorted(retain_params)}")
+
+    recall_params = set(inspect.signature(client.arecall).parameters)
+    required_recall = {
+        "bank_id", "query", "max_tokens", "types", "tags", "tags_match",
+        "include_chunks", "include_source_facts",
+    }
+    if not required_recall.issubset(recall_params):
+        raise SystemExit(f"unexpected arecall signature: {sorted(recall_params)}")
+
     documents = getattr(client, "documents", None)
     if documents is None:
         raise SystemExit("missing client.documents API")
@@ -31,6 +43,7 @@ def main() -> None:
     print(f"hindsight-client={installed}")
     print("async methods: aretain_batch, arecall")
     print("documents methods: list_documents, get_document")
+    print("required async method parameters: PASS")
     print("No HTTP request or live service was used.")
 
 
