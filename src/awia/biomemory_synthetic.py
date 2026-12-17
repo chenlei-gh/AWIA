@@ -457,9 +457,9 @@ def generate_dataset(
             (evaluator_task_root, evaluator_task_rows),
         ):
             task_path = directory / f"{split}.jsonl"
-            with task_path.open("w", encoding="utf-8", newline="\\n") as handle:
+            with task_path.open("w", encoding="utf-8", newline="\n") as handle:
                 for row in rows:
-                    handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\\n")
+                    handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
 
         split_counts[split] = {
             "world_count": len(seeds),
