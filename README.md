@@ -31,6 +31,7 @@ These are working hypotheses and labels, not established contributions.
 - [Gated research roadmap](docs/research/11-roadmap.md)
 - [BioMemory research roadmap](docs/research/13-biological-memory-roadmap.md)
 - [Autonomous capability formation and AGI research gates](docs/research/22-autonomous-capability-formation.md)
+- [Unified cognitive architecture and attention-control framework](docs/research/23-unified-cognitive-architecture.md)
 - [BioMemory BM0 research design](docs/research/13-biological-memory-bm0-design.md)
 - [BioMemory synthetic benchmark specification](docs/research/14-biological-memory-benchmark-spec.md)
 - [BioMemory external systems audit](docs/research/15-biomemory-external-system-audit.md)
@@ -109,9 +110,11 @@ AWIA has two parallel research tracks with independent stage gates:
 - **W — world-mechanism learning:** R2-C2 has completed the current AR(1) temporal-noise audit, but reliable time-dependent noise diagnosis is **not established**. The next W task is residual-autocorrelation diagnosis, explicit AR(1) error modeling / prewhitening, and dynamic conditional-variance probes with coverage calibration before deciding whether to enter R2-D strong-baseline comparison.
 - **BM — bio-inspired memory:** P1–P9 task/scorer specifications and development/validation data-quality pilots are complete. This does **not** establish agent memory performance. Hindsight v1.3.2 adapter/staging and live-smoke code exist, but service installation, live retain/recall/document round-trip, agent-level P1–P9 pilot, scorer calibration, and independent G-BM0 review remain outstanding. BM1 implementation remains gated on G-BM0 and separate authorization.
 
+AWIA 的总体框架现明确区分基础神经网络注意力与认知注意力/执行控制：底层优先复用成熟开源算子，标准 Attention/SDPA 为兼容基线；DeepSeek MLA/DSA 是待适配候选，FlashMLA 受模型、硬件和版本约束。AWIA 自主研究目标驱动选择、内部记忆路由、信息分配和计算预算控制。该方向当前处于架构规格阶段，尚无认知控制能力验证。
+
 The new **Autonomous Capability Formation (ACF)** research objective is cross-cutting, not a third independent module track. Its CF0–CF5 specification defines how to test whether a system can form a reusable method from limited experience, transfer it to hidden tasks, recognize applicability boundaries, retain and revise it, and compose capabilities. It does not claim AGI or a validated capability.
 
-The latest known main-branch commit at this update is `e7027b751dd4d34aa29ae0e0ced8f62c00f57829`; its push-triggered `tests` workflow run `50007079523` completed successfully. This CI result is not evidence that Hindsight live integration or agent-level memory performance has been validated.
+This update changes research documentation only; it does not claim that new attention-control code, DeepSeek backend integration, Hindsight live integration, or agent-level memory performance has been implemented or validated. Check the repository's current Actions runs for the latest code-validation status.
 
 Before building a large model, continue with the roadmap's small, falsifiable experiments and strong baselines. The prototype remains a research platform, not evidence of general intelligence.
 
