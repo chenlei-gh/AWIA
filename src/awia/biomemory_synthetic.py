@@ -437,7 +437,7 @@ def validate_agent_visible(events: Sequence[dict]) -> None:
 
         timestamp = event.get("timestamp")
         if not isinstance(timestamp, str) or not re.fullmatch(
-            r"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z", timestamp
+            r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z", timestamp
         ):
             raise ValueError("timestamp must be an ISO-8601 UTC timestamp")
         try:
