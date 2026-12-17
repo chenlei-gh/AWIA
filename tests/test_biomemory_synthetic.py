@@ -185,6 +185,12 @@ def test_dataset_writer_separates_world_seed_splits_and_oracle(tmp_path):
     assert all("mechanism_id" not in row for row in agent_rows)
     assert all("mechanism_id" in row for row in oracle_rows)
     assert {row["episode_id"] for row in agent_rows} == {row["episode_id"] for row in oracle_rows}
+    manifest_path = tmp_path / "evaluator-only" / "audit-manifest.json"
+    assert manifest_path.exists()
+    assert not (tmp_path / "audit-manifest.json").exists()
+    saved_manifest = json.loads(manifest_path.read_text())
+    assert len(saved_manifest["generator_source_sha256"]) == 64
+    assert len(saved_manifest["configuration_sha256"]) == 64
 
 
 def test_dataset_writer_rejects_seed_overlap_between_splits(tmp_path):
@@ -295,3 +301,16 @@ def test_hidden_execution_status_cannot_be_read_from_an_exact_sensor_copy():
         assert action["payload"]["execution_status"] == "unknown"
         if record["rare_noncompliance"]:
             assert measured_x != action["payload"]["target_x"]
+
+
+def test_dataset_writer_refuses_nonempty_output_directory(tmp_path):
+    target = tmp_path / "existing"
+    target.mkdir()
+    (target / "do-not-overwrite.txt").write_text("keep", encoding="utf-8")
+    with pytest.raises(FileExistsError, match="not empty"):
+        generate_dataset(
+            seed_splits={"train": [501]},
+            output_dir=target,
+            config=SyntheticConfig(episodes_per_world=20),
+        )
+    assert (target / "do-not-overwrite.txt").read_text(encoding="utf-8") == "keep"
