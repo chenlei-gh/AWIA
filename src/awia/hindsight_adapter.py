@@ -168,10 +168,11 @@ def causal_effect_evidence_candidates(
 
     candidates = []
     for episode_id, rows in grouped.items():
+        initial = rows.get("initial_observation")
         action = rows.get("action")
         post = rows.get("post_action_observation")
         outcome = rows.get("delayed_outcome")
-        if not action or not post or not outcome:
+        if not initial or not action or not post or not outcome:
             continue
         payload = action["payload"]
         if (
@@ -189,11 +190,12 @@ def causal_effect_evidence_candidates(
             and action["timestamp"] <= post["timestamp"] <= outcome["timestamp"]
         ):
             continue
-        environments = {
-            row["payload"].get("environment")
-            for row in (action, post, outcome)
-        }
-        if len(environments) != 1 or None in environments:
+        environment = initial["payload"].get("environment")
+        if (
+            not isinstance(environment, str)
+            or post["payload"].get("environment") != environment
+            or outcome["payload"].get("environment") != environment
+        ):
             continue
         candidates.append(
             {
@@ -201,7 +203,7 @@ def causal_effect_evidence_candidates(
                 "action_event_id": action["event_id"],
                 "post_action_event_id": post["event_id"],
                 "delayed_outcome_event_id": outcome["event_id"],
-                "environment": next(iter(environments)),
+                "environment": environment,
                 "target_x": payload.get("target_x"),
                 "evidence_status": "candidate_only",
             }
