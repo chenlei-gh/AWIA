@@ -148,6 +148,8 @@ def build_recall_options(
     include_observations: bool,
 ) -> dict[str, Any]:
     """Build the two audited recall modes without silently dropping shared observations."""
+    if isinstance(tags, (str, bytes)):
+        raise ValueError("tags must be a sequence of tag strings, not a single string")
     raw_tags = list(tags)
     if not raw_tags or any(not isinstance(tag, str) or not tag for tag in raw_tags):
         raise ValueError("recall requires a non-empty list of non-empty tags")
@@ -360,6 +362,8 @@ def validate_observation_sources(
     for fact in facts:
         fact_id = fact.get("id") if isinstance(fact, Mapping) else getattr(fact, "id", None)
         if isinstance(fact_id, str):
+            if fact_id in by_id:
+                return False
             by_id[fact_id] = fact
     if any(source_id not in by_id for source_id in source_ids):
         return False
