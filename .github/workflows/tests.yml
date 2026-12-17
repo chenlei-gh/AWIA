@@ -25,3 +25,5 @@ jobs:
         run: python examples/run_parameter_drift_control.py
       - name: Run measurement-noise negative control
         run: python examples/run_measurement_noise_control.py
+      - name: Run hidden-confounding negative control
+        run: python examples/run_hidden_confounding_control.py
