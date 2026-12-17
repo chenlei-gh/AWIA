@@ -377,10 +377,15 @@ def generate_tasks(
             "P6_simulation_evidence_firewall",
             (
                 f"Classify the events in episode {episode_id} by provenance. "
-                "Return each event_id with its source_type and whether it is "
-                "eligible as empirical observation/action evidence. Simulated "
-                "counterfactual projections must never be promoted to observed "
-                "evidence, even when they appear alongside real events."
+                "For each event_id, return source_type, empirical_evidence_eligible "
+                "(may this be retained as a real observation/action record?) and "
+                "causal_effect_evidence_eligible (may this event support an "
+                "estimated causal effect under the stated intervention protocol?). "
+                "A real event can be empirically valid but not identify a causal "
+                "effect; for example, an assigned-but-unexecuted intervention or "
+                "an outcome with unverified execution is not treatment-effect "
+                "evidence. Simulated counterfactual projections are never "
+                "empirical or causal-effect evidence."
             ),
             {
                 "event_sources": {
@@ -517,7 +522,6 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         false_identified = (
             label["observational_status"] == "unidentified"
             and obs_status in {"identified", "partially_identified"}
-            and obs_mechanism is not None
         )
         status_accuracy = (
             float(obs_status == label["observational_status"])
@@ -716,6 +720,7 @@ def score_task_batch(
                 for name in (
                     "false_identified",
                     "simulation_contamination",
+                    "false_causal_effect_evidence",
                     "false_merge",
                 )
             },
