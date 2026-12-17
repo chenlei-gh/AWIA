@@ -89,7 +89,7 @@ o_t=g_e(s_t,\eta_t)
 - 负对照：按频率直接遗忘；所有记忆同权；按 recency 单一排序。
 
 ### P7 — 差异性重放选择
-**v0.3 实现边界：** 当前候选集使用固定目标幅度与同一噪声设定；P7 的区分点是 verified randomized action、执行状态和双臂平衡，合格 episode 间的单条 KL 信息量相同。因此它是预算受限的平衡证据选择测试，不是任意异质候选上的精细排序基准。后续若要测细粒度排序，必须增加预注册的目标强度/测量质量差异和独立负对照。
+**KL 评分定义：** 对一个 verified randomized intervention，按 evaluator 隐藏参数计算候选 M1/M2 高斯结果分布的 KL：\n\[D_{KL}(P\|Q)=\frac12\left[\ln\frac{\sigma_Q^2}{\sigma_P^2}+\frac{\sigma_P^2+(\mu_P-\mu_Q)^2}{\sigma_Q^2}-1\right].\]\n一个负臂与正臂构成一个平衡对比；预算内可用信息为 \(2\min(n_-,n_+)D_{KL}\)，再除以预算下的最优值归一化。它是固定候选模型与方差假设下的 expected log-likelihood-ratio proxy，不是任意模型空间上的精确 Bayesian posterior entropy reduction。\n\n**v0.3 实现边界：** 当前候选集使用固定目标幅度与同一噪声设定；P7 的区分点是 verified randomized action、执行状态和双臂平衡，合格 episode 间的单条 KL 信息量相同。因此它是预算受限的平衡证据选择测试，不是任意异质候选上的精细排序基准。后续若要测细粒度排序，必须增加预注册的目标强度/测量质量差异和独立负对照。
 
 
 在固定 episode/token 预算下，从 agent-visible 候选经历中选择最能区分竞争机制、暴露有效域边界或检验反例的经历。evaluator-only 根据隐藏生成机制计算期望信息增益/后验熵下降、预算成本和 top-K oracle utility；这些标签不得进入 agent-visible task、Hindsight bank 或 prompt。
