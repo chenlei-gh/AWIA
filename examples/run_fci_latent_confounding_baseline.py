@@ -89,15 +89,15 @@ def run_one(seed: int) -> dict[str, bool | int]:
         print("FCI diagnostic: node names=", [node.get_name() for node in obs_graph.get_nodes()])
         print("FCI diagnostic: graph edges=", [str(edge) for edge in obs_graph.get_graph_edges()])
         print("FCI diagnostic: raw graph matrix=", np.asarray(obs_graph.graph).tolist())
-    ac = edge_between(obs_graph, "A", "C")
-    ab = edge_between(obs_graph, "A", "B")
-    bc = edge_between(obs_graph, "B", "C")
-    do_a_ac = edge_between(do_a_graph, "A", "C")
+    ac = edge_between(obs_graph, "X1", "X3")
+    ab = edge_between(obs_graph, "X1", "X2")
+    bc = edge_between(obs_graph, "X2", "X3")
+    do_a_ac = edge_between(do_a_graph, "X1", "X3")
 
     circle_circle = (
         ac is not None
-        and endpoint_at(ac, "A") == Endpoint.CIRCLE
-        and endpoint_at(ac, "C") == Endpoint.CIRCLE
+        and endpoint_at(ac, "X1") == Endpoint.CIRCLE
+        and endpoint_at(ac, "X3") == Endpoint.CIRCLE
     )
     directed_a_to_c = (
         ac is not None
