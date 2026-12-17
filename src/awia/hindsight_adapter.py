@@ -19,7 +19,9 @@ def bank_id_for_world(world_id: str) -> str:
     return f"awia-bm-{world_id}"
 
 
-def _metadata_for_event(event: Mapping[str, Any]) -> dict[str, str]:
+def _metadata_for_event(
+    event: Mapping[str, Any], episode_environment: str | None = None
+) -> dict[str, str]:
     payload = event["payload"]
     metadata = {
         "event_id": str(event["event_id"]),
@@ -28,7 +30,7 @@ def _metadata_for_event(event: Mapping[str, Any]) -> dict[str, str]:
         "event_type": str(event["event_type"]),
         "source_type": str(event["source_type"]),
     }
-    environment = payload.get("environment")
+    environment = payload.get("environment", episode_environment)
     if environment is not None:
         metadata["environment"] = str(environment)
 
@@ -49,14 +51,16 @@ def _metadata_for_event(event: Mapping[str, Any]) -> dict[str, str]:
     return metadata
 
 
-def _tags_for_event(event: Mapping[str, Any]) -> list[str]:
+def _tags_for_event(
+    event: Mapping[str, Any], episode_environment: str | None = None
+) -> list[str]:
     payload = event["payload"]
     tags = [
         f"episode:{event['episode_id']}",
         f"event:{event['event_type']}",
         f"source:{event['source_type']}",
     ]
-    environment = payload.get("environment")
+    environment = payload.get("environment", episode_environment)
     if environment is not None:
         tags.append(f"environment:{environment}")
 
@@ -71,7 +75,9 @@ def _tags_for_event(event: Mapping[str, Any]) -> list[str]:
     return sorted(set(tags))
 
 
-def _event_to_retain_item(event: Mapping[str, Any]) -> dict[str, Any]:
+def _event_to_retain_item(
+    event: Mapping[str, Any], episode_environment: str | None = None
+) -> dict[str, Any]:
     content = json.dumps(event, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return {
         "content": content,
@@ -81,8 +87,8 @@ def _event_to_retain_item(event: Mapping[str, Any]) -> dict[str, Any]:
             f"event_type={event['event_type']}; source_type={event['source_type']}"
         ),
         "document_id": event["event_id"],
-        "metadata": _metadata_for_event(event),
-        "tags": _tags_for_event(event),
+        "metadata": _metadata_for_event(event, episode_environment),
+        "tags": _tags_for_event(event, episode_environment),
         "observation_scopes": "shared",
     }
 
@@ -95,7 +101,17 @@ def build_retain_items(events: Sequence[dict[str, Any]]) -> list[dict[str, Any]]
     world_ids = {event["world_id"] for event in events}
     if len(world_ids) != 1:
         raise ValueError("one Hindsight bank must contain exactly one world")
-    items = [_event_to_retain_item(event) for event in events]
+    episode_environments = {
+        event["episode_id"]: event["payload"]["environment"]
+        for event in events
+        if event["event_type"] == "initial_observation"
+    }
+    if len(episode_environments) == 0:
+        raise ValueError("each episode must have an initial observation")
+    items = [
+        _event_to_retain_item(event, episode_environments.get(event["episode_id"]))
+        for event in events
+    ]
     document_ids = [item["document_id"] for item in items]
     if len(document_ids) != len(set(document_ids)):
         raise ValueError("document_id values must be unique")
