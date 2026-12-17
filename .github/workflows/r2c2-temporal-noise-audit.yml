@@ -28,5 +28,5 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[dev,causal]"
       - run: python -m pytest -q
-      - name: Run AR(1) temporal-noise audit (iid-bootstrap baseline)
+      - name: Run AR(1) temporal-noise audit with IID and block-length sensitivity
         run: python examples/run_temporal_noise_audit.py

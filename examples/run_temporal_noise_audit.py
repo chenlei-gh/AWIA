@@ -1,4 +1,4 @@
-"""Temporal-noise stress test for iid-bootstrap heteroscedasticity probes."""
+"""AR(1) temporal-noise stress test across IID and moving-block bootstrap lengths."""
 from __future__ import annotations
 
 from awia.mechanism_models import (
@@ -81,7 +81,12 @@ if __name__ == "__main__":
         ("Student-t3 heteroscedastic AR(1)", "B_to_C_heteroscedastic", "student_t3"),
     )
     print(f"# AR(1) noise correlation={AR1}; seed cohort={SEEDS.start}-{SEEDS.stop - 1}")
-    for mode, block_size in (("IID bootstrap", 1), ("moving-block bootstrap (L=10)", 10)):
+    for mode, block_size in (
+        ("IID bootstrap", 1),
+        ("moving-block bootstrap (L=5)", 5),
+        ("moving-block bootstrap (L=10)", 10),
+        ("moving-block bootstrap (L=20)", 20),
+    ):
         print(f"## {mode}")
         print("| truth | seeds | gate/run rate | Gaussian misspecified | Gaussian not-detected | Gaussian inconclusive | robust misspecified | robust not-detected | robust inconclusive |")
         print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
