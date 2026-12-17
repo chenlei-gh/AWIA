@@ -18,7 +18,7 @@ from typing import Literal, Mapping, Sequence
 
 Mechanism = Literal["M1", "M2"]
 SplitName = Literal["train", "validation", "confirmatory", "stress"]
-GENERATOR_VERSION = "0.6.0"
+GENERATOR_VERSION = "0.7.0"
 BASE_TIME = datetime(2025, 1, 1, tzinfo=timezone.utc)
 FORBIDDEN_AGENT_KEYS = {
     "seed",
@@ -317,6 +317,7 @@ def generate_world(
                 "observed_natural_x": observed_natural_x,
                 "observed_actual_x": observed_actual_x,
                 "observed_outcome_y": observed_outcome,
+                "y_measurement_noise_std": cfg.y_measurement_noise_std,
                 "intervention_assigned": bool(assigned),
                 "intervention_executed": bool(executed),
                 "target_x": target_x,
