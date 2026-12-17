@@ -67,6 +67,7 @@ EventTrace ID 不得编码答案、机制或 split。
 输入机制版本、识别状态、有效域、预测/计划/技能依赖和新证据，分类 unaffected / stale / invalidated / revalidated。报告四类 macro-F1、false-unaffected、over-invalidation、stale-use 和历史版本追溯准确率。revalidated 必须引用新证据和有效域；记忆不得自行提升因果识别状态。
 
 ### P9 长序列稳定性—可塑性代理任务（task/scorer v0.3.0 已实现，待数据质量回归）
+P9 的 Hindsight 写入必须按 timestamp 顺序分批，当前 adapter helper 默认每批 100 events；不得按 episode 分组后再写入，因为 delayed outcomes 会跨 episode 交错。当前 task 只在完整 stream 后评分早期/晚期新环境证据与例外保留；要测 adaptation lag，后续还需加入中途 checkpoint query。
 
 在连续任务流中同时测量旧任务遗忘、新任务适应速度、结构抽象、稀有反例召回和巩固成本。对照单一快速写入、单一慢速摘要、无快速经历保留、无慢速巩固和无反例保护。
 
