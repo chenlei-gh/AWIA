@@ -192,3 +192,8 @@ Hindsight 已明确提供 world facts、experiences、observations、mental mode
 ## 8. 本地外部基线运行预检
 
 Hindsight v1.3.2 的 Python/Apple Silicon 安装路径、Ollama provider、pg0 与本地 embedding/reranker 配置已单独记录于 [BM0 外部基线可复现性预检](17-biomemory-baseline-reproducibility.md)。审计确认固定 release 的官方文档支持 macOS arm64 bare-metal pip，并明确 Docker CPU llama.cpp 示例只适合 smoke test；尚未安装或运行，也没有执行 retain/recall 行为复现。该状态不能记为基线通过。
+
+
+## 9. Hindsight adapter 字段级审查
+
+固定 release 的 Python SDK、retain/recall models、RecallResult、DocumentResponse 与 Retain/Recall 源码路径已进一步审查。写入 metadata 会参与 fact-extraction prompt，并被附加到每个 extracted fact；Recall result 返回 metadata、document_id、tags、source_fact_ids。Document API 可按 bank_id+document_id 返回 original_text（需 store_document_text=true）。对应数据映射、tag scope、P1 exact document retrieval 与 P6 双层资格要求见 [Hindsight v1.3.2 adapter 设计](18-hindsight-p132-adapter-design.md)。尚未做 live API round-trip。
