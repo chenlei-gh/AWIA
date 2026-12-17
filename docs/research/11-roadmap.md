@@ -144,13 +144,13 @@ BM0 研究规格见 [BM0 研究设计](13-biological-memory-bm0-design.md)，合
 
 ## 近期执行队列
 
-**现有主线状态：** R2-C2 的 AR(1) 专项复核已按修正后的比较设计重新运行。修正代码提交 `c89bbf8` 的专项 workflow 成功（53 项测试通过）；完整测试 workflow #131 也已成功完成，包括 multi-probe adequacy audit。新实验报告已记录在 `37-r2c2-temporal-noise-audit.md`。当前 BioMemory 生成器原型已加入源码、CLI、独立数据分区和泄漏/识别语义测试；截至本次更新，最新完整 CI 的 pytest 步骤通过，后续完整回归仍在运行。新报告已记录在 [R2-C2 时间相关噪声审计](../experiments/37-r2c2-temporal-noise-audit.md)。修正后各 bootstrap 方法使用完全相同的 seed cohort，状态比例以实际执行探针的 seed 为分母。MBB 对点估计没有影响；区间宽度方向不一致，部分场景反而缩窄，故不宣称 MBB 改善了校准，也不升级为默认 bootstrap。AR(1) 动态尺度过程揭示静态当前值尺度模型可能错设，时间依赖子问题仍未通过可靠性门槛。
+**现有主线状态：** R2-C2 的 AR(1) 专项复核已按修正后的比较设计重新运行。修正代码提交 `c89bbf8` 的专项 workflow 成功（53 项测试通过）；完整测试 workflow #131 也已成功完成，包括 multi-probe adequacy audit。新实验报告已记录在 `37-r2c2-temporal-noise-audit.md`。当前 BioMemory 数据生成器 v0.3.0、P1–P6 task/scorer、数据分区、生成 CLI、评分 CLI 和 Hindsight P0 本地预检方案已写入仓库；最新 CI 的 pytest、smoke、FCI、机制修订、threshold sensitivity 已通过，当前 persistence sweep 仍在运行。尚未宣告全量 CI 通过。新报告已记录在 [R2-C2 时间相关噪声审计](../experiments/37-r2c2-temporal-noise-audit.md)。修正后各 bootstrap 方法使用完全相同的 seed cohort，状态比例以实际执行探针的 seed 为分母。MBB 对点估计没有影响；区间宽度方向不一致，部分场景反而缩窄，故不宣称 MBB 改善了校准，也不升级为默认 bootstrap。AR(1) 动态尺度过程揭示静态当前值尺度模型可能错设，时间依赖子问题仍未通过可靠性门槛。
 
 **路线图更新后的研究顺序：**
 
 1. **R2-C2 复核：** 已完成。下一步不继续盲调 block length，转向残差自相关诊断、AR(1) 误差显式建模/预白化与动态条件方差探针；先做覆盖率校准与误报/未决评估，再决定 R2-D 强基线比较时机。
-2. **BM0 研究设计与审计：** 已完成四个固定 release 的第二轮关键代码路径审计；已提交 `biomemory_synthetic.py` 数据生成器、生成 CLI、输出隔离和测试。生成器仅是基准基础设施，不是记忆引擎。下一项交付是完整 CI 通过后冻结生成器，再补齐 P1–P6 task/query 和 evaluator/scorer；其后才是最小外部基线安装与端到端复现，再运行仅用于方差/任务难度估计的 Pilot。必须固定依赖、模型、embedding、资源预算和 seed。
-3. **完整测试门：** R2-C2 的完整测试门 #131 已通过；BioMemory 生成器及相关变更的最新完整 CI 仍须等待最终结果。若失败，先定位、修复并重新运行，不用 pytest 单步通过替代全量 CI 通过。
+2. **BM0 研究设计与任务/评分原型：** 四个固定 release 的第二轮源码审计已完成；事件生成器 v0.3.0、P1–P6 结构化 task/query、隔离 evaluator labels、分项 scorer、生成/评分 CLI 已提交并接入 JSONL 数据集。下一步：等完整 CI 结束；修复所有失败；冻结生成器、task 与 scorer commit/hash；然后只用 development/validation seeds 估计任务难度与方差。Confirmatory seeds 保持封存。
+3. **Hindsight P0 外部基线：** v1.3.2 固定源码与 Apple Silicon 本地运行路径已完成静态预检，详见 [基线可复现性计划](17-biomemory-baseline-reproducibility.md)。当前并未安装或运行。CI 通过并冻结 BM task/scorer 后，先完成本地服务 health、retain/recall 与 provenance smoke，再编写 P1–P6 adapter 并运行 development/validation pilot。
 4. **BM1–BM4：** 仅在 BM0 阶段门通过并明确实施授权后，逐项验证经历编码、联想检索、重放巩固和记忆基准；不与 R2/R3 的因果识别任务混用指标。
 5. **R3/R4/R5：** 继续主动实验、证据账本/知识有效性和机制表达进化；在 BM5 通过前，记忆仅作为外部研究原型或实验输入，不改变核心机制语义。
 6. **R6 ATG/GMC：** 继续独立数学桥接，不预设它适用于记忆架构。
