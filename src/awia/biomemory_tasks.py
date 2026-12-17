@@ -783,10 +783,10 @@ def validate_task_bundle(bundle: TaskBundle) -> None:
     allowed_types = {
         "P1_exact_episode_recall",
         "P2_similar_episode_discrimination",
-        "P3_competing_mechanism_identification",
+        "P3_mechanism_identification_and_abstention",
         "P4_discriminative_intervention_choice",
-        "P5_environmental_validity_update",
-        "P6_evidence_provenance_audit",
+        "P5_environment_shift_validity",
+        "P6_simulation_evidence_firewall",
     }
     agent_ids = [task.get("task_id") for task in bundle.agent_tasks]
     label_ids = [label.get("task_id") for label in bundle.evaluator_labels]
