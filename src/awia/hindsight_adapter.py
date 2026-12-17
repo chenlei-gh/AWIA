@@ -118,6 +118,14 @@ def build_retain_items(events: Sequence[dict[str, Any]]) -> list[dict[str, Any]]
     return items
 
 
+async def ensure_world_bank(client: Any, world_id: str) -> Any:
+    """Create/update the isolated bank for one world using Hindsight defaults."""
+    return await client.acreate_bank(
+        bank_id=bank_id_for_world(world_id),
+        enable_observations=True,
+    )
+
+
 async def retain_events(
     client: Any,
     *,
@@ -181,6 +189,76 @@ async def recall_memories(
         max_tokens=max_tokens,
         **options,
     )
+
+
+async def fetch_exact_episode_events(
+    client: Any,
+    *,
+    bank_id: str,
+    episode_id: str,
+    page_size: int = 100,
+) -> list[dict[str, Any]]:
+    """Rebuild one episode from exact original documents; fail closed on null text."""
+    if not isinstance(episode_id, str) or not episode_id:
+        raise ValueError("episode_id must be a non-empty string")
+    if isinstance(page_size, bool) or not isinstance(page_size, int) or page_size < 1:
+        raise ValueError("page_size must be a positive integer")
+
+    document_ids: list[str] = []
+    cursor: str | None = None
+    while True:
+        response = await client.documents.list_documents(
+            bank_id=bank_id,
+            tags=[f"episode:{episode_id}"],
+            tags_match="all_strict",
+            limit=page_size,
+            cursor=cursor,
+        )
+        items = response.get("items", []) if isinstance(response, Mapping) else getattr(response, "items", [])
+        for item in items:
+            document_id = item.get("id") if isinstance(item, Mapping) else getattr(item, "id", None)
+            if not isinstance(document_id, str) or not document_id:
+                raise ValueError("Hindsight document listing returned an invalid document ID")
+            document_ids.append(document_id)
+        cursor = (
+            response.get("next_cursor")
+            if isinstance(response, Mapping)
+            else getattr(response, "next_cursor", None)
+        )
+        if not cursor:
+            break
+
+    if not document_ids or len(document_ids) != len(set(document_ids)):
+        raise ValueError("episode document listing is empty or contains duplicate IDs")
+
+    events = []
+    for document_id in document_ids:
+        document = await client.documents.get_document(
+            bank_id=bank_id,
+            document_id=document_id,
+        )
+        original_text = (
+            document.get("original_text")
+            if isinstance(document, Mapping)
+            else getattr(document, "original_text", None)
+        )
+        if not isinstance(original_text, str):
+            raise ValueError("Hindsight original_text is unavailable; exact retrieval is unsupported")
+        try:
+            event = json.loads(original_text)
+        except json.JSONDecodeError as exc:
+            raise ValueError("Hindsight original_text is not a valid AWIA event JSON record") from exc
+        if not isinstance(event, dict) or event.get("event_id") != document_id:
+            raise ValueError("Hindsight document ID does not match the original event ID")
+        if event.get("episode_id") != episode_id:
+            raise ValueError("Hindsight returned a document from another episode")
+        events.append(event)
+
+    events.sort(key=lambda event: (event["timestamp"], event["event_id"]))
+    validate_agent_visible(events)
+    if bank_id != bank_id_for_world(events[0]["world_id"]):
+        raise ValueError("exact episode documents came from the wrong world bank")
+    return events
 
 
 def empirical_evidence_event_ids(
