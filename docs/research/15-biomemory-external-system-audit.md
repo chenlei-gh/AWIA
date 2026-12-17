@@ -187,3 +187,8 @@ Hindsight 已明确提供 world facts、experiences、observations、mental mode
 4. 在前述约束下，将干预选择、真实结果、机制后验/状态更新形成 Intervention-to-Memory Loop。
 
 上述差异仍全部是可证伪假设。四个 release 已完成关键源码路径审计，但尚未安装运行、完成端到端测试或公平预算比较；G-BM0 不通过。
+
+
+## 8. 本地外部基线运行预检
+
+Hindsight v1.3.2 的 Python/Apple Silicon 安装路径、Ollama provider、pg0 与本地 embedding/reranker 配置已单独记录于 [BM0 外部基线可复现性预检](17-biomemory-baseline-reproducibility.md)。审计确认固定 release 的官方文档支持 macOS arm64 bare-metal pip，并明确 Docker CPU llama.cpp 示例只适合 smoke test；尚未安装或运行，也没有执行 retain/recall 行为复现。该状态不能记为基线通过。
