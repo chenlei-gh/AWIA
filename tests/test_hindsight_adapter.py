@@ -44,6 +44,15 @@ def test_retain_mapping_is_lossless_and_uses_stable_per_event_documents():
         assert item["timestamp"] == source["timestamp"]
         assert item["metadata"]["world_id"] == source["world_id"]
         assert f"episode:{source['episode_id']}" in item["tags"]
+        if source["event_type"] == "action":
+            initial = next(
+                event for event in world.agent_events
+                if event["episode_id"] == source["episode_id"]
+                and event["event_type"] == "initial_observation"
+            )
+            environment = initial["payload"]["environment"]
+            assert item["metadata"]["environment"] == environment
+            assert f"environment:{environment}" in item["tags"]
 
 
 def test_simulation_is_explicitly_ineligible_and_never_promoted():
