@@ -19,7 +19,7 @@ Hindsight 是被测基线，不是 AWIA 的证据判定器。最终 agent 输出
 版本：Hindsight v1.3.2  
 Source commit：a37f1f3bc7541195ffbb1492b34d957198475698
 
-固定版本 Python SDK 为 `hindsight-client==1.3.2`（PyPI sdist SHA-256 `af717dbc857f4725af181bdbb958993803f328c72c22d148f346cc71f9ce733b`，发布源码 commit `a37f1f3bc7541195ffbb1492b34d957198475698`）。通过 `from hindsight_client import Hindsight` 创建客户端。该版本 SDK 的 Hindsight 类暴露：
+固定版本 Python SDK 为 `hindsight-client==1.3.2`（PyPI sdist SHA-256 `af717dbc857f4725af181bdbb958993803f328c72c22d148f346cc71f9ce733b`，wheel SHA-256 `3dd9c7215f98072679a161247c3e798c3770fda12500997673b423659d3591e3`，发布源码 commit `a37f1f3bc7541195ffbb1492b34d957198475698`）。通过 `from hindsight_client import Hindsight` 创建客户端。该版本 SDK 的 Hindsight 类暴露：
 - aretain / aretain_batch：异步写入；每个 item 可携带 timestamp、context、document_id、metadata、tags、observation_scopes、update_mode。
 - arecall：异步语义召回，支持 types、max_tokens、budget、query_timestamp、include_chunks、include_source_facts、tags、tags_match、tag_groups、temporal_window 等。
 - client.documents.list_documents / client.documents.get_document：低层 Documents API；Python SDK 文档示例也展示 DocumentsApi.get_document(bank_id, document_id)。
