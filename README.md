@@ -44,6 +44,7 @@ These are working hypotheses and labels, not established contributions.
 - [Hidden-confounding negative control](docs/experiments/12-hidden-confounding-control.md)
 - [Hidden-confounding results](docs/experiments/13-hidden-confounding-results.md)
 - [Nonlinear mechanism misspecification control](docs/experiments/14-nonlinear-misspecification-control.md)
+- [Nonlinear mechanism misspecification results](docs/experiments/15-nonlinear-misspecification-results.md)
 - [Research decision log](docs/DECISIONS.md)
 - [Bibliography](references/REFERENCES.bib)
 
