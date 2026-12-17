@@ -127,4 +127,12 @@ python examples/run_hindsight_live_smoke.py \
   --staging-dir /tmp/awia-bm-agent-staging
 ~~~
 
-该 smoke 会创建 world-scoped bank、retain 一条完整 episode、用 Documents API 回读原始 JSON，再执行 raw-fact recall。它不运行 P1–P6 agent，也不构成性能比较。若 store_document_text 关闭、original_text 缺失或 recall 为空，必须失败，不得用 LLM 摘要替代原始证据。
+默认 smoke 创建 world-scoped bank、retain 一条完整 episode、用 Documents API 回读原始 JSON，再执行 raw-fact recall。P9 长序列写入 smoke 使用相同 staging 目录，但按 timestamp 顺序分批 retain 该 world 的全部事件：
+
+~~~bash
+python examples/run_hindsight_live_smoke.py \
+  --staging-dir /tmp/awia-bm-agent-staging \
+  --streaming --events-per-batch 100
+~~~
+
+这两个 smoke 都不运行 P1–P9 agent，也不构成性能比较。若 store_document_text 关闭、original_text 缺失或 recall 为空，必须失败，不得用 LLM 摘要替代原始证据。
