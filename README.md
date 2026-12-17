@@ -1,0 +1,53 @@
+# AWIA — Autonomous World Intelligence Architecture
+
+> Research workspace for investigating learning systems that can discover, test, revise, and reuse models of changing worlds.
+
+**Status: exploratory research. No claim of a validated architecture or superiority over Transformers, JEPA, or existing world models is made.**
+
+本仓库用于系统研究一种可能的新型智能计算架构：让系统不仅更新模型参数，还能够发现表示不足、提出新的状态变量与机制表达、设计区分性实验、修订因果机制，并维护由这些机制支持的预测与决策的有效性。
+
+## Research principles
+
+1. **Evidence before novelty claims.** Separate established results, prior art, hypotheses, and experimental findings.
+2. **Causal claims require identification conditions.** Prediction, correlation, intervention, and causal identification are not interchangeable.
+3. **No architecture-by-accumulation.** A collection of modules is not a new computational principle.
+4. **Falsifiable milestones.** Each proposed capability must have baselines, metrics, ablations, and failure criteria.
+5. **Reproducibility.** Record datasets, seeds, environments, configurations, code versions, and negative results.
+6. **Arithmetic Tensor Geometry (ATG) is a mathematical tool to investigate, not an AI architecture.** Its theorems must be translated carefully; no direct implication for causal learning or neural architecture is assumed.
+
+## Working research hypotheses
+
+- **Mechanism revision:** distinguish parameter drift, structural change, observation corruption, and unresolved ambiguity.
+- **Mechanism-language evolution (EML):** allow the system to propose new variables, operators, and reusable mechanism programs, subject to independent and intervention-based validation.
+- **Geometric Mechanism Computation (GMC):** investigate whether tensor-network representations and arithmetic/geometric complexity bounds can characterize costs of multi-variable mechanism composition and sharing.
+- **Knowledge validity:** track which predictions, plans, and derived claims depend on a mechanism and invalidate/revalidate them when the mechanism changes. This is related to, not a replacement for, Truth Maintenance Systems.
+
+These are working hypotheses and labels, not established contributions.
+
+## Repository map
+
+- [Research program and scope](docs/research/00-research-program.md)
+- [Prior-art and literature map](docs/research/01-prior-art.md)
+- [Mathematical formulation](docs/theory/02-mathematical-formulation.md)
+- [ATG assessment and bridge questions](docs/theory/03-arithmetic-tensor-geometry.md)
+- [Prototype and experiment plan](docs/experiments/04-experiment-plan.md)
+- [Research decision log](docs/DECISIONS.md)
+- [Bibliography](references/REFERENCES.bib)
+
+## Current milestone
+
+**M0 — Establish a defensible research baseline.**
+
+Before building a large model, implement a small synthetic nonstationary causal system and compare:
+- fixed-structure online dynamics models;
+- parameter-only adaptation;
+- causal structure-change discovery (including CD-NOD-style baselines where applicable);
+- Bayesian competing-mechanism models;
+- mechanism revision with evidence provenance and dependency invalidation;
+- tensor-network alternatives only where the mathematical representation is well-defined.
+
+The first prototype should answer whether explicit mechanism revision improves sample efficiency, intervention prediction, and downstream validity under controlled structural changes. It should not be presented as evidence of general intelligence.
+
+## Language
+
+Research documents are primarily in Chinese. Mathematical notation and code identifiers use English conventions.
