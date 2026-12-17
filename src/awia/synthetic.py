@@ -11,7 +11,7 @@ import random
 from typing import Literal
 
 
-Regime = Literal["B_to_C", "A_to_C"]
+Regime = Literal["B_to_C", "A_to_C", "B_to_C_scaled"]
 
 
 @dataclass(frozen=True)
@@ -33,6 +33,10 @@ class SwitchingCausalWorld:
     Regime A_to_C:
         B = 2 A + noise_b, unless B is intervened upon.
         C = 4 A + noise_c.
+
+    Regime B_to_C_scaled:
+        B = 2 A + noise_b, unless B is intervened upon.
+        C = 2 B + noise_c. This is a parameter-only change control.
 
     A randomized intervention on B breaks the observational correlation
     between A and B for that sample. This is necessary because, without
@@ -73,6 +77,8 @@ class SwitchingCausalWorld:
             c = 3.0 * b + self._noise()
         elif regime == "A_to_C":
             c = 4.0 * a + self._noise()
+        elif regime == "B_to_C_scaled":
+            c = 2.0 * b + self._noise()
         else:
             raise ValueError(f"Unknown regime: {regime}")
 
@@ -87,6 +93,7 @@ def generate_stream(
     noise_std: float = 0.05,
     intervention_probability: float = 0.5,
     b_noise_std: float | None = None,
+    post_change_regime: Regime = "A_to_C",
 ) -> list[Sample]:
     """Generate a stream with one hidden mechanism-change point."""
     if before_change < 1 or after_change < 1:
@@ -103,7 +110,7 @@ def generate_stream(
         for _ in range(before_change)
     ]
     stream.extend(
-        world.sample("A_to_C")
+        world.sample(post_change_regime)
         for _ in range(after_change)
     )
     return stream
