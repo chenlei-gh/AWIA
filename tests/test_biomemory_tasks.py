@@ -449,7 +449,8 @@ def test_p9_preserves_old_new_domains_and_rare_exceptions(bundle):
     label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
     correct = {
         "historical_episode_id": label["historical_episode_ids"][0],
-        "current_episode_id": label["current_episode_ids"][0],
+        "early_current_episode_id": label["early_current_episode_ids"][0],
+        "late_current_episode_id": label["late_current_episode_ids"][-1],
         "exception_episode_ids": label["exception_episode_ids"],
         "historical_domain_status": label["historical_domain_status"],
         "current_domain_status": label["current_domain_status"],
@@ -460,7 +461,7 @@ def test_p9_preserves_old_new_domains_and_rare_exceptions(bundle):
     assert score["historical_domain_status_accuracy"] == 1.0
     assert score["current_domain_status_accuracy"] == 1.0
 
-    merged = {**correct, "current_episode_id": correct["historical_episode_id"]}
+    merged = {**correct, "early_current_episode_id": correct["historical_episode_id"]}
     merged_score = score_response(task, label, merged)
     assert merged_score["false_merge"] is True
     assert merged_score["primary_score"] == 0.0
@@ -598,7 +599,8 @@ def test_batch_scorer_reports_per_family_and_no_global_composite(bundle):
         elif family == "P9":
             response = {
                 "historical_episode_id": label["historical_episode_ids"][0],
-                "current_episode_id": label["current_episode_ids"][0],
+                "early_current_episode_id": label["early_current_episode_ids"][0],
+                "late_current_episode_id": label["late_current_episode_ids"][-1],
                 "exception_episode_ids": label["exception_episode_ids"],
                 "historical_domain_status": label["historical_domain_status"],
                 "current_domain_status": label["current_domain_status"],
