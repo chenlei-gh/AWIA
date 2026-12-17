@@ -109,7 +109,7 @@ def test_recall_modes_keep_raw_fact_and_shared_observation_paths_distinct():
 def test_recall_options_reject_empty_or_malformed_tags():
     from awia.hindsight_adapter import build_recall_options
 
-    for tags in ([], ["episode:ep-1", None], [""]):
+    for tags in ([], ["episode:ep-1", None], [""], "episode:ep-1"):
         try:
             build_recall_options(tags, include_observations=False)
         except ValueError:
