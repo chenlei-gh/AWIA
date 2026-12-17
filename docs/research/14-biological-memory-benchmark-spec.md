@@ -1,6 +1,6 @@
 # AWIA-BM Synthetic：最小合成记忆与机制学习基准规格
 
-版本 0.1｜2026-12-17｜BM0 研究规格，不含生成器实现
+版本 0.2｜2026-12-17｜BM0 规格 + 合成数据生成器原型；未运行 Pilot
 
 ## 0. 目的
 
@@ -13,7 +13,7 @@
 6. 模拟内容与真实证据的隔离；
 7. 对 AWIA 因果状态门控的影响。
 
-生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。
+生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。当前已有 `src/awia/biomemory_synthetic.py` 生成器和 `examples/generate_biomemory_synthetic.py` CLI，但尚无 P1–P6 完整任务集/评分器，也未执行 Pilot。
 
 ## 1. 最小世界模型
 
@@ -35,6 +35,8 @@ o_t=g_e(s_t,\eta_t)
 其中机制 M、环境 e、动作 a、过程噪声 epsilon 与观测噪声 eta 分离。Oracle 记录真实机制和生成参数；模型只看到按规定暴露的 observations、actions、timestamps 和 context。
 
 首轮不追求高维复杂仿真。使用 3–6 个变量的低维系统，以便逐条审计记忆错误和因果状态错误。
+
+当前生成器实现了低维 X/Z/Y 场景：`X=0.8Z+0.6U_X`。M1 为 `Y=βX+ε_1`；M2 为 `Y=(β/0.8)Z+ε_2`，并选择 `ε_2` 方差使无干预、Z 隐藏时 `(X,Y)` 的高斯观察协方差与 M1 相同。故观察相关不能区分 M1/M2；符合依从性的随机 `do(X)` 在 M1 下直接效应为 β，在 M2 下为 0。该观察等价性仅对当前设定成立，不推广为一般定理。
 
 ## 2. 任务族
 
@@ -106,9 +108,9 @@ o_t=g_e(s_t,\eta_t)
 
 1. **agent-visible**：事件流、环境可见字段、工具返回、查询任务和允许的上下文。
 2. **evaluator-only**：潜在真值、机制版本、生成参数、真实 episode membership、预期答案和评分 rubric。
-3. **audit-manifest**：生成器版本、配置 hash、seed、数据切分、事件数量、可观测性声明和许可。
+3. **audit-manifest**：保存在 evaluator-only 目录，记录生成器源文件 SHA-256、配置 hash、seed、数据切分、事件数量、可观测性声明和许可。
 
-建议使用 JSONL 作为事件交换格式；大型原始载荷使用独立文件引用和 hash。所有事件均有稳定 event_id，但 ID 应随机化且不能编码 scenario、split、mechanism 或答案标签。
+建议使用 JSONL 作为事件交换格式；大型原始载荷使用独立文件引用和 hash。所有事件均有稳定 event_id，但 ID 应随机化且不能编码 scenario、split、mechanism 或答案标签。当前生成器把 `agent-visible/` 与 `evaluator-only/` 放在独立子目录，audit manifest 也保存在 `evaluator-only/`；agent runtime 必须只挂载 `agent-visible/`，不能挂载数据集根目录。
 
 **禁止泄漏：**
 - agent-visible 中不得出现 oracle 字段或机制真值标签；
@@ -199,8 +201,9 @@ BM0 通过后，BM1/BM2 的首个原型不应覆盖所有世界任务。建议�
 
 ## 9. 当前状态
 
-本文件是生成器和评测协议规格，不是数据集或实现。BM0 仍需：
+本文件是生成器和评测协议规格；当前生成器是 BM0 的数据基础设施，不是记忆实现或完整 benchmark。BM0 仍需：
 - 通过独立审查冻结具体机制场景和数据规模；
+- 完成 P1–P6 task/query 生成和独立 evaluator/scorer；
 - 运行仅用于估计难度/方差的 pilot；
 - 根据 pilot 结果在 confirmatory test 前冻结数值阈值；
 - 审查外部基线许可、模型/API 费用和复现可行性。
