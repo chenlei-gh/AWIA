@@ -35,6 +35,7 @@ These are working hypotheses and labels, not established contributions.
 - [BioMemory external systems audit](docs/research/15-biomemory-external-system-audit.md)
 - [BioMemory pilot plan](docs/research/16-biomemory-pilot-plan.md)
 - [BioMemory baseline reproducibility preflight](docs/research/17-biomemory-baseline-reproducibility.md)
+- [Hindsight v1.3.2 adapter design](docs/research/18-hindsight-p132-adapter-design.md)
 - [BioMemory synthetic generator and data-isolation guide](benchmarks/biomemory_synthetic/README.md)
 - [Final deliverables and acceptance criteria](docs/research/12-final-deliverables.md)
 - [Prior-art and literature map](docs/research/01-prior-art.md)
