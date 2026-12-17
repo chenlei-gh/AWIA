@@ -78,3 +78,5 @@ def test_parameter_drift_control_keeps_same_parent():
     for sample in stream:
         model.update(sample)
     assert model.selected_parent == "B"
+    assert model.fit is not None
+    assert abs(model.fit.slope - 2.0) < 0.15
