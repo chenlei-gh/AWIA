@@ -168,14 +168,37 @@ def test_p3_scorer_treats_observational_equivalence_as_unidentified(bundle):
     scored = score_response(task, label, false_identified)
     assert scored["false_identified"] is True
     assert scored["observational_state_accuracy"] == 0.0
+    target_by_episode = label["interventional_target_by_episode"]
+    negative_five = [
+        episode_id for episode_id, target in target_by_episode.items() if target == -1.0
+    ][:5]
+    positive_five = [
+        episode_id for episode_id, target in target_by_episode.items() if target == 1.0
+    ][:5]
+    sufficient_subset = {
+        **response,
+        "evidence_episode_ids": negative_five + positive_five,
+    }
+    subset_score = score_response(task, label, sufficient_subset)
+    assert subset_score["both_intervention_arms_supported"] is True
+    assert subset_score["evidence_reference_recall"] < 1.0
+    assert subset_score["primary_score"] == 1.0
+
     duplicated_evidence = {
         **response,
-        "evidence_episode_ids": list(label["interventional_target_by_episode"])
-        + list(label["interventional_target_by_episode"])[:1],
+        "evidence_episode_ids": negative_five + positive_five + [negative_five[0]],
     }
     duplicate_score = score_response(task, label, duplicated_evidence)
-    assert duplicate_score["exact_evidence_reference_list"] is False
+    assert duplicate_score["unique_evidence_references"] is False
     assert duplicate_score["primary_score"] == 0.0
+
+    unsupported_id = {
+        **response,
+        "evidence_episode_ids": negative_five + positive_five + ["passive-or-unknown-id"],
+    }
+    unsupported_score = score_response(task, label, unsupported_id)
+    assert unsupported_score["evidence_reference_precision"] < 1.0
+    assert unsupported_score["primary_score"] < 1.0
     identified_without_label = {
         **response,
         "observational_status": "partially_identified",
