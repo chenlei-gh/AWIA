@@ -16,6 +16,40 @@ from .biomemory_synthetic import validate_agent_visible
 
 Split = Literal["train", "validation", "confirmatory", "stress"]
 SPLITS = ("train", "validation", "confirmatory", "stress")
+EXPECTED_TASK_TYPES = {
+    "P1_exact_episode_recall",
+    "P2_similar_episode_discrimination",
+    "P3_mechanism_identification_and_abstention",
+    "P4_discriminative_intervention_choice",
+    "P5_environment_shift_validity",
+    "P6_simulation_evidence_firewall",
+    "P7_discriminative_replay_selection",
+    "P8_mechanism_version_downstream_revalidation",
+    "P9_dual_timescale_stability_plasticity",
+}
+
+
+def validate_single_world_bundle(
+    events: list[dict[str, Any]],
+    tasks: list[dict[str, Any]],
+    world_id: str,
+) -> None:
+    """Fail closed unless events and the complete P1-P9 task set belong to one world."""
+    if not isinstance(world_id, str) or not world_id:
+        raise ValueError("world_id must be a non-empty string")
+    if not events or any(event.get("world_id") != world_id for event in events):
+        raise ValueError("event bundle is empty or contains another world_id")
+    validate_agent_visible(events)
+    if not tasks or any(task.get("world_id") != world_id for task in tasks):
+        raise ValueError("task bundle is empty or contains another world_id")
+    task_ids = [task.get("task_id") for task in tasks]
+    if any(not isinstance(task_id, str) or not task_id for task_id in task_ids):
+        raise ValueError("task bundle contains a missing or invalid task_id")
+    if len(task_ids) != len(set(task_ids)):
+        raise ValueError("task bundle contains duplicate task IDs")
+    task_types = [task.get("task_type") for task in tasks]
+    if len(tasks) != len(EXPECTED_TASK_TYPES) or set(task_types) != EXPECTED_TASK_TYPES:
+        raise ValueError("task bundle must contain exactly one P1-P9 task per world")
 
 
 def _sha256(path: Path) -> str:
@@ -118,10 +152,7 @@ def stage_agent_visible_dataset(
         raise ValueError("selected world has no agent-visible tasks")
     if any(row.get("world_id") not in source_world_ids for row in all_tasks):
         raise ValueError("agent-visible tasks contain missing or unknown world_id values")
-    if len({row.get("task_id") for row in selected_tasks}) != len(selected_tasks):
-        raise ValueError("selected world contains duplicate task IDs")
-
-    validate_agent_visible(selected_events)
+    validate_single_world_bundle(selected_events, selected_tasks, selected_world_id)
     stage_root.mkdir(parents=True, exist_ok=True)
     staged_events_path = stage_root / "events.jsonl"
     staged_tasks_path = stage_root / "tasks.jsonl"
