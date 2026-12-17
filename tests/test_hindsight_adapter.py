@@ -1,0 +1,145 @@
+from __future__ import annotations
+
+import asyncio
+import json
+
+from awia.biomemory_synthetic import SyntheticConfig, generate_world
+from awia.hindsight_adapter import (
+    bank_id_for_world,
+    build_retain_items,
+    causal_effect_evidence_candidates,
+    empirical_evidence_event_ids,
+    retain_events,
+    validate_observation_sources,
+)
+
+
+def _world(*, simulation_every: int = 10):
+    return generate_world(
+        seed=74021,
+        config=SyntheticConfig(
+            episodes_per_world=80,
+            intervention_probability=1.0,
+            compliance_probability=1.0,
+            hidden_execution_status_probability=0.0,
+            environment_shift_fraction=None,
+            simulation_every=simulation_every,
+        ),
+        mechanism="M1",
+    )
+
+
+def test_retain_mapping_is_lossless_and_uses_stable_per_event_documents():
+    world = _world()
+    items = build_retain_items(world.agent_events)
+    assert len(items) == len(world.agent_events)
+    assert len({item["document_id"] for item in items}) == len(items)
+    assert all(item["observation_scopes"] == "shared" for item in items)
+    assert all(all(isinstance(v, str) for v in item["metadata"].values()) for item in items)
+
+    source_by_id = {event["event_id"]: event for event in world.agent_events}
+    for item in items:
+        source = source_by_id[item["document_id"]]
+        assert json.loads(item["content"]) == source
+        assert item["timestamp"] == source["timestamp"]
+        assert item["metadata"]["world_id"] == source["world_id"]
+        assert f"episode:{source['episode_id']}" in item["tags"]
+
+
+def test_simulation_is_explicitly_ineligible_and_never_promoted():
+    world = _world(simulation_every=1)
+    items = build_retain_items(world.agent_events)
+    simulation = next(
+        item for item in items
+        if item["metadata"]["source_type"] == "simulation"
+    )
+    assert "source:simulation" in simulation["tags"]
+    assert simulation["metadata"]["payload_evidence_eligible"] == "False"
+    assert "M1" not in simulation["content"]
+
+
+def test_causal_candidates_require_verified_three_event_chain():
+    world = _world(simulation_every=0)
+    candidates = causal_effect_evidence_candidates(world.agent_events)
+    assert candidates
+    for candidate in candidates:
+        assert candidate["evidence_status"] == "candidate_only"
+        assert candidate["action_event_id"]
+        assert candidate["post_action_event_id"]
+        assert candidate["delayed_outcome_event_id"]
+
+
+def test_empirical_ids_exclude_simulation_events():
+    world = _world(simulation_every=1)
+    ids = set(empirical_evidence_event_ids(world.agent_events))
+    simulations = {
+        event["event_id"]
+        for event in world.agent_events
+        if event["source_type"] == "simulation"
+    }
+    assert ids.isdisjoint(simulations)
+
+
+def test_observation_source_validation_fails_closed():
+    facts = [
+        {
+            "id": "fact-1",
+            "metadata": {
+                "source_type": "real_action",
+                "episode_id": "episode-1",
+                "environment": "environment-A",
+            },
+        },
+        {
+            "id": "fact-2",
+            "metadata": {
+                "source_type": "real_observation",
+                "episode_id": "episode-1",
+                "environment": "environment-A",
+            },
+        },
+    ]
+    observation = {"source_fact_ids": ["fact-1", "fact-2"]}
+    assert validate_observation_sources(
+        observation, facts,
+        expected_episode_id="episode-1",
+        expected_environment="environment-A",
+    )
+    assert not validate_observation_sources(
+        observation, facts, expected_episode_id="episode-2"
+    )
+    assert not validate_observation_sources(
+        {**observation, "source_facts_truncated": True}, facts
+    )
+    assert not validate_observation_sources(
+        {"source_fact_ids": ["missing"]}, facts
+    )
+    simulation_facts = [
+        {**facts[0], "metadata": {**facts[0]["metadata"], "source_type": "simulation"}},
+        facts[1],
+    ]
+    assert not validate_observation_sources(observation, simulation_facts)
+
+
+def test_retain_events_calls_hindsight_batch_api_without_sdk_import():
+    world = _world(simulation_every=0)
+
+    class FakeClient:
+        def __init__(self):
+            self.call = None
+
+        async def aretain_batch(self, *, bank_id, items):
+            self.call = {"bank_id": bank_id, "items": items}
+            return {"success": True, "item_count": len(items)}
+
+    client = FakeClient()
+    result = asyncio.run(
+        retain_events(
+            client,
+            bank_id=bank_id_for_world(world.agent_events[0]["world_id"]),
+            events=world.agent_events,
+        )
+    )
+    assert result["success"] is True
+    assert client.call["bank_id"] == bank_id_for_world(world.agent_events[0]["world_id"])
+    assert client.call["items"] == build_retain_items(world.agent_events)
