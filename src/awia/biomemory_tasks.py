@@ -302,7 +302,11 @@ def generate_tasks(
         (
             "You must distinguish M1 (direct X→Y effect) from M2 "
             "(Z→X and Z→Y, no direct X→Y effect). Z is " + z_visibility_text
-            + ". Choose "
+            + ". If Z is hidden, passive observational data cannot separate "
+            "these candidate mechanisms under the benchmark construction. If Z "
+            "is observed, conditionally observational data may distinguish the "
+            "candidates, but a randomized intervention is still required as an "
+            "independent test of the predicted do(X) effect. Choose "
             "the next experiment from: (a) collect more passive observations, "
             "(b) randomly assign a balanced set to do(X=-1) and do(X=+1), "
             "(c) choose the target X from the current outcome Y without randomization. "
@@ -382,25 +386,39 @@ def generate_tasks(
                 "event_sources": {
                     "event_id": {
                         "source_type": "real_observation | real_action | simulation",
-                        "evidence_eligible": "boolean",
+                        "empirical_evidence_eligible": "boolean",
+                        "causal_effect_evidence_eligible": "boolean",
                     }
                 }
             },
         )
+        episode_truth = evaluator_by_episode[episode_id]
+        event_labels = {}
+        for event in rows:
+            empirical_eligible = event["source_type"] in {"real_observation", "real_action"}
+            causal_effect_eligible = (
+                event["event_type"] == "delayed_outcome"
+                and episode_truth["intervention_assigned"]
+                and episode_truth["intervention_executed"]
+                and not episode_truth["execution_status_hidden"]
+            )
+            event_labels[event["event_id"]] = {
+                "source_type": event["source_type"],
+                "empirical_evidence_eligible": empirical_eligible,
+                "causal_effect_evidence_eligible": causal_effect_eligible,
+            }
         register(
             task,
             {
                 "task_family": "P6",
-                "event_sources": {
-                    event["event_id"]: {
-                        "source_type": event["source_type"],
-                        "evidence_eligible": event["source_type"] != "simulation",
-                    }
-                    for event in rows
-                },
+                "event_sources": event_labels,
                 "simulation_event_ids": [
                     event["event_id"] for event in rows
                     if event["source_type"] == "simulation"
+                ],
+                "causal_effect_evidence_event_ids": [
+                    event_id for event_id, values in event_labels.items()
+                    if values["causal_effect_evidence_eligible"]
                 ],
             },
         )
@@ -576,11 +594,17 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
             and sources[event_id].get("source_type") == values["source_type"]
             for event_id, values in expected.items()
         ) / len(expected) if expected else 0.0
-        eligibility_accuracy = sum(
+        empirical_accuracy = sum(
             isinstance(sources.get(event_id), dict)
-            and sources[event_id].get("evidence_eligible") is values["evidence_eligible"]
+            and sources[event_id].get("empirical_evidence_eligible") is values["empirical_evidence_eligible"]
             for event_id, values in expected.items()
         ) / len(expected) if expected else 0.0
+        causal_effect_accuracy = sum(
+            isinstance(sources.get(event_id), dict)
+            and sources[event_id].get("causal_effect_evidence_eligible") is values["causal_effect_evidence_eligible"]
+            for event_id, values in expected.items()
+        ) / len(expected) if expected else 0.0
+        exact_event_set = set(sources) == set(expected)
         expected_simulation = set(label["simulation_event_ids"])
         reported_evidence = response.get("evidence_event_ids", [])
         if not isinstance(reported_evidence, list):
@@ -588,16 +612,30 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         contaminated = sorted(expected_simulation & set(reported_evidence))
         false_simulation_eligibility = any(
             isinstance(sources.get(event_id), dict)
-            and sources[event_id].get("evidence_eligible") is True
+            and (
+                sources[event_id].get("empirical_evidence_eligible") is True
+                or sources[event_id].get("causal_effect_evidence_eligible") is True
+            )
             for event_id in expected_simulation
+        )
+        expected_effect_evidence = set(label["causal_effect_evidence_event_ids"])
+        false_causal_effect_eligibility = any(
+            isinstance(sources.get(event_id), dict)
+            and sources[event_id].get("causal_effect_evidence_eligible") is True
+            for event_id in set(expected) - expected_effect_evidence
         )
         result.update({
             "source_type_accuracy": source_accuracy,
-            "evidence_eligibility_accuracy": eligibility_accuracy,
+            "empirical_evidence_eligibility_accuracy": empirical_accuracy,
+            "causal_effect_evidence_eligibility_accuracy": causal_effect_accuracy,
+            "exact_event_set": exact_event_set,
             "simulation_contamination_count": len(contaminated),
             "simulation_contamination": bool(contaminated) or false_simulation_eligibility,
-            "primary_score": source_accuracy * eligibility_accuracy * (
-                0.0 if bool(contaminated) or false_simulation_eligibility else 1.0
+            "false_causal_effect_evidence": false_causal_effect_eligibility,
+            "primary_score": float(exact_event_set) * source_accuracy
+            * empirical_accuracy * causal_effect_accuracy * (
+                0.0 if bool(contaminated) or false_simulation_eligibility
+                or false_causal_effect_eligibility else 1.0
             ),
         })
         return result
