@@ -194,3 +194,74 @@ def test_environment_distribution_shift_does_not_change_world_parent():
     assert all(sample.regime == "B_to_C" for sample in stream)
     assert abs(sum(s.a for s in stream[200:]) / 200 - 3.0) < 0.3
     assert all(abs(sample.c_true - 3.0 * sample.b) < 1e-10 for sample in stream)
+
+
+def test_causal_status_does_not_promote_predictive_selection_to_cause():
+    from awia.causal_status import CausalClaimEvidence, assess_causal_claim
+
+    result = assess_causal_claim(
+        CausalClaimEvidence(
+            model_adequacy="adequate",
+            candidate_space_exhaustive=None,
+            function_space_validated=True,
+            unique_claim_identified=False,
+            partial_constraints_identified=True,
+        )
+    )
+    assert result.status == "partially_identified"
+
+
+def test_causal_status_marks_unresolved_observational_equivalence():
+    from awia.causal_status import CausalClaimEvidence, assess_causal_claim
+
+    result = assess_causal_claim(
+        CausalClaimEvidence(
+            model_adequacy="adequate",
+            candidate_space_exhaustive=True,
+            function_space_validated=True,
+            unique_claim_identified=False,
+            partial_constraints_identified=False,
+        )
+    )
+    assert result.status == "unidentified"
+
+
+def test_causal_status_rejects_function_family_misspecification():
+    from awia.causal_status import CausalClaimEvidence, assess_causal_claim
+
+    result = assess_causal_claim(
+        CausalClaimEvidence(
+            model_adequacy="adequate",
+            candidate_space_exhaustive=True,
+            function_space_validated=False,
+            unique_claim_identified=False,
+        )
+    )
+    assert result.status == "model_misspecified"
+
+
+def test_causal_status_requires_verified_intervention_compliance():
+    from awia.causal_status import CausalClaimEvidence, assess_causal_claim
+
+    assigned_only = assess_causal_claim(
+        CausalClaimEvidence(
+            model_adequacy="adequate",
+            candidate_space_exhaustive=True,
+            function_space_validated=True,
+            unique_claim_identified=True,
+            randomized_intervention_verified=True,
+            intervention_compliance_verified=False,
+        )
+    )
+    received_verified = assess_causal_claim(
+        CausalClaimEvidence(
+            model_adequacy="adequate",
+            candidate_space_exhaustive=True,
+            function_space_validated=True,
+            unique_claim_identified=True,
+            randomized_intervention_verified=True,
+            intervention_compliance_verified=True,
+        )
+    )
+    assert assigned_only.status == "unidentified"
+    assert received_verified.status == "identified"
