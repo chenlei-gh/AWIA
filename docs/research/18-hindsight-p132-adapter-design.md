@@ -36,7 +36,7 @@ Source commit：a37f1f3bc7541195ffbb1492b34d957198475698
 
 ## 3. 推荐数据映射
 
-**隔离策略：一个 world 一个 memory bank。** 不把不同 world 共用一个 bank，以免 Hindsight observation consolidation 将不同 world 的事实合并。Bank ID 可由不含机制标签的 world UUID 派生；bank name/description 不得包含 M1/M2 或 split 名称。
+**隔离策略：一个 world、一个独立实验运行/条件对应一个 memory bank。** 不把不同 world 共用一个 bank，以免 Hindsight observation consolidation 将不同 world 的事实合并；同一 world 的不同实验条件/独立重复也不得复用 bank，以免前次写入和巩固结果污染后续试验。可信 staging 每次生成唯一 `bank_namespace`，bank ID 由 world UUID 与该 namespace 派生；同一运行重试可复用原 staging manifest，新的独立运行必须重新 staging 并生成新 namespace。bank ID/name/description 不得包含 M1/M2 或 split 名称。
 
 **一条 event 一个 Hindsight document。** 使用 event ID 作为稳定 document_id，从而让重放/重建幂等，避免重复 retain 创建随机 document。不要把多个 event 共用一个 document_id：虽然 SDK 支持同 document 分组，但 document-level retain_params 由首个 item 构建，且 append/relabel 路径会更新 document 所属 memory metadata；每事件单 document 的映射更容易保证 event metadata 不串写。
 
@@ -184,6 +184,6 @@ The adapter's candidate-only causal-effect chain now requires the complete tempo
 All four records must belong to the same world and episode. A randomized, executed action followed by observations is still only a candidate evidence bundle; it is not an identification result. The regression test deliberately moves the initial observation timestamp after the action and verifies that the episode is rejected. Code: `409cc761`; test: `492a876b`. This change is awaiting a full CI run on the resulting HEAD.
 
 
-## 10. Per-world staging boundary
+## 10. Per-world and per-run staging boundary
 
-A dataset split can contain multiple independent worlds, while one Hindsight bank is scoped to exactly one world. The trusted staging helper therefore verifies the source split hashes first, then requires an explicit `world_id` whenever the split contains more than one world. It filters both event rows and task rows to that world, validates the complete event stream, and writes only `events.jsonl`, `tasks.jsonl`, and a safe staging manifest. Ambiguous multi-world staging fails closed. The live smoke runner now rejects any staged event file containing more than one world. This is a data-isolation boundary, not an agent-performance result.
+A dataset split can contain multiple independent worlds, while one Hindsight bank must be scoped to exactly one world and one independent experimental run/condition. The trusted staging helper verifies source split hashes, requires an explicit `world_id` when the split contains multiple worlds, filters both event rows and task rows to that world, validates the complete P1–P9 bundle, and writes only `events.jsonl`, `tasks.jsonl`, and a safe staging manifest. Each staging invocation creates a unique `bank_namespace`; retries using the same staging directory reuse that namespace, while independent trials must use fresh staging directories and therefore fresh banks. Ambiguous multi-world staging fails closed. The live smoke runner rejects any staged event file containing more than one world and verifies the namespace before connecting. This is a data-isolation boundary, not an agent-performance result.
