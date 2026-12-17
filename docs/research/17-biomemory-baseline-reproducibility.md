@@ -94,7 +94,7 @@ Hindsight 内部 retain、consolidation、recall/reflect 所用模型参数应�
 ## 6. 当前阻断项与裁决
 
 - 尚未启动 Hindsight v1.3.2 服务；Ollama 模型版本、embedding/reranker 权重哈希和完整运行依赖 lock 未冻结。
-- BM generator/task/scorer 的 CI 与 development/validation 数据质量 Pilot 已通过；数据配置和 agent-visible hashes 见 [Pilot 报告](19-biomemory-dev-validation-pilot-report.md)。
+- BM generator/task/scorer v0.7.0/v0.3.0 的 P1–P9 development/validation 数据质量 Pilot 已通过；数据配置和 agent-visible hashes 见 [Pilot 报告](21-biomemory-p1-p9-dev-validation-report.md)。
 - Hindsight adapter 纯映射层、mock tests、trusted staging boundary 和 live smoke runner 已编码；Hindsight SDK hindsight-client==1.3.2 的安装/基础方法检查已通过 workflow 50000435567，更完整的方法签名检查和最新 adapter/staging tests 正在 CI 队列。
 - 尚未执行 Hindsight live retain/recall/document round-trip，也未运行 agent-level P1–P6 memory pilot；因此不产生任何关于 Hindsight 或 AWIA 性能的事实结论。
 - Mem0/Graphiti/Letta 的运行矩阵留到后续阶段，不在本阶段同时启动四套复杂环境。
