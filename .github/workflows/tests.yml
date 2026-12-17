@@ -21,3 +21,5 @@ jobs:
         run: python examples/run_first_benchmark.py
       - name: Run identifiability sweep smoke test
         run: python examples/run_identifiability_sweep.py
+      - name: Run parameter-drift negative control
+        run: python examples/run_parameter_drift_control.py
