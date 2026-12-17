@@ -300,13 +300,14 @@ BM1 的建议门槛（最终数值应在基准 pilot 后、正式实验前冻结
 
 ## 10. 当前决定与下一步
 
-**BM0 当前状态：进行中；理论映射、对象契约、基线矩阵、P1–P9 任务/评分协议和完整 development/validation 数据质量 Pilot 已完成。Hindsight adapter、可信 per-world/per-run staging、run-scoped bank namespace 与 live smoke runner 已编码；SDK contract 已通过，但最新 adapter/staging 回归仍以当前 Actions run 为准。尚未完成 Hindsight live reproduction、agent-level P1–P9 Pilot、scorer calibration 与独立 G-BM0 评审；因此 BM0 尚未冻结，G-BM0 尚未通过。
+**BM0 当前状态：进行中；理论映射、对象契约、基线矩阵、P1–P9 任务/评分协议和完整 development/validation 数据质量 Pilot 已完成。Hindsight adapter、可信 per-world/per-run staging、run-scoped bank namespace 与 live smoke runner 已编码；SDK contract 已通过，但最新 adapter/staging 回归仍以当前 Actions run 为准。尚未完成 Hindsight live reproduction、agent-level P1–P9 Pilot、scorer calibration 与独立 G-BM0 评审；因此 BM0 尚未冻结，G-BM0 尚未通过。**
 
 下一步按顺序：
-1. 对已固定的 Hindsight v1.3.2、Graphiti v1.0.0、Mem0 Python v2.2.1、Letta Code v0.34.103 完成完整代码路径审计、安装运行与本地复现；
-2. 按 [Pilot 计划](16-biological-memory-pilot-plan.md) 运行仅用于可行性/方差估计的 pilot；
-3. 根据 pilot 冻结 confirmatory 场景、seed split、指标阈值和资源预算；
-4. 完成独立评审，作出 G-BM0 决策；
-5. 只有 G-BM0 通过并另行批准后，才提出 BM1 最小原型设计。
+1. 完成 Hindsight v1.3.2 adapter/staging 全量 CI，并在隔离 per-world/per-run bank 中完成 live health、retain、exact document round-trip、raw/full recall 与 provenance smoke；
+2. 固定模型、embedding/reranker、依赖 lock 与硬件预算，执行 agent-level P1–P9 development/validation Pilot 和评分器校准/方差分析；
+3. 依据 Pilot 结果冻结 confirmatory 场景、seed split、指标阈值和资源预算；
+4. 选择是否需要进一步安装复现 Graphiti、Mem0、Letta，完成公平基线矩阵；
+5. 完成独立评审，作出 G-BM0 决策；
+6. 只有 G-BM0 通过并另行批准后，才提出 BM1 最小原型设计。
 
 ATG/GMC 仍是独立数学研究，不作为 BM0 的前置条件或记忆算法组件。
