@@ -144,13 +144,13 @@ BM0 研究规格见 [BM0 研究设计](13-biological-memory-bm0-design.md)，合
 
 ## 近期执行队列
 
-**现有主线状态：** R2-C2 的 AR(1) 专项复核已按修正后的比较设计重新运行。修正代码提交 `c89bbf8` 的专项 workflow 成功，pytest **53 passed**；完整测试 workflow 的 pytest、基础 smoke tests 和主要负对照已通过，最后一个 multi-probe adequacy audit 在本次记录时仍运行中。新报告已记录在 [R2-C2 时间相关噪声审计](../experiments/37-r2c2-temporal-noise-audit.md)。修正后各 bootstrap 方法使用完全相同的 seed cohort，状态比例以实际执行探针的 seed 为分母。MBB 对点估计没有影响；区间宽度方向不一致，部分场景反而缩窄，故不宣称 MBB 改善了校准，也不升级为默认 bootstrap。AR(1) 动态尺度过程揭示静态当前值尺度模型可能错设，时间依赖子问题仍未通过可靠性门槛。
+**现有主线状态：** R2-C2 的 AR(1) 专项复核已按修正后的比较设计重新运行。修正代码提交 `c89bbf8` 的专项 workflow 成功（53 项测试通过）；完整测试 workflow #131 也已成功完成，包括 multi-probe adequacy audit。新实验报告已记录在 `37-r2c2-temporal-noise-audit.md`。当前 BioMemory 生成器原型已加入源码、CLI、独立数据分区和泄漏/识别语义测试；截至本次更新，最新完整 CI 的 pytest 步骤通过，后续完整回归仍在运行。新报告已记录在 [R2-C2 时间相关噪声审计](../experiments/37-r2c2-temporal-noise-audit.md)。修正后各 bootstrap 方法使用完全相同的 seed cohort，状态比例以实际执行探针的 seed 为分母。MBB 对点估计没有影响；区间宽度方向不一致，部分场景反而缩窄，故不宣称 MBB 改善了校准，也不升级为默认 bootstrap。AR(1) 动态尺度过程揭示静态当前值尺度模型可能错设，时间依赖子问题仍未通过可靠性门槛。
 
 **路线图更新后的研究顺序：**
 
 1. **R2-C2 复核：** 已完成。下一步不继续盲调 block length，转向残差自相关诊断、AR(1) 误差显式建模/预白化与动态条件方差探针；先做覆盖率校准与误报/未决评估，再决定 R2-D 强基线比较时机。
-2. **BM0 研究设计与审计：** 已完成 BM0 对象/基准初稿和四个固定 release 的第二轮关键代码路径审计。该轮纠正了 Hindsight 原始文本留存与来源失效 retraction、Graphiti 双时间与矛盾边处理、Mem0 ADD-only 自动写入实现等此前遗漏。下一项交付是最小安装与端到端可复现基线，再按 [Pilot 计划](16-biomemory-pilot-plan.md) 做小规模可行性实验；必须固定依赖、模型、embedding、资源预算和 seed。此阶段不实现记忆引擎。
-3. **完整测试门：** 等待当前完整 CI 的 multi-probe model adequacy audit 完成；若失败，先定位、修复并重新运行，不用专项脚本通过替代全量 CI 通过。
+2. **BM0 研究设计与审计：** 已完成四个固定 release 的第二轮关键代码路径审计；已提交 `biomemory_synthetic.py` 数据生成器、生成 CLI、输出隔离和测试。生成器仅是基准基础设施，不是记忆引擎。下一项交付是完整 CI 通过后冻结生成器，再补齐 P1–P6 task/query 和 evaluator/scorer；其后才是最小外部基线安装与端到端复现，再运行仅用于方差/任务难度估计的 Pilot。必须固定依赖、模型、embedding、资源预算和 seed。
+3. **完整测试门：** R2-C2 的完整测试门 #131 已通过；BioMemory 生成器及相关变更的最新完整 CI 仍须等待最终结果。若失败，先定位、修复并重新运行，不用 pytest 单步通过替代全量 CI 通过。
 4. **BM1–BM4：** 仅在 BM0 阶段门通过并明确实施授权后，逐项验证经历编码、联想检索、重放巩固和记忆基准；不与 R2/R3 的因果识别任务混用指标。
 5. **R3/R4/R5：** 继续主动实验、证据账本/知识有效性和机制表达进化；在 BM5 通过前，记忆仅作为外部研究原型或实验输入，不改变核心机制语义。
 6. **R6 ATG/GMC：** 继续独立数学桥接，不预设它适用于记忆架构。
