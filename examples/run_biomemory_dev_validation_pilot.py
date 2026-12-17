@@ -47,7 +47,7 @@ def main() -> None:
         config=SyntheticConfig(episodes_per_world=200, simulation_every=10),
     )
 
-    assert manifest["generator_version"] == "0.6.0"
+    assert manifest["generator_version"] == "0.7.0"
     assert manifest["seed_splits"] == seed_splits
     assert manifest["split_counts"]["train"]["world_count"] == 10
     assert manifest["split_counts"]["validation"]["world_count"] == 5
