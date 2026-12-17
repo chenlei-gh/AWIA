@@ -173,3 +173,12 @@ API 字段、metadata 写入/回传路径、tag filter、observation scopes、ex
 - 执行任何 agent-level P1–P9 Pilot。
 
 因此此文档是 adapter 设计，不是运行通过或行为复现报告。
+
+
+## 9. Candidate evidence chronology hardening
+
+The adapter's candidate-only causal-effect chain now requires the complete temporal order:
+
+`initial_observation <= action <= post_action_observation <= delayed_outcome`
+
+All four records must belong to the same world and episode. A randomized, executed action followed by observations is still only a candidate evidence bundle; it is not an identification result. The regression test deliberately moves the initial observation timestamp after the action and verifies that the episode is rejected. Code: `409cc761`; test: `492a876b`. This change is awaiting a full CI run on the resulting HEAD.
