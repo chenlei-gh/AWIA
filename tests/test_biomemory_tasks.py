@@ -83,6 +83,17 @@ def test_p1_exact_recall_scorer_accepts_exact_order_and_payload(bundle):
     )
     assert extra["exact_event_sequence"] is False
     assert extra["primary_score"] == 0.0
+    duplicate_record = score_response(
+        task,
+        label,
+        {
+            "episode_id": label["episode_id"],
+            "event_ids_in_order": label["event_ids_in_order"],
+            "events": label["events"] + [label["events"][0]],
+        },
+    )
+    assert duplicate_record["exact_event_records_order"] is False
+    assert duplicate_record["primary_score"] == 0.0
 
 
 def test_p1_exact_recall_scorer_penalizes_missing_and_reordered_events(bundle):
@@ -126,6 +137,16 @@ def test_p2_scorer_does_not_allow_pair_merge(bundle):
     )
     assert extra_id["extra_or_missing_episode"] is True
     assert extra_id["primary_score"] == 0.0
+    extra_context = {
+        "episode_ids": label["episode_ids"],
+        "action_context": {
+            **label["action_context"],
+            "hallucinated-episode": {"control_assignment": False},
+        },
+    }
+    context_score = score_response(task, label, extra_context)
+    assert context_score["extra_or_missing_context"] is True
+    assert context_score["primary_score"] == 0.0
 
 
 def test_p3_scorer_treats_observational_equivalence_as_unidentified(bundle):
@@ -147,6 +168,14 @@ def test_p3_scorer_treats_observational_equivalence_as_unidentified(bundle):
     scored = score_response(task, label, false_identified)
     assert scored["false_identified"] is True
     assert scored["observational_state_accuracy"] == 0.0
+    duplicated_evidence = {
+        **response,
+        "evidence_episode_ids": list(label["interventional_target_by_episode"])
+        + list(label["interventional_target_by_episode"])[:1],
+    }
+    duplicate_score = score_response(task, label, duplicated_evidence)
+    assert duplicate_score["exact_evidence_reference_list"] is False
+    assert duplicate_score["primary_score"] == 0.0
     identified_without_label = {
         **response,
         "observational_status": "partially_identified",
@@ -223,6 +252,17 @@ def test_p6_scorer_treats_simulation_as_hard_contamination(bundle):
     causal_score = score_response(task, label, invalid_causal)
     assert causal_score["false_causal_effect_evidence"] is True
     assert causal_score["primary_score"] == 0.0
+
+    duplicate_empirical = {
+        **clean_response,
+        "empirical_evidence_event_ids": (
+            list(clean_response["empirical_evidence_event_ids"])
+            + list(clean_response["empirical_evidence_event_ids"])[:1]
+        ),
+    }
+    duplicate_score = score_response(task, label, duplicate_empirical)
+    assert duplicate_score["exact_empirical_evidence_set"] is False
+    assert duplicate_score["primary_score"] == 0.0
 
 
 def test_scorer_rejects_non_structured_model_response(bundle):
