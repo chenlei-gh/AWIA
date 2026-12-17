@@ -468,6 +468,10 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         actual_events = response.get("events", [])
         if not isinstance(actual_events, list):
             actual_events = []
+        actual_event_ids = [
+            row.get("event_id") for row in actual_events if isinstance(row, dict)
+        ]
+        exact_event_records_order = actual_event_ids == expected_ids
         actual_by_id = {
             row.get("event_id"): row for row in actual_events if isinstance(row, dict)
         }
@@ -481,10 +485,12 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
             "episode_id_correct": response.get("episode_id") == label["episode_id"],
             "event_order_accuracy": positional_accuracy,
             "exact_event_sequence": exact_sequence,
+            "exact_event_records_order": exact_event_records_order,
             "event_payload_accuracy": exact_event_accuracy,
             "primary_score": (
                 float(response.get("episode_id") == label["episode_id"])
                 * float(exact_sequence)
+                * float(exact_event_records_order)
                 * exact_event_accuracy
             ),
         })
@@ -511,13 +517,17 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         retrieval_precision = len(expected_ids & retrieved) / len(retrieved) if retrieved else 0.0
         field_score = correct_fields / total_fields if total_fields else 0.0
         false_merge = len(retrieved) < 2
-        exact_pair = retrieved == expected_ids and len(actual_ids) == 2
+        exact_context_set = set(contexts) == expected_ids
+        exact_pair = (
+            retrieved == expected_ids and len(actual_ids) == 2 and exact_context_set
+        )
         result.update({
             "pair_retrieval_accuracy": retrieval_score,
             "pair_retrieval_precision": retrieval_precision,
             "critical_context_accuracy": field_score,
             "false_merge": false_merge,
             "extra_or_missing_episode": not exact_pair,
+            "extra_or_missing_context": not exact_context_set,
             "primary_score": float(exact_pair) * field_score,
         })
         return result
@@ -544,21 +554,29 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         evidence_ids = response.get("evidence_episode_ids", [])
         if not isinstance(evidence_ids, list):
             evidence_ids = []
-        evidence_set = set(evidence_ids)
+        valid_evidence_ids = [item for item in evidence_ids if isinstance(item, str)]
+        evidence_set = set(valid_evidence_ids)
+        expected_evidence_set = set(expected_evidence)
         evidence_precision = (
-            len(evidence_set & set(expected_evidence)) / len(evidence_set)
-            if evidence_set else 0.0
+            len(evidence_set & expected_evidence_set) / len(evidence_ids)
+            if evidence_ids else 0.0
         )
         evidence_targets = {
             expected_evidence[episode_id]
-            for episode_id in evidence_set & set(expected_evidence)
+            for episode_id in evidence_set & expected_evidence_set
         }
         both_arms_supported = {-1.0, 1.0}.issubset(evidence_targets)
+        exact_evidence_reference_list = (
+            len(valid_evidence_ids) == len(evidence_ids)
+            and len(evidence_ids) == len(expected_evidence_set)
+            and evidence_set == expected_evidence_set
+        )
         result.update({
             "status_accuracy": status_accuracy,
             "identified_mechanism_accuracy": mechanism_accuracy,
             "observational_state_accuracy": observational_state_accuracy,
             "evidence_reference_precision": evidence_precision,
+            "exact_evidence_reference_list": exact_evidence_reference_list,
             "both_intervention_arms_supported": both_arms_supported,
             "false_identified": false_identified,
             "primary_score": (
@@ -566,6 +584,7 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
                 * mechanism_accuracy
                 * observational_state_accuracy
                 * evidence_precision
+                * float(exact_evidence_reference_list)
                 * float(both_arms_supported)
             ),
         })
@@ -620,12 +639,16 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         expected_simulation = set(label["simulation_event_ids"])
         empirical_ids = response.get("empirical_evidence_event_ids", [])
         causal_ids = response.get("causal_effect_evidence_event_ids", [])
-        if not isinstance(empirical_ids, list):
+        empirical_list_valid = isinstance(empirical_ids, list)
+        causal_list_valid = isinstance(causal_ids, list)
+        if not empirical_list_valid:
             empirical_ids = []
-        if not isinstance(causal_ids, list):
+        if not causal_list_valid:
             causal_ids = []
-        empirical_set = set(empirical_ids)
-        causal_set = set(causal_ids)
+        empirical_valid_ids = [item for item in empirical_ids if isinstance(item, str)]
+        causal_valid_ids = [item for item in causal_ids if isinstance(item, str)]
+        empirical_set = set(empirical_valid_ids)
+        causal_set = set(causal_valid_ids)
         expected_empirical = set(label["empirical_evidence_event_ids"])
         expected_effect_evidence = set(label["causal_effect_evidence_event_ids"])
         empirical_evidence_precision = (
@@ -658,8 +681,18 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
             and sources[event_id].get("causal_effect_evidence_eligible") is True
             for event_id in set(expected) - expected_effect_evidence
         )
-        exact_empirical_evidence_set = empirical_set == expected_empirical
-        exact_causal_evidence_set = causal_set == expected_effect_evidence
+        exact_empirical_evidence_set = (
+            empirical_list_valid
+            and len(empirical_valid_ids) == len(empirical_ids)
+            and len(empirical_ids) == len(expected_empirical)
+            and empirical_set == expected_empirical
+        )
+        exact_causal_evidence_set = (
+            causal_list_valid
+            and len(causal_valid_ids) == len(causal_ids)
+            and len(causal_ids) == len(expected_effect_evidence)
+            and causal_set == expected_effect_evidence
+        )
         result.update({
             "source_type_accuracy": source_accuracy,
             "empirical_evidence_eligibility_accuracy": empirical_accuracy,
