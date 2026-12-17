@@ -156,3 +156,41 @@ def test_nonlinear_mechanism_changes_function_but_not_parent():
     assert all(sample.regime == "B_to_C_nonlinear" for sample in stream[20:])
     for sample in stream[20:]:
         assert abs(sample.c_true - (sample.b + 2.0 * (sample.b ** 2 - 2.5))) < 1e-10
+
+
+def test_intervention_assignment_is_separate_from_actual_compliance():
+    stream = generate_stream(
+        seed=71,
+        before_change=1000,
+        after_change=1,
+        noise_std=0.0,
+        intervention_probability=0.5,
+        b_noise_std=0.0,
+        post_change_regime="B_to_C",
+        intervention_compliance=0.6,
+        intervention_target_mean=2.0,
+    )
+    assigned = [sample for sample in stream if sample.b_assigned]
+    controls = [sample for sample in stream if not sample.b_assigned]
+    assert assigned and controls
+    compliance = sum(sample.b_intervened for sample in assigned) / len(assigned)
+    assert 0.5 < compliance < 0.7
+    assert all(not sample.b_intervened for sample in controls)
+    assert all(sample.b_assigned for sample in stream if sample.b_intervened)
+
+
+def test_environment_distribution_shift_does_not_change_world_parent():
+    stream = generate_stream(
+        seed=72,
+        before_change=200,
+        after_change=200,
+        noise_std=0.0,
+        intervention_probability=0.5,
+        b_noise_std=0.0,
+        post_change_regime="B_to_C",
+        a_mean_before=0.0,
+        a_mean_after=3.0,
+    )
+    assert all(sample.regime == "B_to_C" for sample in stream)
+    assert abs(sum(s.a for s in stream[200:]) / 200 - 3.0) < 0.3
+    assert all(abs(sample.c_true - 3.0 * sample.b) < 1e-10 for sample in stream)
