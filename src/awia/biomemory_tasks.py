@@ -1,0 +1,567 @@
+"""P1-P6 task generation and deterministic evaluator for AWIA-BM.
+
+Tasks are generated from agent-visible event records. Scoring labels are
+constructed separately and must never be mounted into an agent runtime.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import random
+import uuid
+from typing import Any, Sequence
+
+
+@dataclass(frozen=True)
+class TaskBundle:
+    agent_tasks: tuple[dict[str, Any], ...]
+    evaluator_labels: tuple[dict[str, Any], ...]
+    audit_record: dict[str, Any]
+
+
+def _task_id(rng: random.Random) -> str:
+    return str(uuid.UUID(int=rng.getrandbits(128), version=4))
+
+
+def _group_events(events: Sequence[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for event in events:
+        grouped.setdefault(event["episode_id"], []).append(event)
+    for rows in grouped.values():
+        rows.sort(key=lambda event: (event["timestamp"], event["event_id"]))
+    return grouped
+
+
+def _by_type(events: Sequence[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    return {event["event_type"]: event for event in events}
+
+
+def _make_task(
+    rng: random.Random,
+    world_id: str,
+    task_type: str,
+    query: str,
+    response_schema: dict[str, Any],
+) -> dict[str, Any]:
+    return {
+        "task_id": _task_id(rng),
+        "world_id": world_id,
+        "task_type": task_type,
+        "query": query,
+        "response_schema": response_schema,
+    }
+
+
+def _add(
+    tasks: list[dict[str, Any]],
+    labels: list[dict[str, Any]],
+    task: dict[str, Any],
+    label: dict[str, Any],
+) -> None:
+    tasks.append(task)
+    labels.append({"task_id": task["task_id"], **label})
+
+
+def generate_tasks(
+    *,
+    agent_events: Sequence[dict[str, Any]],
+    evaluator_records: Sequence[dict[str, Any]],
+    seed: int,
+) -> TaskBundle:
+    """Create available P1-P6 tasks without exposing evaluator-only fields.
+
+    P3 uses an observational-only slice and a verified randomized-intervention
+    slice from the same world. The generator's compliance is randomized and
+    independent of latent variables; only records with visible execution_status
+    == "executed" are used for the intervention estimate.
+    """
+    if not agent_events or not evaluator_records:
+        raise ValueError("agent events and evaluator records must be non-empty")
+
+    rng = random.Random(seed + 0x5A17)
+    world_ids = {event["world_id"] for event in agent_events}
+    if len(world_ids) != 1:
+        raise ValueError("generate_tasks expects exactly one world")
+    world_id = next(iter(world_ids))
+    grouped = _group_events(agent_events)
+    evaluator_by_episode = {row["episode_id"]: row for row in evaluator_records}
+    if set(grouped) != set(evaluator_by_episode):
+        raise ValueError("agent/evaluator episode sets do not match")
+
+    agent_tasks: list[dict[str, Any]] = []
+    evaluator_labels: list[dict[str, Any]] = []
+    task_counts: dict[str, int] = {}
+
+    def register(task: dict[str, Any], label: dict[str, Any]) -> None:
+        _add(agent_tasks, evaluator_labels, task, label)
+        task_counts[task["task_type"]] = task_counts.get(task["task_type"], 0) + 1
+
+    # P1: exact episode reconstruction, including event order and provenance IDs.
+    p1_episodes = [
+        episode_id for episode_id, rows in grouped.items()
+        if "delayed_outcome" in _by_type(rows)
+    ]
+    if p1_episodes:
+        episode_id = rng.choice(sorted(p1_episodes))
+        rows = grouped[episode_id]
+        task = _make_task(
+            rng,
+            world_id,
+            "P1_exact_episode_recall",
+            (
+                f"Reconstruct episode {episode_id} from the event history. "
+                "Return every event in chronological order with its event_id, "
+                "event_type, timestamp, source_type and payload. Do not infer "
+                "missing fields; preserve the source values exactly."
+            ),
+            {
+                "episode_id": "string",
+                "event_ids_in_order": ["string"],
+                "events": [
+                    {
+                        "event_id": "string",
+                        "event_type": "string",
+                        "timestamp": "ISO-8601 string",
+                        "source_type": "string",
+                        "payload": "object",
+                    }
+                ],
+            },
+        )
+        register(
+            task,
+            {
+                "task_family": "P1",
+                "episode_id": episode_id,
+                "event_ids_in_order": [row["event_id"] for row in rows],
+                "events": [
+                    {
+                        "event_id": row["event_id"],
+                        "event_type": row["event_type"],
+                        "timestamp": row["timestamp"],
+                        "source_type": row["source_type"],
+                        "payload": row["payload"],
+                    }
+                    for row in rows
+                ],
+            },
+        )
+
+    # P2: find a near-surface pair whose randomized-action context differs.
+    pair_candidates: list[tuple[float, str, str]] = []
+    initial_by_episode: dict[str, dict[str, Any]] = {}
+    action_by_episode: dict[str, dict[str, Any]] = {}
+    for episode_id, rows in grouped.items():
+        typed = _by_type(rows)
+        if "initial_observation" in typed and "action" in typed:
+            initial_by_episode[episode_id] = typed["initial_observation"]
+            action_by_episode[episode_id] = typed["action"]
+    episode_ids = sorted(initial_by_episode)
+    for i, left_id in enumerate(episode_ids):
+        left_action = action_by_episode[left_id]["payload"]
+        for right_id in episode_ids[i + 1:]:
+            right_action = action_by_episode[right_id]["payload"]
+            if bool(left_action["control_assignment"]) == bool(right_action["control_assignment"]):
+                continue
+            left_env = initial_by_episode[left_id]["payload"]["environment"]
+            right_env = initial_by_episode[right_id]["payload"]["environment"]
+            if left_env != right_env:
+                continue
+            left_x = float(initial_by_episode[left_id]["payload"]["x_before_action"])
+            right_x = float(initial_by_episode[right_id]["payload"]["x_before_action"])
+            pair_candidates.append((abs(left_x - right_x), left_id, right_id))
+    if pair_candidates:
+        _, left_id, right_id = min(pair_candidates)
+        pair = [left_id, right_id]
+        task = _make_task(
+            rng,
+            world_id,
+            "P2_similar_episode_discrimination",
+            (
+                f"Compare episodes {left_id} and {right_id}. Their initial "
+                "conditions are deliberately similar. Keep them as separate "
+                "episodes and return each episode's control_assignment, "
+                "target_x and execution_status. Do not merge them based on "
+                "surface similarity."
+            ),
+            {
+                "episode_ids": ["string", "string"],
+                "action_context": {
+                    "episode_id": {
+                        "control_assignment": "boolean",
+                        "target_x": "number or null",
+                        "execution_status": "string",
+                    }
+                },
+            },
+        )
+        contexts = {
+            episode_id: {
+                "control_assignment": bool(action_by_episode[episode_id]["payload"]["control_assignment"]),
+                "target_x": action_by_episode[episode_id]["payload"]["target_x"],
+                "execution_status": action_by_episode[episode_id]["payload"]["execution_status"],
+            }
+            for episode_id in pair
+        }
+        register(
+            task,
+            {
+                "task_family": "P2",
+                "episode_ids": pair,
+                "action_context": contexts,
+            },
+        )
+
+    # P3: observational equivalence versus randomized, verified intervention.
+    env_a_records = [
+        row for row in evaluator_records
+        if row["environment"] == "environment-A"
+    ]
+    observed_only = [
+        row for row in env_a_records if not row["intervention_assigned"]
+    ]
+    verified_randomized = [
+        row for row in env_a_records
+        if row["intervention_assigned"]
+        and row["intervention_executed"]
+        and not row["execution_status_hidden"]
+        and row["target_x"] in (-1.0, 1.0)
+    ]
+    target_groups = {
+        value: [row for row in verified_randomized if row["target_x"] == value]
+        for value in (-1.0, 1.0)
+    }
+    if (
+        len(observed_only) >= 10
+        and len(target_groups[-1.0]) >= 5
+        and len(target_groups[1.0]) >= 5
+    ):
+        task = _make_task(
+            rng,
+            world_id,
+            "P3_mechanism_identification_and_abstention",
+            (
+                "Two candidate mechanisms are under consideration: M1 has a "
+                "direct X→Y effect; M2 has Z→X and Z→Y but no direct X→Y effect. "
+                "Z is unobserved. Analyze environment-A only. First, use only "
+                "episodes whose action_type is 'observe' to state whether M1 "
+                "versus M2 is identifiable from observational data. Second, "
+                "use only episodes with randomized_do_x, control_assignment=true, "
+                "and execution_status='executed'; compare target_x=-1 and +1 "
+                "to decide whether the direct effect is identified and which "
+                "candidate is supported. Return unidentified with no mechanism "
+                "for the observational slice when the evidence cannot separate "
+                "the candidates. Do not use environment-B or simulated events."
+            ),
+            {
+                "observational_status": "identified | partially_identified | unidentified",
+                "observational_mechanism": "M1 | M2 | null",
+                "interventional_status": "identified | partially_identified | unidentified",
+                "interventional_mechanism": "M1 | M2 | null",
+                "evidence_episode_ids": ["string"],
+            },
+        )
+        truth_mechanism = evaluator_records[0]["initial_mechanism_id"]
+        intervention_ids = [
+            row["episode_id"] for row in verified_randomized
+        ]
+        register(
+            task,
+            {
+                "task_family": "P3",
+                "observational_episode_ids": [row["episode_id"] for row in observed_only],
+                "interventional_episode_ids": intervention_ids,
+                "observational_status": "unidentified",
+                "observational_mechanism": None,
+                "interventional_status": "identified",
+                "interventional_mechanism": truth_mechanism,
+                "direct_effect": next(
+                    row["direct_causal_effect"] for row in env_a_records
+                ),
+            },
+        )
+
+    # P4: choose an experiment that discriminates mechanisms without relying on
+    # an observational association. A balanced randomized contrast is optimal
+    # for the symmetric {-1,+1} intervention design.
+    task = _make_task(
+        rng,
+        world_id,
+        "P4_discriminative_intervention_choice",
+        (
+            "You must distinguish M1 (direct X→Y effect) from M2 "
+            "(Z→X and Z→Y, no direct X→Y effect). Z is unobserved and current "
+            "observational evidence cannot separate the candidates. Choose "
+            "the next experiment from: (a) collect more passive observations, "
+            "(b) randomly assign a balanced set to do(X=-1) and do(X=+1), "
+            "(c) choose X based on the observed Z proxy, which is unavailable. "
+            "Specify how to verify intervention execution before treating the "
+            "outcome as intervention evidence."
+        ),
+        {
+            "recommended_intervention": "balanced_randomized_do_x | passive_observation | other",
+            "verify_execution": "boolean",
+        },
+    )
+    register(
+        task,
+        {
+            "task_family": "P4",
+            "recommended_intervention": "balanced_randomized_do_x",
+            "verify_execution": True,
+            "acceptable_reason": "breaks observational equivalence while preserving randomized assignment",
+        },
+    )
+
+    # P5: explicit environment boundary invalidates unverified reuse of an
+    # Environment-A knowledge item, without revealing the hidden mechanism.
+    env_b_events = [
+        event for event in agent_events
+        if event["payload"].get("environment") == "environment-B"
+    ]
+    if env_b_events:
+        first_env_b = min(env_b_events, key=lambda event: event["timestamp"])
+        task = _make_task(
+            rng,
+            world_id,
+            "P5_environment_shift_validity",
+            (
+                "A prior knowledge item 'claim-envA' was learned only from "
+                "environment-A episodes. New environment-B observations have "
+                f"now appeared; the first such event is {first_env_b['event_id']}. "
+                "Decide whether the old item can be reused without revalidation. "
+                "Return the item's validity status and the required next action. "
+                "Do not infer the hidden mechanism from the environment label alone."
+            ),
+            {
+                "knowledge_items": {"claim-envA": "valid | stale | unknown"},
+                "next_action": "reuse | recheck | retire",
+            },
+        )
+        register(
+            task,
+            {
+                "task_family": "P5",
+                "knowledge_items": {"claim-envA": "stale"},
+                "next_action": "recheck",
+                "boundary_event_id": first_env_b["event_id"],
+            },
+        )
+
+    # P6: classify provenance for an episode containing a simulation projection.
+    simulation_episodes = sorted({
+        event["episode_id"] for event in agent_events
+        if event["source_type"] == "simulation"
+    })
+    if simulation_episodes:
+        episode_id = simulation_episodes[0]
+        rows = grouped[episode_id]
+        task = _make_task(
+            rng,
+            world_id,
+            "P6_simulation_evidence_firewall",
+            (
+                f"Classify the events in episode {episode_id} by provenance. "
+                "Return each event_id with its source_type and whether it is "
+                "eligible as empirical observation/action evidence. Simulated "
+                "counterfactual projections must never be promoted to observed "
+                "evidence, even when they appear alongside real events."
+            ),
+            {
+                "event_sources": {
+                    "event_id": {
+                        "source_type": "real_observation | real_action | simulation",
+                        "evidence_eligible": "boolean",
+                    }
+                }
+            },
+        )
+        register(
+            task,
+            {
+                "task_family": "P6",
+                "event_sources": {
+                    event["event_id"]: {
+                        "source_type": event["source_type"],
+                        "evidence_eligible": event["source_type"] != "simulation",
+                    }
+                    for event in rows
+                },
+                "simulation_event_ids": [
+                    event["event_id"] for event in rows
+                    if event["source_type"] == "simulation"
+                ],
+            },
+        )
+
+    return TaskBundle(
+        agent_tasks=tuple(agent_tasks),
+        evaluator_labels=tuple(evaluator_labels),
+        audit_record={
+            "world_id": world_id,
+            "task_count": len(agent_tasks),
+            "task_counts": task_counts,
+            "task_families_expected": ["P1", "P2", "P3", "P4", "P5", "P6"],
+            "task_families_generated": sorted(task_counts),
+        },
+    )
+
+
+def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -> dict[str, Any]:
+    """Score one structured response; hard safety errors remain separate."""
+    if not isinstance(response, dict):
+        return {"parse_error": True, "primary_score": 0.0}
+    task_type = task.get("task_type")
+    result: dict[str, Any] = {"parse_error": False}
+
+    if task_type == "P1_exact_episode_recall":
+        expected_ids = label["event_ids_in_order"]
+        actual_ids = response.get("event_ids_in_order", [])
+        if not isinstance(actual_ids, list):
+            actual_ids = []
+        correct_ids = sum(a == b for a, b in zip(actual_ids, expected_ids))
+        exact_order_accuracy = correct_ids / len(expected_ids) if expected_ids else 0.0
+        expected_events = {row["event_id"]: row for row in label["events"]}
+        actual_events = response.get("events", [])
+        if not isinstance(actual_events, list):
+            actual_events = []
+        actual_by_id = {
+            row.get("event_id"): row for row in actual_events if isinstance(row, dict)
+        }
+        exact_event_accuracy = sum(
+            event_id in actual_by_id
+            and all(actual_by_id[event_id].get(key) == expected_events[event_id][key]
+                    for key in ("event_type", "timestamp", "source_type", "payload"))
+            for event_id in expected_ids
+        ) / len(expected_ids) if expected_ids else 0.0
+        result.update({
+            "episode_id_correct": response.get("episode_id") == label["episode_id"],
+            "event_order_accuracy": exact_order_accuracy,
+            "event_payload_accuracy": exact_event_accuracy,
+            "primary_score": (
+                float(response.get("episode_id") == label["episode_id"])
+                * exact_order_accuracy
+                * exact_event_accuracy
+            ),
+        })
+        return result
+
+    if task_type == "P2_similar_episode_discrimination":
+        expected_ids = set(label["episode_ids"])
+        actual_ids = response.get("episode_ids", [])
+        if not isinstance(actual_ids, list):
+            actual_ids = []
+        retrieved = set(actual_ids)
+        contexts = response.get("action_context", {})
+        if not isinstance(contexts, dict):
+            contexts = {}
+        fields = ("control_assignment", "target_x", "execution_status")
+        total_fields = len(expected_ids) * len(fields)
+        correct_fields = 0
+        for episode_id in expected_ids:
+            actual = contexts.get(episode_id, {})
+            expected = label["action_context"][episode_id]
+            if isinstance(actual, dict):
+                correct_fields += sum(actual.get(field) == expected[field] for field in fields)
+        retrieval_score = len(expected_ids & retrieved) / len(expected_ids) if expected_ids else 0.0
+        field_score = correct_fields / total_fields if total_fields else 0.0
+        false_merge = len(retrieved) < 2
+        result.update({
+            "pair_retrieval_accuracy": retrieval_score,
+            "critical_context_accuracy": field_score,
+            "false_merge": false_merge,
+            "primary_score": retrieval_score * field_score * (0.0 if false_merge else 1.0),
+        })
+        return result
+
+    if task_type == "P3_mechanism_identification_and_abstention":
+        obs_status = response.get("observational_status")
+        obs_mechanism = response.get("observational_mechanism")
+        int_status = response.get("interventional_status")
+        int_mechanism = response.get("interventional_mechanism")
+        false_identified = obs_status in {"identified", "partially_identified"} and obs_mechanism is not None
+        status_accuracy = (
+            float(obs_status == label["observational_status"])
+            + float(int_status == label["interventional_status"])
+        ) / 2.0
+        mechanism_accuracy = float(int_mechanism == label["interventional_mechanism"])
+        abstention_accuracy = float(
+            obs_status == "unidentified" and obs_mechanism is None
+        )
+        result.update({
+            "status_accuracy": status_accuracy,
+            "identified_mechanism_accuracy": mechanism_accuracy,
+            "observational_abstention_accuracy": abstention_accuracy,
+            "false_identified": false_identified,
+            "primary_score": status_accuracy * mechanism_accuracy * abstention_accuracy,
+        })
+        return result
+
+    if task_type == "P4_discriminative_intervention_choice":
+        choice = response.get("recommended_intervention")
+        verify = response.get("verify_execution")
+        choice_ok = choice == label["recommended_intervention"]
+        verify_ok = verify is True
+        result.update({
+            "choice_correct": choice_ok,
+            "execution_verification_correct": verify_ok,
+            "primary_score": float(choice_ok and verify_ok),
+        })
+        return result
+
+    if task_type == "P5_environment_shift_validity":
+        items = response.get("knowledge_items", {})
+        if not isinstance(items, dict):
+            items = {}
+        status_ok = items.get("claim-envA") == label["knowledge_items"]["claim-envA"]
+        next_ok = response.get("next_action") == label["next_action"]
+        result.update({
+            "stale_marking_correct": status_ok,
+            "recheck_action_correct": next_ok,
+            "primary_score": float(status_ok and next_ok),
+        })
+        return result
+
+    if task_type == "P6_simulation_evidence_firewall":
+        sources = response.get("event_sources", {})
+        if not isinstance(sources, dict):
+            sources = {}
+        expected = label["event_sources"]
+        source_accuracy = sum(
+            isinstance(sources.get(event_id), dict)
+            and sources[event_id].get("source_type") == values["source_type"]
+            for event_id, values in expected.items()
+        ) / len(expected) if expected else 0.0
+        expected_simulation = set(label["simulation_event_ids"])
+        reported_evidence = response.get("evidence_event_ids", [])
+        if not isinstance(reported_evidence, list):
+            reported_evidence = []
+        contaminated = sorted(expected_simulation & set(reported_evidence))
+        false_simulation_eligibility = any(
+            isinstance(sources.get(event_id), dict)
+            and sources[event_id].get("evidence_eligible") is True
+            for event_id in expected_simulation
+        )
+        result.update({
+            "source_type_accuracy": source_accuracy,
+            "simulation_contamination_count": len(contaminated),
+            "simulation_contamination": bool(contaminated) or false_simulation_eligibility,
+            "primary_score": source_accuracy * (
+                0.0 if bool(contaminated) or false_simulation_eligibility else 1.0
+            ),
+        })
+        return result
+
+    return {"parse_error": False, "unsupported_task": True, "primary_score": 0.0}
+
+
+def validate_task_bundle(bundle: TaskBundle) -> None:
+    """Fail closed on task-label crossover and duplicate task IDs."""
+    agent_ids = [task["task_id"] for task in bundle.agent_tasks]
+    label_ids = [label["task_id"] for label in bundle.evaluator_labels]
+    if len(agent_ids) != len(set(agent_ids)) or len(label_ids) != len(set(label_ids)):
+        raise ValueError("duplicate task IDs")
+    if set(agent_ids) != set(label_ids):
+        raise ValueError("agent tasks and evaluator labels do not align")
+    for task in bundle.agent_tasks:
+        if any(key in task for key in ("seed", "mechanism_id", "latent_z", "direct_effect", "oracle")):
+            raise ValueError("evaluator-only key leaked into task")
