@@ -221,3 +221,6 @@ BM0 通过后，BM1/BM2 的首个原型不应覆盖所有世界任务。建议�
 
 
 **Task-label contract 补强（2026-12-17）：** evaluator label 的 `task_family` 必须与同一 `task_id` 对应的 agent task `task_type` 一一匹配；新增错配注入测试，并强化 validator 对非对象输入的拒绝。相关提交 `df9dee77`、`167b7a01`、`692b8a58`。最新 commit 的全量 Actions 尚未完成。
+
+
+**World integrity 补强（2026-12-17）：** agent-visible event bundle 现要求所有事件属于同一个 world_id，避免单个 episode 内部一致、但不同 episode 被错误拼接到不同 world 的数据包通过校验。新增混合 world_id 注入测试。提交：`735cead6`、`439a88f0`；最新 Actions run `49992714075` 仍在运行。
