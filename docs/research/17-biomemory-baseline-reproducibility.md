@@ -93,15 +93,38 @@ Hindsight 内部 retain、consolidation、recall/reflect 所用模型参数应�
 
 ## 6. 当前阻断项与裁决
 
-- 尚未本地安装 Hindsight v1.3.2；Ollama 模型版本、embedding/reranker 权重哈希和依赖 lock 未冻结。
-- BM 生成器与 P1–P6 scorer 尚在全量 CI 回归，冻结 benchmark 前不能开始正式比较。
-- 尚未编写 Hindsight adapter；不能假设 retain/recall 默认遵循 AWIA source_type、execution status、经验记录/因果效应证据双层资格与 simulation evidence firewall。
-- 尚未运行 Pilot；不产生任何关于 Hindsight 或 AWIA 性能的事实结论。
+- 尚未启动 Hindsight v1.3.2 服务；Ollama 模型版本、embedding/reranker 权重哈希和完整运行依赖 lock 未冻结。
+- BM generator/task/scorer 的 CI 与 development/validation 数据质量 Pilot 已通过；数据配置和 agent-visible hashes 见 [Pilot 报告](19-biomemory-dev-validation-pilot-report.md)。
+- Hindsight adapter 纯映射层、mock tests、trusted staging boundary 和 live smoke runner 已编码；Hindsight SDK hindsight-client==1.3.2 的安装/基础方法检查已通过 workflow 50000435567，更完整的方法签名检查和最新 adapter/staging tests 正在 CI 队列。
+- 尚未执行 Hindsight live retain/recall/document round-trip，也未运行 agent-level P1–P6 memory pilot；因此不产生任何关于 Hindsight 或 AWIA 性能的事实结论。
 - Mem0/Graphiti/Letta 的运行矩阵留到后续阶段，不在本阶段同时启动四套复杂环境。
 
-**裁决：** Hindsight v1.3.2 具备可行的 Apple Silicon 本地预检路径，应作为 BM0 的 P0 外部基线。当前状态是“源码与安装路径可复现性审查完成”，不是“基线已安装/运行/复现”。下一步先冻结 generator/scorer 与 CI，再编写 adapter 并做服务健康检查。
+**裁决：** Hindsight v1.3.2 继续作为 BM0 的 P0 外部基线。当前状态是“源码/API 审计完成、SDK contract 基础检查通过、adapter/staging 已实现”，不是“服务已安装/运行/行为复现”。下一步完成最新 CI，再在隔离 staging 目录上运行 Hindsight live smoke。
 
 
 ## 7. Adapter 字段设计
 
-详见 [Hindsight v1.3.2 adapter 设计](18-hindsight-p132-adapter-design.md)：固定采用一 world 一 bank、一 event 一 document_id；P1 通过 Get Document 验证 exact original_text；raw-fact-only 用 tags_match=all_strict，full recall 用 tags_match=all 以保留 shared untagged observations，并校验完整 source_fact_ids；P6 双层 evidence 资格仍由 AWIA 侧验证。当前只完成静态设计，没有安装/集成运行。
+详见 [Hindsight v1.3.2 adapter 设计](18-hindsight-p132-adapter-design.md)：固定采用一 world 一个 bank、一 event 一个 document_id；P1 通过 Documents API 验证 exact original_text；raw-fact-only 用 tags_match=all_strict，full recall 用 tags_match=all 以保留 shared untagged observations，并校验完整 source_fact_ids；P6 双层 evidence 资格仍由 AWIA 侧验证。
+
+
+## 8. Live smoke 的可信隔离运行
+
+先在可信 evaluator/staging 进程中校验并复制 agent-visible 文件：
+
+~~~bash
+python examples/stage_biomemory_agent_visible.py \
+  --dataset-dir artifacts/bm0-dev-validation-pilot \
+  --output-dir /tmp/awia-bm-agent-staging \
+  --split train
+~~~
+
+然后在独立进程或容器中，只挂载 /tmp/awia-bm-agent-staging，不得挂载原始 dataset root 或其 evaluator-only 子目录。配置 Hindsight v1.3.2 服务与 API 地址后运行：
+
+~~~bash
+export HINDSIGHT_BASE_URL=http://127.0.0.1:8888
+# 若服务启用了 API key，再设置 HINDSIGHT_API_KEY。
+python examples/run_hindsight_live_smoke.py \
+  --staging-dir /tmp/awia-bm-agent-staging
+~~~
+
+该 smoke 会创建 world-scoped bank、retain 一条完整 episode、用 Documents API 回读原始 JSON，再执行 raw-fact recall。它不运行 P1–P6 agent，也不构成性能比较。若 store_document_text 关闭、original_text 缺失或 recall 为空，必须失败，不得用 LLM 摘要替代原始证据。
