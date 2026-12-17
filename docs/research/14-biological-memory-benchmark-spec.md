@@ -217,7 +217,7 @@ BM0 通过后，BM1/BM2 的首个原型不应覆盖所有世界任务。建议�
 在上述事项完成前，G-BM0 不通过，不启动 BM1 代码实现。
 
 
-**最新 CI 状态（2026-12-17）：** 代码与测试提交 `6c1ab5d` 的 Actions run `49992130226` 已通过依赖安装、完整 pytest 和 first benchmark smoke test；identifiability sweep 正在运行，后续专项审计尚未完成。因此仅记录单元测试通过，不将 BM0 标记为冻结或 G-BM0 通过。Workflow：[49992130226](https://github.com/chenlei-gh/AWIA/actions/runs/49992130226)。
+**最新 CI 状态（2026-12-17，复核时）：** 最新代码提交 `439a88f0` 的 Actions run `49992714075`，以及随后路线图/规格文档提交 `575f8665` / `7ac037b7` 触发的 run `49992756456`，均已通过依赖安装、完整 `pytest -q`、first benchmark smoke test、identifiability sweep、参数漂移/测量噪声/隐藏混杂/非线性错设负向控制、环境与干预合规控制、FCI latent-confounding baseline、机制族修订基准和阈值敏感性分析。两次运行在复核时均仍处于 mechanism-family persistence sweep；candidate-family coverage/misspecification audit 与 multi-probe model adequacy audit 尚未开始。因此最新全量 CI 尚未结束，BM0 不得标记为冻结或 G-BM0 通过。Workflow：[49992714075](https://github.com/chenlei-gh/AWIA/actions/runs/49992714075)、[49992756456](https://github.com/chenlei-gh/AWIA/actions/runs/49992756456)。
 
 
 **Task-label contract 补强（2026-12-17）：** evaluator label 的 `task_family` 必须与同一 `task_id` 对应的 agent task `task_type` 一一匹配；新增错配注入测试，并强化 validator 对非对象输入的拒绝。相关提交 `df9dee77`、`167b7a01`、`692b8a58`。最新 commit 的全量 Actions 尚未完成。
