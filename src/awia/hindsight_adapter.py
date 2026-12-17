@@ -208,7 +208,12 @@ async def fetch_exact_episode_events(
 
     document_ids: list[str] = []
     cursor: str | None = None
+    seen_cursors: set[str] = set()
     while True:
+        if cursor is not None:
+            if cursor in seen_cursors:
+                raise ValueError("Hindsight document pagination cursor repeated")
+            seen_cursors.add(cursor)
         response = await client.documents.list_documents(
             bank_id=bank_id,
             tags=[f"episode:{episode_id}"],
@@ -216,7 +221,9 @@ async def fetch_exact_episode_events(
             limit=page_size,
             cursor=cursor,
         )
-        items = response.get("items", []) if isinstance(response, Mapping) else getattr(response, "items", [])
+        items = response.get("items", []) if isinstance(response, Mapping) else getattr(response, "items", None)
+        if not isinstance(items, list):
+            raise ValueError("Hindsight document listing returned an invalid items collection")
         for item in items:
             document_id = item.get("id") if isinstance(item, Mapping) else getattr(item, "id", None)
             if not isinstance(document_id, str) or not document_id:
