@@ -55,3 +55,12 @@
 - 完整五场景矩阵见 [R2-C2 结果](32-r2c2-results.md)。
 
 注意：首次 C2 CI #3 因 overall 状态遗漏 additional_parent 失败；已在 07d4d9 修复。上述结果来自修正后专项 CI #4。
+
+
+## R2-C2 非高斯噪声压力测试
+
+**专项 CI：** https://github.com/chenlei-gh/AWIA/actions/runs/49961733732  
+**代码提交：** 66bb7a6699dd46ca723499324b0800b1b5ea02de  
+**结果：** 45 项测试通过。Laplace 同方差控制 0/30 被误判为 misspecified，但 overall 未决率 0.77；Student-t(3) 同方差控制误报 0/30，未决率 0.80；Student-t(3) 异方差噪声探针执行率 0.97，overall 明确检出率仅 0.30、未决率 0.70。
+
+详见 [非高斯噪声稳健性报告](33-r2c2-noise-robustness.md)。该结果说明当前 Gaussian log-square 噪声估计器在重尾异方差数据上功效不足；不能把同方差误报率为零解释为稳健检测能力已通过。

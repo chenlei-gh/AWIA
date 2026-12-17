@@ -226,3 +226,11 @@
 - 决策：在 A/B 单父候选模型之外，增加 held-out additional-parent probe：将未入选的另一个已观测变量加入当前单父机制，比较验证集增量收益。若检测到增量信息，候选模型应标记均值机制不充分，而不是仅报告单父 BIC winner。
 - 依据：R2-C2 在 C=3B+0.8A+noise 的受控机制中 30/30 将遗漏 A 探针标记为 misspecified；B-only 控制的对应单元测试为 not_detected。
 - 边界：该探针只针对另一个已观测变量的线性增量项；它不能识别潜在共同原因，也不能证明新增变量具有直接因果效应。
+
+
+## D-029 — 非高斯同方差控制不得因未决而算作通过
+
+- 日期：2026-12-17
+- 决策：对非高斯噪声必须分别报告 false-positive rate、detection rate、inconclusive rate 和 not-run rate。重尾同方差场景中未出现 misspecified 不等于探针正确识别了同方差；如果大量结果为 inconclusive，噪声诊断仍不能通过稳健性门。
+- 依据：R2-C2 CI #5：Laplace/Student-t(3) 同方差控制误报均 0/30，但 overall 未决率分别 0.77/0.80；Student-t(3) 异方差明确检出仅 0.30、未决 0.70。
+- 边界：当前 only tests Laplace 和 Student-t(3) 两个独立同分布噪声家族；未覆盖混合分布、偏态、序列相关、异方差非线性尺度和污染点。

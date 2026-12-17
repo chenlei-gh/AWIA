@@ -74,3 +74,8 @@ CI #111 的单元测试通过，但多探针脚本将 `before_change` 从 100 �
 四个 probe 使用 confidence_level=1-0.05/4。噪声方差探针仅在以下三个均值层探针均为 not_detected 时运行：polynomial、additional parent、interaction。否则噪声状态记录为 not_run，不解释为同方差或异方差。
 
 R2-C1 的三探针结果见 [实验 30](30-r2c1-multi-probe-results.md)；加入 additional-parent probe 后的五场景结果见 [实验 32](32-r2c2-results.md)。R2-C2 当前只检验另一个已观测变量的线性增量项，不构成潜变量发现或一般多父机制搜索。
+
+
+## 非高斯压力测试补充
+
+现有方差探针的 log-square 回归和 Gaussian quasi-NLL 在 Laplace / Student-t(3) 重尾数据上有明显保守/低功效现象。R2-C2 CI #5 的结果见 [报告 33](33-r2c2-noise-robustness.md)。因此当前噪声探针不应被描述为分布无关；下一步比较 log-absolute residual / robust scale estimator，与当前 Gaussian log-square baseline 做配对验证，保留相同的多重检验与未决输出。
