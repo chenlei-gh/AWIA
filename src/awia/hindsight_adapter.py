@@ -140,9 +140,10 @@ def build_recall_options(
     include_observations: bool,
 ) -> dict[str, Any]:
     """Build the two audited recall modes without silently dropping shared observations."""
-    normalized_tags = sorted(set(tags))
-    if not normalized_tags or any(not isinstance(tag, str) or not tag for tag in normalized_tags):
+    raw_tags = list(tags)
+    if not raw_tags or any(not isinstance(tag, str) or not tag for tag in raw_tags):
         raise ValueError("recall requires a non-empty list of non-empty tags")
+    normalized_tags = sorted(set(raw_tags))
     options: dict[str, Any] = {
         "tags": normalized_tags,
         "tags_match": "all" if include_observations else "all_strict",
@@ -263,7 +264,12 @@ def validate_observation_sources(
     if observation.get("source_facts_truncated") is True:
         return False
     source_ids = observation.get("source_fact_ids")
-    if not isinstance(source_ids, list) or not source_ids:
+    if (
+        not isinstance(source_ids, list)
+        or not source_ids
+        or any(not isinstance(source_id, str) or not source_id for source_id in source_ids)
+        or len(source_ids) != len(set(source_ids))
+    ):
         return False
     by_id = {
         fact.get("id"): fact
