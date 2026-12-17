@@ -74,7 +74,20 @@ TMS 记录信念的理由，并在假设被推翻时修订信念集合；包括�
 
 **对 AWIA 的影响：** “下游结论依赖某假设，假设撤销后追踪并修订结论”不是新发明。研究应比较 TMS 与面向动态因果机制的依赖维护，证明机制语义和实验反馈是否带来新增能力。
 
-## 7. 算术张量几何（ATG）
+## 7. 潜在混杂因果发现：FCI 与 PAG
+
+Spirtes、Meek 与 Richardson 的 FCI 工作研究在潜在变量和选择偏差可能存在时的因果发现。FCI 不应被简单理解为“总能恢复唯一完整 DAG”；它在相应假设和条件下返回观察变量上的部分祖先图（PAG），表达数据支持的祖先约束、潜在混杂可能性及尚未定向的边端点。圆圈端点代表方向/祖先关系仍不确定。FCI 的 anytime 版本也明确指出，提前停止可能得到信息较少、包含更多“无法判断”的结果；最坏情况下条件独立性测试数量可随变量数呈指数增长。
+
+来源：
+- Spirtes, P. (2001), *An Anytime Algorithm for Causal Inference*, Proceedings of the Eighteenth International Conference on Machine Learning：https://proceedings.mlr.press/r3/spirtes01a/spirtes01a.pdf
+- Spirtes, Glymour & Scheines, *Causation, Prediction, and Search*, 2nd ed., MIT Press (2001)：https://mitpress.mit.edu/9780262527927/causation-prediction-and-search/
+- FCI 与 PAG 的潜在变量背景综述：https://pmc.ncbi.nlm.nih.gov/articles/PMC6096780/
+
+**对 AWIA 的影响：** 潜在混杂不是尚无人解决的问题。AWIA 必须与 FCI/PAG 或适用的 FCI 家族方法比较，不能仅以“增加隐藏变量模块”作为原创性主张。系统应允许保留部分识别结果，而不是把观察数据中的单一最佳回归变量直接升级为直接因果边。另一方面，FCI 的正确性依赖其条件独立性、忠实性等假设，有限样本和高维条件集也有代价；必须在匹配假设和预算下比较。
+
+R1-B 采用 U → A、U → C，且只有 A、B、C 可观测的设置。此时纯观察数据中的 A-C 关联不能唯一判定 A → C 还是潜在共同原因。实验已显示当前二候选 BIC 机制修订器在 30/30 seeds 中错误地把 A 选作直接父变量；独立随机 do(A) 数据则令 A-C 斜率接近零。该结果是当前模型的失败证据，不是对 FCI 或一般潜变量方法的否定。
+
+## 8. 算术张量几何（ATG）
 
 OpenAI, *Arithmetic tensor geometry*, OpenAI Math Release preprint, 2026-12-11 edition.
 
@@ -86,19 +99,19 @@ OpenAI, *Arithmetic tensor geometry*, OpenAI Math Release preprint, 2026-12-11 e
 
 **对 AWIA 的影响：** ATG 是张量复杂度/数论方向的数学理论，不是 AI 架构。它不能直接推出因果识别、机制发现或更强智能。可研究的桥接问题是：在明确的张量网络实现模型中，共享索引的几何成本是否能约束通信/表示成本。
 
-## 8. 当前最近邻与差异表
+## 9. 当前最近邻与差异表
 
 | AWIA 候选主张 | 最近邻工作 | 不能声称的内容 | 需要证明的差异 |
 |---|---|---|---|
 | 机制变化检测 | CD-NOD | 首次发现非平稳机制 | 在线候选机制修订及有效域维护有额外收益 |
-| 潜在变量与因果图恢复 | Score-based CRL | 任意潜在因果变量可识别 | 新变量生成与识别条件可联合表达 |
+| 潜在变量与因果图恢复 | Score-based CRL、FCI/PAG | 任意潜在因果变量可识别或总能恢复唯一 DAG | 在潜在混杂下维护部分识别并与干预证据联合修订 |
 | 对象中心状态 | Slot Attention、STICA | 对象中心表示本身是新架构 | 对象/机制结构可因证据而修改 |
 | 因果世界模型 | STICA 等 | 首次结合世界模型和因果决策 | 机制程序、干预与版本修订的统一闭环 |
 | 长期知识维护 | Titans、TMS | 首次具有长期记忆或依赖回溯 | 机制证据、有效域和行动后果的统一更新 |
 | 机制表达进化 | 符号回归、自动科学发现 | 首次自主发现公式 | 新变量/算子生成能跨任务复用且净成本下降 |
 | 张量几何计算 | OpenAI ATG | ATG 已证明新 AI 架构 | 建立有效的张量网络—物理计算成本桥接定理 |
 
-## 9. 尚待审查的文献
+## 10. 尚待审查的文献
 
 后续必须继续查找：
 - 符号回归与程序合成中的开放式算子/语法发现；
