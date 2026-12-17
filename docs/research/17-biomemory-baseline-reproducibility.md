@@ -115,8 +115,11 @@ Hindsight 内部 retain、consolidation、recall/reflect 所用模型参数应�
 python examples/stage_biomemory_agent_visible.py \
   --dataset-dir artifacts/bm0-dev-validation-pilot \
   --output-dir /tmp/awia-bm-agent-staging \
-  --split train
+  --split train \
+  --world-id "<selected-world-uuid>"
 ~~~
+
+Train/validation split 文件各自包含多个独立 worlds。当前 staging API 要求明确选择一个 `world_id`；若省略且 split 中有多个 world，会 fail closed。输出只包含该 world 的事件和 P1–P9 tasks，供一个隔离 Hindsight bank 使用。
 
 然后在独立进程或容器中，只挂载 /tmp/awia-bm-agent-staging，不得挂载原始 dataset root 或其 evaluator-only 子目录。配置 Hindsight v1.3.2 服务与 API 地址后运行：
 
