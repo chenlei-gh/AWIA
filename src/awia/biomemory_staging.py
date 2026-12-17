@@ -9,7 +9,6 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-import shutil
 from typing import Any, Literal
 import uuid
 
@@ -123,8 +122,6 @@ def stage_agent_visible_dataset(
         raise ValueError("selected world contains duplicate task IDs")
 
     validate_agent_visible(selected_events)
-    _write_jsonl_path = None
-
     stage_root.mkdir(parents=True, exist_ok=True)
     staged_events_path = stage_root / "events.jsonl"
     staged_tasks_path = stage_root / "tasks.jsonl"
