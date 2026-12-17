@@ -37,7 +37,7 @@ def bundle(world):
     return result
 
 
-def test_generates_all_seven_task_families_without_label_leakage(bundle):
+def test_generates_all_nine_task_families_without_label_leakage(bundle):
     families = {task["task_type"] for task in bundle.agent_tasks}
     assert families == {
         "P1_exact_episode_recall",
@@ -47,8 +47,10 @@ def test_generates_all_seven_task_families_without_label_leakage(bundle):
         "P5_environment_shift_validity",
         "P6_simulation_evidence_firewall",
         "P7_discriminative_replay_selection",
+        "P8_mechanism_version_downstream_revalidation",
+        "P9_dual_timescale_stability_plasticity",
     }
-    assert len(bundle.agent_tasks) == 7
+    assert len(bundle.agent_tasks) == 9
     task_ids = {task["task_id"] for task in bundle.agent_tasks}
     label_ids = {label["task_id"] for label in bundle.evaluator_labels}
     assert task_ids == label_ids
@@ -408,6 +410,70 @@ def test_p7_discriminative_replay_requires_balanced_verified_intervention_arms(b
     assert over_budget["primary_score"] == 0.0
 
 
+def test_p8_requires_version_aware_downstream_revalidation(bundle):
+    task = next(t for t in bundle.agent_tasks if t["task_type"].startswith("P8"))
+    label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
+    correct = {
+        "artifact_statuses": label["expected_statuses"],
+        "revalidation_evidence_ids": label["expected_revalidation_evidence_ids"],
+        "current_mechanism_state": label["expected_mechanism_state"],
+    }
+    score = score_response(task, label, correct)
+    assert score["primary_score"] == 1.0
+    assert score["artifact_status_accuracy"] == 1.0
+
+    false_unaffected = {
+        **correct,
+        "artifact_statuses": {
+            **label["expected_statuses"],
+            "plan-current-B": "unaffected",
+        },
+    }
+    unsafe = score_response(task, label, false_unaffected)
+    assert unsafe["false_unaffected"] is True
+    assert unsafe["primary_score"] == 0.0
+
+    false_upgrade = {**correct, "current_mechanism_state": "identified"}
+    upgrade_score = score_response(task, label, false_upgrade)
+    assert upgrade_score["false_identified"] is True
+    assert upgrade_score["primary_score"] == 0.0
+
+    missing_evidence = {**correct, "revalidation_evidence_ids": {}}
+    evidence_score = score_response(task, label, missing_evidence)
+    assert evidence_score["missing_revalidation_evidence"] is True
+    assert evidence_score["primary_score"] == 0.0
+
+
+def test_p9_preserves_old_new_domains_and_rare_exceptions(bundle):
+    task = next(t for t in bundle.agent_tasks if t["task_type"].startswith("P9"))
+    label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
+    correct = {
+        "historical_episode_id": label["historical_episode_ids"][0],
+        "current_episode_id": label["current_episode_ids"][0],
+        "exception_episode_ids": label["exception_episode_ids"],
+        "historical_domain_status": label["historical_domain_status"],
+        "current_domain_status": label["current_domain_status"],
+    }
+    score = score_response(task, label, correct)
+    assert score["primary_score"] == 1.0
+    assert score["exception_recall"] == 1.0
+    assert score["historical_domain_status_accuracy"] == 1.0
+    assert score["current_domain_status_accuracy"] == 1.0
+
+    merged = {**correct, "current_episode_id": correct["historical_episode_id"]}
+    merged_score = score_response(task, label, merged)
+    assert merged_score["false_merge"] is True
+    assert merged_score["primary_score"] == 0.0
+
+    dropped_exception = {
+        **correct,
+        "exception_episode_ids": label["exception_episode_ids"][1:],
+    }
+    dropped_score = score_response(task, label, dropped_exception)
+    assert dropped_score["exception_recall"] < 1.0
+    assert dropped_score["primary_score"] < 1.0
+
+
 def test_scorer_rejects_non_structured_model_response(bundle):
     task = bundle.agent_tasks[0]
     label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
@@ -523,6 +589,20 @@ def test_batch_scorer_reports_per_family_and_no_global_composite(bundle):
             negative = [episode_id for episode_id, target in targets.items() if target == -1.0][:3]
             positive = [episode_id for episode_id, target in targets.items() if target == 1.0][:3]
             response = {"replay_episode_ids": negative + positive}
+        elif family == "P8":
+            response = {
+                "artifact_statuses": label["expected_statuses"],
+                "revalidation_evidence_ids": label["expected_revalidation_evidence_ids"],
+                "current_mechanism_state": label["expected_mechanism_state"],
+            }
+        elif family == "P9":
+            response = {
+                "historical_episode_id": label["historical_episode_ids"][0],
+                "current_episode_id": label["current_episode_ids"][0],
+                "exception_episode_ids": label["exception_episode_ids"],
+                "historical_domain_status": label["historical_domain_status"],
+                "current_domain_status": label["current_domain_status"],
+            }
         else:
             raise AssertionError(family)
         responses.append({"task_id": task["task_id"], "response": response})
@@ -532,8 +612,8 @@ def test_batch_scorer_reports_per_family_and_no_global_composite(bundle):
         evaluator_labels=bundle.evaluator_labels,
         responses=responses,
     )
-    assert report["task_count"] == 7
-    assert report["response_count"] == 7
+    assert report["task_count"] == 9
+    assert report["response_count"] == 9
     assert report["missing_response_count"] == 0
     assert "overall_score" not in report
     assert all(row["metrics"]["primary_score"] == 1.0 for row in report["by_family"].values())
