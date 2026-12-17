@@ -81,13 +81,21 @@ def main() -> None:
             args.output_dir / "evaluator-only" / "task-labels" / f"{split}.jsonl"
         ).stat().st_size == 0
 
+    agent_visible_hashes = {
+        path: digest
+        for path, digest in manifest["dataset_files_sha256"].items()
+        if path.startswith("agent-visible/")
+    }
     print("BM0 development/validation data-quality pilot: PASS")
     print(f"generator_version={manifest['generator_version']}")
+    print(f"generator_source_sha256={manifest['generator_source_sha256']}")
+    print(f"configuration_sha256={manifest['configuration_sha256']}")
     print("train_worlds=10 validation_worlds=5 confirmatory_worlds=0 stress_worlds=0")
     print("episodes_per_world=200 total_pilot_episodes=3000")
     print("P1-P6 generated exactly once per world: PASS")
     print(f"dataset_files_sha256_count={len(manifest['dataset_files_sha256'])}")
-    print("evaluator-only data and audit manifest were not uploaded.")
+    print("agent_visible_sha256=" + json.dumps(agent_visible_hashes, sort_keys=True))
+    print("evaluator-only data, hashes, and audit manifest were not printed or uploaded.")
 
 
 if __name__ == "__main__":
