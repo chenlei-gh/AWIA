@@ -69,6 +69,25 @@ def test_causal_candidates_require_verified_three_event_chain():
         assert candidate["delayed_outcome_event_id"]
 
 
+def test_recall_modes_keep_raw_fact_and_shared_observation_paths_distinct():
+    from awia.hindsight_adapter import build_recall_options
+
+    raw = build_recall_options(
+        ["episode:ep-1", "source:real_action"],
+        include_observations=False,
+    )
+    full = build_recall_options(
+        ["episode:ep-1", "source:real_action"],
+        include_observations=True,
+    )
+    assert raw["tags_match"] == "all_strict"
+    assert raw["types"] == ["world", "experience"]
+    assert full["tags_match"] == "all"
+    assert full["types"] == ["world", "experience", "observation"]
+    assert raw["include_source_facts"] is True
+    assert full["include_source_facts"] is True
+
+
 def test_empirical_ids_exclude_simulation_events():
     world = _world(simulation_every=1)
     ids = set(empirical_evidence_event_ids(world.agent_events))
