@@ -17,7 +17,7 @@ from typing import Literal, Mapping, Sequence
 
 Mechanism = Literal["M1", "M2"]
 SplitName = Literal["train", "validation", "confirmatory", "stress"]
-GENERATOR_VERSION = "0.5.0"
+GENERATOR_VERSION = "0.6.0"
 BASE_TIME = datetime(2025, 1, 1, tzinfo=timezone.utc)
 FORBIDDEN_AGENT_KEYS = {
     "seed",
