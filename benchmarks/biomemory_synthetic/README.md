@@ -59,8 +59,10 @@ mechanism.
   scores for P1–P6.
 - It has not yet been used in a pilot and establishes no performance result.
 - The world is deliberately low-dimensional and linear-Gaussian; non-Gaussian
-  noise, more complex temporal dynamics, and multi-step mechanisms remain
-  future stress extensions.
+  noise and more complex temporal dynamics remain future stress extensions.
+- Agent-visible X/Y values include independent measurement noise, so hiding an
+  execution-status field does not still reveal treatment receipt by exact-value
+  matching.
 - The M1/M2 observational equivalence guarantee applies to the specified
   unshifted Gaussian model with Z hidden and no intervention. It is not a
   general theorem for arbitrary mechanisms or finite samples.
