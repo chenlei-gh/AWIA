@@ -344,6 +344,11 @@ def validate_observation_sources(
     """Fail closed unless every observation source is present and eligible."""
     if source_facts_truncated is not False:
         return False
+    if (
+        not isinstance(source_facts, (Mapping, Sequence))
+        or isinstance(source_facts, (str, bytes))
+    ):
+        return False
     source_ids = (
         observation.get("source_fact_ids")
         if isinstance(observation, Mapping)
