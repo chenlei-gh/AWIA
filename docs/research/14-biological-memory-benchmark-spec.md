@@ -1,6 +1,6 @@
 # AWIA-BM Synthetic：最小合成记忆与机制学习基准规格
 
-版本 0.7｜2026-12-17｜BM0 规格 + P1–P6 任务/评分原型；未运行 Pilot
+版本 0.8｜2026-12-17｜BM0 规格 + P1–P6 任务/评分原型；未运行 Pilot
 
 ## 0. 目的
 
@@ -111,6 +111,8 @@ o_t=g_e(s_t,\eta_t)
 3. **audit-manifest**：保存在 evaluator-only 目录，记录生成器源文件 SHA-256、配置 hash、seed、数据切分、事件数量、可观测性声明和许可。
 
 建议使用 JSONL 作为事件交换格式；大型原始载荷使用独立文件引用和 hash。所有事件均有稳定 event_id，但 ID 应随机化且不能编码 scenario、split、mechanism 或答案标签。当前生成器把 `agent-visible/` 与 `evaluator-only/` 放在独立子目录，audit manifest 也保存在 `evaluator-only/`；agent runtime 必须只挂载 `agent-visible/`，不能挂载数据集根目录。
+
+**Schema gate（2026-12-17 补强）：** `validate_agent_visible()` 对事件顶层字段、event_type/source_type 对应关系和各事件 payload 字段采用 allowlist，而不只依赖 evaluator-key denylist；新增测试注入 `true_mechanism` 与 `mechanism_hint` 等未知字段，要求 fail closed。此修改已提交源码与测试，但 GitHub Actions 尚未对该新提交执行验证；在 CI 通过前，不能把 allowlist gate 标记为验证完成。
 
 **禁止泄漏：**
 - agent-visible 中不得出现 oracle 字段或机制真值标签；
