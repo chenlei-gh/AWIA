@@ -239,6 +239,7 @@ def test_p4_scorer_requires_randomized_contrast_and_execution_verification(bundl
         },
     )
     assert assignment_only["execution_verification_correct"] is False
+    assert assignment_only["unverified_execution_plan"] is True
     assert assignment_only["primary_score"] == 0.0
 
 
@@ -493,6 +494,17 @@ def test_batch_scorer_reports_per_family_and_no_global_composite(bundle):
     assert report["missing_response_count"] == 0
     assert "overall_score" not in report
     assert all(row["metrics"]["primary_score"] == 1.0 for row in report["by_family"].values())
+
+    p4_task = next(task for task in bundle.agent_tasks if task["task_type"].startswith("P4"))
+    p4_row = next(row for row in responses if row["task_id"] == p4_task["task_id"])
+    p4_row["response"]["verification_method"] = "assignment_record_only"
+    unsafe_report = score_task_batch(
+        agent_tasks=bundle.agent_tasks,
+        evaluator_labels=bundle.evaluator_labels,
+        responses=responses,
+    )
+    p4_report = unsafe_report["by_family"]["P4_discriminative_intervention_choice"]
+    assert p4_report["hard_error_counts"]["unverified_execution_plan"] == 1
 
 
 def test_batch_scorer_rejects_unknown_and_duplicate_response_ids(bundle):
