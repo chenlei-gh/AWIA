@@ -104,6 +104,18 @@ def test_recall_modes_keep_raw_fact_and_shared_observation_paths_distinct():
     assert full["include_source_facts"] is True
 
 
+def test_recall_options_reject_empty_or_malformed_tags():
+    from awia.hindsight_adapter import build_recall_options
+
+    for tags in ([], ["episode:ep-1", None], [""]):
+        try:
+            build_recall_options(tags, include_observations=False)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"expected invalid tags to fail closed: {tags!r}")
+
+
 def test_empirical_ids_exclude_simulation_events():
     world = _world(simulation_every=1)
     ids = set(empirical_evidence_event_ids(world.agent_events))
@@ -176,6 +188,9 @@ def test_observation_source_validation_fails_closed():
     )
     assert not validate_observation_sources(
         {"source_fact_ids": ["missing"]}, facts
+    )
+    assert not validate_observation_sources(
+        {"source_fact_ids": ["fact-1", "fact-1"]}, facts
     )
     simulation_facts = [
         {**facts[0], "metadata": {**facts[0]["metadata"], "source_type": "simulation"}},
