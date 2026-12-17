@@ -8,22 +8,23 @@ from awia.biomemory_staging import stage_agent_visible_dataset
 from awia.biomemory_synthetic import SyntheticConfig, generate_dataset
 
 
-def _dataset(tmp_path):
+def _dataset(tmp_path, seeds=(12000,)):
     root = tmp_path / "dataset"
-    return generate_dataset(
+    manifest = generate_dataset(
         seed_splits={
-            "train": [12000],
+            "train": list(seeds),
             "validation": [],
             "confirmatory": [],
             "stress": [],
         },
         output_dir=root,
         config=SyntheticConfig(episodes_per_world=200),
-    ), root
+    )
+    return manifest, root
 
 
-def test_staging_copies_only_verified_agent_visible_files(tmp_path):
-    _, root = _dataset(tmp_path)
+def test_staging_copies_only_verified_agent_visible_files_for_one_world(tmp_path):
+    manifest, root = _dataset(tmp_path, seeds=(12000,))
     stage = tmp_path / "agent-staging"
     summary = stage_agent_visible_dataset(
         dataset_dir=root,
@@ -35,10 +36,46 @@ def test_staging_copies_only_verified_agent_visible_files(tmp_path):
     }
     assert summary["evaluator_only_copied"] is False
     assert summary["audit_manifest_copied"] is False
+    assert summary["world_id"] == manifest["worlds"][0]["world_id"]
+    assert summary["task_count"] == 9
     assert "seed_splits" not in summary
     assert "split" not in summary
     assert not (stage / "evaluator-only").exists()
     assert not (stage / "audit-manifest.json").exists()
+
+
+def test_staging_requires_explicit_world_when_split_contains_multiple_worlds(tmp_path):
+    _, root = _dataset(tmp_path, seeds=(12000, 12001))
+    with pytest.raises(ValueError, match="multiple worlds"):
+        stage_agent_visible_dataset(
+            dataset_dir=root,
+            output_dir=tmp_path / "ambiguous-staging",
+            split="train",
+        )
+
+
+def test_staging_filters_events_and_tasks_to_selected_world(tmp_path):
+    manifest, root = _dataset(tmp_path, seeds=(12000, 12001))
+    selected_world_id = manifest["worlds"][1]["world_id"]
+    stage = tmp_path / "selected-world-staging"
+    summary = stage_agent_visible_dataset(
+        dataset_dir=root,
+        output_dir=stage,
+        split="train",
+        world_id=selected_world_id,
+    )
+    events = [
+        json.loads(line)
+        for line in (stage / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    tasks = [
+        json.loads(line)
+        for line in (stage / "tasks.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert {row["world_id"] for row in events} == {selected_world_id}
+    assert {row["world_id"] for row in tasks} == {selected_world_id}
+    assert len(tasks) == 9
+    assert summary["world_id"] == selected_world_id
 
 
 def test_staging_fails_closed_on_agent_visible_hash_mismatch(tmp_path):
