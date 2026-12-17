@@ -157,7 +157,7 @@ API 字段、metadata 写入/回传路径、tag filter、observation scopes、ex
 - 一 event 一稳定 document_id，content 保留规范 JSON 原文；
 - metadata 全部转成字符串，action event 的 environment tag/metadata 从同 episode 的 agent-visible initial_observation 继承；
 - 使用 observation_scopes=shared；
-- 提供 `ensure_world_bank()`、`retain_events()`、`recall_memories()` 和 `fetch_exact_episode_events()`：Recall 明确分为 raw-fact-only（`all_strict`）与 full（`all`，包含 shared observations），固定 `include_source_facts` / `include_chunks`；P1 通过 Documents API 读取 `original_text`，缺失时 fail closed；
+- 提供 `ensure_world_bank()`、`retain_events()`、`retain_events_streaming()`、`recall_memories()` 和 `fetch_exact_episode_events()`：P9 可按时间戳顺序分批写入事件，避免按 episode 分组导致跨 episode 时间顺序倒置；Recall 明确分为 raw-fact-only（`all_strict`）与 full（`all`，包含 shared observations），固定 `include_source_facts` / `include_chunks`；P1 通过 Documents API 读取 `original_text`，缺失时 fail closed；
 - 区分 raw-fact-only（all_strict、world/experience）与 full recall（all、world/experience/observation），均要求 source facts/chunks；
 - 仅生成 candidate-only causal evidence chain，要求 action + post-action check + delayed outcome，并检查执行状态、同 episode/world/environment 与时间顺序；
 - observation source validation 对缺失来源、截断、simulation 和跨 episode/environment fail closed。
