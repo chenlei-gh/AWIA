@@ -6,17 +6,24 @@ only validated agent-visible events and never reads evaluator-only files.
 from __future__ import annotations
 
 import json
+import uuid
 from collections import defaultdict
 from typing import Any, Mapping, Sequence
 
 from .biomemory_synthetic import validate_agent_visible
 
 
-def bank_id_for_world(world_id: str) -> str:
-    """Return a stable, opaque-per-world Hindsight bank identifier."""
+def bank_id_for_world(world_id: str, bank_namespace: str | None = None) -> str:
+    """Return a world-scoped bank ID, optionally isolated to one experiment run."""
     if not isinstance(world_id, str) or not world_id:
         raise ValueError("world_id must be a non-empty string")
-    return f"awia-bm-{world_id}"
+    if bank_namespace is None:
+        return f"awia-bm-{world_id}"
+    try:
+        namespace = uuid.UUID(bank_namespace)
+    except (ValueError, AttributeError, TypeError) as exc:
+        raise ValueError("bank_namespace must be a UUID") from exc
+    return f"awia-bm-{world_id}-{namespace.hex}"
 
 
 def _metadata_for_event(
@@ -118,10 +125,15 @@ def build_retain_items(events: Sequence[dict[str, Any]]) -> list[dict[str, Any]]
     return items
 
 
-async def ensure_world_bank(client: Any, world_id: str) -> Any:
-    """Create/update the isolated bank for one world using Hindsight defaults."""
+async def ensure_world_bank(
+    client: Any,
+    world_id: str,
+    *,
+    bank_namespace: str | None = None,
+) -> Any:
+    """Create/update a world bank isolated to an optional experiment namespace."""
     return await client.acreate_bank(
-        bank_id=bank_id_for_world(world_id),
+        bank_id=bank_id_for_world(world_id, bank_namespace),
         enable_observations=True,
     )
 
@@ -131,12 +143,13 @@ async def retain_events(
     *,
     bank_id: str,
     events: Sequence[dict[str, Any]],
+    bank_namespace: str | None = None,
 ) -> Any:
     """Call the Hindsight async batch API with validated per-event documents."""
     if not isinstance(bank_id, str) or not bank_id.startswith("awia-bm-"):
         raise ValueError("bank_id must be an AWIA-BM world-scoped bank ID")
     items = build_retain_items(events)
-    expected_bank = bank_id_for_world(events[0]["world_id"])
+    expected_bank = bank_id_for_world(events[0]["world_id"], bank_namespace)
     if bank_id != expected_bank:
         raise ValueError("bank_id does not match the events' world_id")
     return await client.aretain_batch(bank_id=bank_id, items=items)
@@ -174,6 +187,7 @@ async def retain_events_streaming(
     bank_id: str,
     events: Sequence[dict[str, Any]],
     events_per_batch: int = 100,
+    bank_namespace: str | None = None,
 ) -> list[Any]:
     """Retain an event stream in chronological batches for P9 stability tests."""
     if isinstance(events_per_batch, bool) or not isinstance(events_per_batch, int) or events_per_batch < 1:
@@ -181,8 +195,8 @@ async def retain_events_streaming(
     if not isinstance(bank_id, str) or not bank_id.startswith("awia-bm-"):
         raise ValueError("bank_id must be an AWIA-BM world-scoped bank ID")
     items = build_retain_items(events)
-    if bank_id != bank_id_for_world(events[0]["world_id"]):
-        raise ValueError("bank_id does not match the events' world_id")
+    if bank_id != bank_id_for_world(events[0]["world_id"], bank_namespace):
+        raise ValueError("bank_id does not match the events' world_id and namespace")
 
     results = []
     for start_index in range(0, len(items), events_per_batch):
@@ -224,6 +238,7 @@ async def fetch_exact_episode_events(
     bank_id: str,
     episode_id: str,
     page_size: int = 100,
+    bank_namespace: str | None = None,
 ) -> list[dict[str, Any]]:
     """Rebuild one episode from exact original documents; fail closed on null text."""
     if not isinstance(episode_id, str) or not episode_id:
@@ -290,8 +305,8 @@ async def fetch_exact_episode_events(
 
     events.sort(key=lambda event: (event["timestamp"], event["event_id"]))
     validate_agent_visible(events)
-    if bank_id != bank_id_for_world(events[0]["world_id"]):
-        raise ValueError("exact episode documents came from the wrong world bank")
+    if bank_id != bank_id_for_world(events[0]["world_id"], bank_namespace):
+        raise ValueError("exact episode documents came from the wrong world/run bank")
     return events
 
 
