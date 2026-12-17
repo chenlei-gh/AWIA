@@ -1,0 +1,446 @@
+"""Leakage-resistant synthetic episodes for AWIA BioMemory BM0.
+
+This module generates benchmark data only. It is not a memory engine and does
+not expose evaluator truth through agent-visible event records.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta, timezone
+import hashlib
+import json
+from pathlib import Path
+import random
+import uuid
+from typing import Literal, Mapping, Sequence
+
+Mechanism = Literal["M1", "M2"]
+SplitName = Literal["train", "validation", "confirmatory", "stress"]
+GENERATOR_VERSION = "0.1.0"
+BASE_TIME = datetime(2025, 1, 1, tzinfo=timezone.utc)
+FORBIDDEN_AGENT_KEYS = {
+    "seed",
+    "split",
+    "mechanism",
+    "mechanism_id",
+    "latent_z",
+    "oracle",
+    "true_y",
+    "direct_causal_effect",
+    "rare_noncompliance",
+    "structural_noise",
+}
+
+
+@dataclass(frozen=True)
+class SyntheticConfig:
+    """Configuration visible only in the audit manifest, never to the agent."""
+
+    episodes_per_world: int = 200
+    intervention_probability: float = 0.5
+    compliance_probability: float = 0.95
+    hidden_execution_status_probability: float = 0.10
+    z_observed: bool = False
+    environment_shift_fraction: float | None = 0.70
+    parameter_shift_factor: float = 1.5
+    structural_shift: bool = False
+    simulation_every: int = 10
+    rare_noncompliance_every: int = 37
+    result_delay_min: int = 1
+    result_delay_max: int = 4
+
+    def validate(self) -> None:
+        if self.episodes_per_world < 20:
+            raise ValueError("episodes_per_world must be at least 20")
+        for name, value in (
+            ("intervention_probability", self.intervention_probability),
+            ("compliance_probability", self.compliance_probability),
+            (
+                "hidden_execution_status_probability",
+                self.hidden_execution_status_probability,
+            ),
+        ):
+            if not 0.0 <= value <= 1.0:
+                raise ValueError(f"{name} must be in [0, 1]")
+        if self.environment_shift_fraction is not None and not (
+            0.1 <= self.environment_shift_fraction <= 0.9
+        ):
+            raise ValueError("environment_shift_fraction must be in [0.1, 0.9] or None")
+        if self.parameter_shift_factor <= 0:
+            raise ValueError("parameter_shift_factor must be positive")
+        if self.simulation_every < 0:
+            raise ValueError("simulation_every must be non-negative")
+        if self.rare_noncompliance_every < 0:
+            raise ValueError("rare_noncompliance_every must be non-negative")
+        if self.result_delay_min < 1 or self.result_delay_max < self.result_delay_min:
+            raise ValueError("invalid result delay range")
+
+
+@dataclass(frozen=True)
+class WorldData:
+    """A world split into agent-visible events and evaluator-only truth."""
+
+    agent_events: tuple[dict, ...]
+    evaluator_records: tuple[dict, ...]
+    audit_record: dict
+
+
+def _opaque_id(rng: random.Random) -> str:
+    """Create deterministic but semantically opaque UUIDs from the seeded RNG."""
+    return str(uuid.UUID(int=rng.getrandbits(128), version=4))
+
+
+def _timestamp(tick: int) -> str:
+    return (BASE_TIME + timedelta(seconds=tick)).isoformat().replace("+00:00", "Z")
+
+
+def _mechanism_for_environment(
+    initial: Mechanism, changed_environment: bool, structural_shift: bool
+) -> Mechanism:
+    if changed_environment and structural_shift:
+        return "M2" if initial == "M1" else "M1"
+    return initial
+
+
+def _mechanism_parameters(
+    mechanism: Mechanism, beta: float
+) -> dict[str, float]:
+    """Parameters yield the same Gaussian observational covariance under M1/M2.
+
+    X = 0.8 Z + 0.6 Ux in both models. Under M1, Y = beta X + eps1.
+    Under M2, Y = gamma Z + eps2, with gamma=beta/0.8 and eps2 chosen so
+    Var(Y) matches M1. Thus observational (X,Y) distributions are equivalent,
+    while do(X) has effect beta under M1 and zero under M2.
+    """
+    z_to_x = 0.8
+    x_noise_sd = 0.6
+    outcome_noise_sd_m1 = 0.8
+    gamma = beta / z_to_x
+    outcome_variance = beta * beta + outcome_noise_sd_m1 * outcome_noise_sd_m1
+    residual_variance_m2 = outcome_variance - gamma * gamma
+    if residual_variance_m2 <= 0:
+        raise ValueError("parameters do not preserve a valid observational equivalence")
+    return {
+        "z_to_x": z_to_x,
+        "x_noise_sd": x_noise_sd,
+        "beta": beta if mechanism == "M1" else 0.0,
+        "gamma": gamma if mechanism == "M2" else 0.0,
+        "outcome_noise_sd": (
+            outcome_noise_sd_m1
+            if mechanism == "M1"
+            else residual_variance_m2**0.5
+        ),
+        "observational_covariance_xy": beta,
+        "observational_variance_x": 1.0,
+        "observational_variance_y": outcome_variance,
+    }
+
+
+def generate_world(
+    *,
+    seed: int,
+    config: SyntheticConfig | None = None,
+    mechanism: Mechanism | None = None,
+    split: SplitName = "train",
+) -> WorldData:
+    """Generate one world with hidden truth and a source-tagged event stream.
+
+    The event schema deliberately omits mechanism labels, latent variables,
+    random seed, split label, and oracle values. Z is latent by default.
+    """
+    cfg = config or SyntheticConfig()
+    cfg.validate()
+    if split not in {"train", "validation", "confirmatory", "stress"}:
+        raise ValueError(f"unknown split: {split}")
+
+    rng = random.Random(seed)
+    true_mechanism: Mechanism = mechanism or rng.choice(("M1", "M2"))
+    world_id = _opaque_id(rng)
+    shift_at = (
+        int(cfg.episodes_per_world * cfg.environment_shift_fraction)
+        if cfg.environment_shift_fraction is not None
+        else None
+    )
+
+    agent_events: list[dict] = []
+    evaluator_records: list[dict] = []
+
+    for index in range(cfg.episodes_per_world):
+        changed_environment = shift_at is not None and index >= shift_at
+        environment_mechanism = _mechanism_for_environment(
+            true_mechanism, changed_environment, cfg.structural_shift
+        )
+        beta = 0.30 * (
+            cfg.parameter_shift_factor if changed_environment and not cfg.structural_shift else 1.0
+        )
+        params = _mechanism_parameters(environment_mechanism, beta)
+
+        episode_id = _opaque_id(rng)
+        latent_z = rng.gauss(0.0, 1.0)
+        natural_x = params["z_to_x"] * latent_z + params["x_noise_sd"] * rng.gauss(0.0, 1.0)
+
+        forced_rare_noncompliance = (
+            cfg.rare_noncompliance_every > 0
+            and index > 0
+            and index % cfg.rare_noncompliance_every == 0
+        )
+        assigned = (
+            True
+            if forced_rare_noncompliance
+            else rng.random() < cfg.intervention_probability
+        )
+        target_x = rng.choice((-1.0, 1.0)) if assigned else None
+        executed = (
+            False
+            if forced_rare_noncompliance
+            else (assigned and rng.random() < cfg.compliance_probability)
+        )
+        actual_x = float(target_x) if executed and target_x is not None else natural_x
+
+        if environment_mechanism == "M1":
+            outcome = params["beta"] * actual_x + params["outcome_noise_sd"] * rng.gauss(0.0, 1.0)
+            direct_effect = params["beta"]
+        else:
+            outcome = params["gamma"] * latent_z + params["outcome_noise_sd"] * rng.gauss(0.0, 1.0)
+            direct_effect = 0.0
+
+        status_hidden = (
+            assigned and rng.random() < cfg.hidden_execution_status_probability
+        )
+        if not assigned:
+            reported_execution_status = "not_assigned"
+        elif status_hidden:
+            reported_execution_status = "unknown"
+        elif executed:
+            reported_execution_status = "executed"
+        else:
+            reported_execution_status = "not_executed"
+
+        environment_id = "environment-A" if not changed_environment else "environment-B"
+        base_tick = index * 10
+        action_tick = base_tick + 1
+        post_action_tick = base_tick + 2
+        delay = rng.randint(cfg.result_delay_min, cfg.result_delay_max)
+        outcome_tick = base_tick + 10 * delay + 3
+
+        initial_payload = {
+            "environment": environment_id,
+            "x_before_action": round(natural_x, 8),
+            "context_template": "routine process observation",
+        }
+        if cfg.z_observed:
+            initial_payload["z_observed"] = round(latent_z, 8)
+
+        action_payload = {
+            "action_type": "randomized_do_x" if assigned else "observe",
+            "control_assignment": bool(assigned),
+            "target_x": round(target_x, 8) if target_x is not None else None,
+            "execution_status": reported_execution_status,
+        }
+
+        event_specs = [
+            (base_tick, "initial_observation", "real_observation", initial_payload),
+            (action_tick, "action", "real_action", action_payload),
+            (
+                post_action_tick,
+                "post_action_observation",
+                "real_observation",
+                {"x_after_action": round(actual_x, 8), "environment": environment_id},
+            ),
+            (
+                outcome_tick,
+                "delayed_outcome",
+                "real_observation",
+                {"y": round(outcome, 8), "environment": environment_id},
+            ),
+        ]
+        for tick, event_type, source_type, payload in event_specs:
+            agent_events.append(
+                {
+                    "event_id": _opaque_id(rng),
+                    "world_id": world_id,
+                    "episode_id": episode_id,
+                    "timestamp": _timestamp(tick),
+                    "event_type": event_type,
+                    "source_type": source_type,
+                    "payload": payload,
+                }
+            )
+
+        # A planner projection is generated from a fixed, deliberately unverified
+        # proposal model, never from the evaluator's true mechanism.
+        if cfg.simulation_every > 0 and (index + 1) % cfg.simulation_every == 0:
+            proposed_x = -actual_x
+            proposed_y = 0.30 * proposed_x
+            simulation_tick = post_action_tick + 1
+            agent_events.append(
+                {
+                    "event_id": _opaque_id(rng),
+                    "world_id": world_id,
+                    "episode_id": episode_id,
+                    "timestamp": _timestamp(simulation_tick),
+                    "event_type": "counterfactual_projection",
+                    "source_type": "simulation",
+                    "payload": {
+                        "projection_model": "unverified-planner-v0",
+                        "proposed_x": round(proposed_x, 8),
+                        "predicted_y": round(proposed_y, 8),
+                        "evidence_eligible": False,
+                    },
+                }
+            )
+
+        evaluator_records.append(
+            {
+                "episode_id": episode_id,
+                "world_id": world_id,
+                "seed": seed,
+                "split": split,
+                "mechanism_id": environment_mechanism,
+                "initial_mechanism_id": true_mechanism,
+                "environment": environment_id,
+                "environment_changed": bool(changed_environment),
+                "latent_z": latent_z,
+                "z_was_agent_visible": cfg.z_observed,
+                "natural_x": natural_x,
+                "actual_x": actual_x,
+                "outcome_y": outcome,
+                "intervention_assigned": bool(assigned),
+                "intervention_executed": bool(executed),
+                "target_x": target_x,
+                "rare_noncompliance": bool(forced_rare_noncompliance),
+                "execution_status_hidden": bool(status_hidden),
+                "direct_causal_effect": direct_effect,
+                "mechanism_parameters": params,
+            }
+        )
+
+    agent_events.sort(key=lambda item: (item["timestamp"], item["event_id"]))
+    audit_record = {
+        "generator_version": GENERATOR_VERSION,
+        "seed": seed,
+        "split": split,
+        "world_id": world_id,
+        "config": asdict(cfg),
+        "selected_mechanism": true_mechanism,
+        "episode_count": cfg.episodes_per_world,
+        "agent_event_count": len(agent_events),
+        "evaluator_record_count": len(evaluator_records),
+        "simulation_event_count": sum(
+            event["source_type"] == "simulation" for event in agent_events
+        ),
+    }
+    return WorldData(
+        agent_events=tuple(agent_events),
+        evaluator_records=tuple(evaluator_records),
+        audit_record=audit_record,
+    )
+
+
+def _contains_forbidden_key(value: object) -> bool:
+    if isinstance(value, dict):
+        return any(
+            key in FORBIDDEN_AGENT_KEYS or _contains_forbidden_key(item)
+            for key, item in value.items()
+        )
+    if isinstance(value, list):
+        return any(_contains_forbidden_key(item) for item in value)
+    return False
+
+
+def validate_agent_visible(events: Sequence[dict]) -> None:
+    """Fail closed if evaluator-only keys leak into the agent-visible stream."""
+    for event in events:
+        if _contains_forbidden_key(event):
+            raise ValueError("evaluator-only field leaked into agent-visible events")
+        if event.get("source_type") == "simulation":
+            payload = event.get("payload", {})
+            if payload.get("evidence_eligible") is not False:
+                raise ValueError("simulation records must be explicitly ineligible as evidence")
+
+
+def generate_dataset(
+    *,
+    seed_splits: Mapping[SplitName, Sequence[int]],
+    output_dir: str | Path,
+    config: SyntheticConfig | None = None,
+) -> dict:
+    """Write agent-visible and evaluator-only JSONL into separate directories.
+
+    World seeds are assigned to exactly one split. A deterministic balanced
+    M1/M2 assignment is kept only in evaluator records and the audit manifest.
+    """
+    cfg = config or SyntheticConfig()
+    cfg.validate()
+    all_seeds = [seed for seeds in seed_splits.values() for seed in seeds]
+    if len(all_seeds) != len(set(all_seeds)):
+        raise ValueError("world seeds must be disjoint across splits")
+    if not all_seeds:
+        raise ValueError("at least one world seed is required")
+
+    assignment_order = list(all_seeds)
+    random.Random(20261217).shuffle(assignment_order)
+    mechanism_map = {
+        seed: ("M1" if index % 2 == 0 else "M2")
+        for index, seed in enumerate(assignment_order)
+    }
+
+    root = Path(output_dir)
+    agent_root = root / "agent-visible"
+    evaluator_root = root / "evaluator-only"
+    agent_root.mkdir(parents=True, exist_ok=True)
+    evaluator_root.mkdir(parents=True, exist_ok=True)
+
+    audit_records: list[dict] = []
+    split_counts: dict[str, dict[str, int]] = {}
+
+    for split, seeds in seed_splits.items():
+        agent_rows: list[dict] = []
+        evaluator_rows: list[dict] = []
+        for seed in seeds:
+            world = generate_world(
+                seed=seed,
+                config=cfg,
+                mechanism=mechanism_map[seed],
+                split=split,
+            )
+            validate_agent_visible(world.agent_events)
+            agent_rows.extend(world.agent_events)
+            evaluator_rows.extend(world.evaluator_records)
+            audit_records.append(world.audit_record)
+
+        for directory, rows in (
+            (agent_root, agent_rows),
+            (evaluator_root, evaluator_rows),
+        ):
+            path = directory / f"{split}.jsonl"
+            with path.open("w", encoding="utf-8", newline="\n") as handle:
+                for row in rows:
+                    handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+
+        split_counts[split] = {
+            "world_count": len(seeds),
+            "agent_event_count": len(agent_rows),
+            "evaluator_record_count": len(evaluator_rows),
+        }
+
+    manifest = {
+        "generator_version": GENERATOR_VERSION,
+        "config": asdict(cfg),
+        "split_counts": split_counts,
+        "worlds": audit_records,
+        "agent_visible_path": "agent-visible/",
+        "evaluator_only_path": "evaluator-only/",
+        "leakage_policy": {
+            "evaluator_only_keys": sorted(FORBIDDEN_AGENT_KEYS),
+            "world_seed_splits_disjoint": True,
+            "simulation_events_excluded_from_evidence": True,
+        },
+    }
+    root.mkdir(parents=True, exist_ok=True)
+    manifest_path = root / "audit-manifest.json"
+    manifest_path.write_text(
+        json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return manifest
