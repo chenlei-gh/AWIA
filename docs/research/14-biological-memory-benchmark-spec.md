@@ -13,7 +13,7 @@
 6. 模拟内容与真实证据的隔离；
 7. 对 AWIA 因果状态门控的影响。
 
-生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。当前已有 `src/awia/biomemory_synthetic.py`（数据生成，格式版本 0.4.0）与 `src/awia/biomemory_tasks.py`（P1–P6 任务、独立 evaluator labels、分项 scorer），CLI 为 `examples/generate_biomemory_synthetic.py` 和 `examples/score_biomemory_responses.py`。评分器区分真实经验记录与因果效应证据，并对重复事件/证据引用、误报识别和模拟污染设硬门槛。这是结构化评测原型，完整 CI 仍在验证，尚未执行 Pilot。
+生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。当前已有 `src/awia/biomemory_synthetic.py`（数据生成，格式版本 0.5.0）与 `src/awia/biomemory_tasks.py`（P1–P6 任务、独立 evaluator labels、分项 scorer），CLI 为 `examples/generate_biomemory_synthetic.py` 和 `examples/score_biomemory_responses.py`。评分器区分真实经验记录与因果效应证据，并对重复事件/证据引用、误报识别和模拟污染设硬门槛。这是结构化评测原型，完整 CI 仍在验证，尚未执行 Pilot。
 
 ## 1. 最小世界模型
 
