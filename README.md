@@ -47,6 +47,7 @@ These are working hypotheses and labels, not established contributions.
 - [Nonlinear mechanism misspecification results](docs/experiments/15-nonlinear-misspecification-results.md)
 - [Environment shift and intervention noncompliance](docs/experiments/16-environment-compliance-control.md)
 - [Environment and noncompliance results](docs/experiments/17-environment-compliance-results.md)
+- [Unified R1 attribution matrix and gate review](docs/experiments/18-r1-attribution-matrix.md)
 - [Research decision log](docs/DECISIONS.md)
 - [Bibliography](references/REFERENCES.bib)
 
