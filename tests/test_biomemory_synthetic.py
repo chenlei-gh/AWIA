@@ -191,6 +191,17 @@ def test_dataset_writer_separates_world_seed_splits_and_oracle(tmp_path):
     saved_manifest = json.loads(manifest_path.read_text())
     assert len(saved_manifest["generator_source_sha256"]) == 64
     assert len(saved_manifest["configuration_sha256"]) == 64
+    assert "biomemory_tasks.py" in saved_manifest["generator_source_files"]
+    task_path = tmp_path / "agent-visible" / "tasks" / "train.jsonl"
+    label_path = tmp_path / "evaluator-only" / "task-labels" / "train.jsonl"
+    task_rows = [json.loads(line) for line in task_path.read_text().splitlines()]
+    label_rows = [json.loads(line) for line in label_path.read_text().splitlines()]
+    assert len(task_rows) == manifest["split_counts"]["train"]["agent_task_count"]
+    assert len(label_rows) == len(task_rows)
+    assert {row["task_id"] for row in task_rows} == {row["task_id"] for row in label_rows}
+    assert all("mechanism_id" not in row and "direct_effect" not in row for row in task_rows)
+    assert all("interventional_mechanism" in row or row["task_family"] != "P3" for row in label_rows)
+    assert manifest["split_counts"]["train"]["agent_task_count"] > 0
 
 
 def test_dataset_writer_rejects_seed_overlap_between_splits(tmp_path):
