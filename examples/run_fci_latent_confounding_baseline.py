@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import statistics
-
 import numpy as np
 from causallearn.graph.Endpoint import Endpoint
 from causallearn.search.ConstraintBased.FCI import fci
@@ -72,7 +70,6 @@ def run_one(seed: int) -> dict[str, bool | int]:
         max_path_length=-1,
         verbose=False,
         show_progress=False,
-        node_names=["A", "B", "C"],
     )
     do_a_graph, _ = fci(
         do_a_data,
@@ -101,8 +98,8 @@ def run_one(seed: int) -> dict[str, bool | int]:
     )
     directed_a_to_c = (
         ac is not None
-        and endpoint_at(ac, "A") == Endpoint.TAIL
-        and endpoint_at(ac, "C") == Endpoint.ARROW
+        and endpoint_at(ac, "X1") == Endpoint.TAIL
+        and endpoint_at(ac, "X3") == Endpoint.ARROW
     )
     possible_latent = (
         ac is not None
