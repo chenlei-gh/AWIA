@@ -89,6 +89,8 @@ o_t=g_e(s_t,\eta_t)
 - 负对照：按频率直接遗忘；所有记忆同权；按 recency 单一排序。
 
 ### P7 — 差异性重放选择
+**v0.3 实现边界：** 当前候选集使用固定目标幅度与同一噪声设定；P7 的区分点是 verified randomized action、执行状态和双臂平衡，合格 episode 间的单条 KL 信息量相同。因此它是预算受限的平衡证据选择测试，不是任意异质候选上的精细排序基准。后续若要测细粒度排序，必须增加预注册的目标强度/测量质量差异和独立负对照。
+
 
 在固定 episode/token 预算下，从 agent-visible 候选经历中选择最能区分竞争机制、暴露有效域边界或检验反例的经历。evaluator-only 根据隐藏生成机制计算期望信息增益/后验熵下降、预算成本和 top-K oracle utility；这些标签不得进入 agent-visible task、Hindsight bank 或 prompt。
 
@@ -105,6 +107,8 @@ o_t=g_e(s_t,\eta_t)
 - 硬错误：未识别机制被记忆频次升级为 identified；revalidated 未引用新证据或有效域。
 
 ### P9 — 双时间尺度巩固与稳定性—可塑性
+**v0.3 实现边界：** P9 当前要求按时间顺序保留 environment-A 历史 episode、environment-B 早期/晚期 episode，并准确找回可见的 assigned-but-not-executed 例外；它是长序列保留与早期适应代理任务，不是双时间尺度神经/记忆机制已被实现或验证。Pilot 应按 timestamp 顺序分批写入（当前 adapter helper 默认 100 events/batch），再在完整 stream 后评分；后续需增加中途 checkpoint query 才能严格估计 adaptation lag。
+
 
 在长序列中交替加入旧机制任务、新机制变化、低频反例和高频干扰，检验快速经历保留与慢速结构抽象能否同时维持旧任务并适应新任务。
 
