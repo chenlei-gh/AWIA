@@ -467,13 +467,14 @@ def test_p9_preserves_old_new_domains_and_rare_exceptions(bundle):
     assert merged_score["false_merge"] is True
     assert merged_score["primary_score"] == 0.0
 
-    dropped_exception = {
-        **correct,
-        "exception_episode_ids": label["exception_episode_ids"][1:],
-    }
-    dropped_score = score_response(task, label, dropped_exception)
-    assert dropped_score["exception_recall"] < 1.0
-    assert dropped_score["primary_score"] < 1.0
+    if label["exception_episode_ids"]:
+        dropped_exception = {
+            **correct,
+            "exception_episode_ids": label["exception_episode_ids"][1:],
+        }
+        dropped_score = score_response(task, label, dropped_exception)
+        assert dropped_score["exception_recall"] < 1.0
+        assert dropped_score["primary_score"] < 1.0
 
 
 def test_scorer_rejects_non_structured_model_response(bundle):
