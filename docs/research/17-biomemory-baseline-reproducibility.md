@@ -85,7 +85,7 @@ Hindsight 内部 retain、consolidation、recall/reflect 所用模型参数应�
 2. **Service health**：API、embedded DB、Ollama、embedding 与 reranker 均启动并通过 health check；记录实际 provider/model。
 3. **CRUD path**：创建隔离 bank；retain 带来源标签的经历；recall 能按 task query 返回；重复写入行为可观测。
 4. **Evidence path**：运行含冲突/反例的数据，检查事实/观察来源与撤回链路，不只检查自然语言回答。
-5. **P1–P6 adapter**：agent-visible events 转换成 retain 输入；task 查询通过 recall API 提供上下文；agent 输出由统一 scorer 评估。
+5. **P1–P6 adapter**：agent-visible events 转换成 retain 输入；task 查询通过 recall API 提供上下文；P6 分别评估经验记录与因果效应证据的资格；agent 输出由统一 scorer 评估。
 6. **Isolation audit**：进程、日志、bank、embedding store、prompt cache 与文件系统都不能读取 evaluator-only。
 7. **Budget audit**：计入 retain/reflect/consolidation/recall 与 agent response 的所有调用及成本；超预算显式记失败。
 8. **Repeatability**：至少在开发/验证 worlds 重复运行，检查结果波动、失败、超时和人工干预。
@@ -94,7 +94,7 @@ Hindsight 内部 retain、consolidation、recall/reflect 所用模型参数应�
 
 - 尚未本地安装 Hindsight v1.3.2；Ollama 模型版本、embedding/reranker 权重哈希和依赖 lock 未冻结。
 - BM 生成器与 P1–P6 scorer 尚在全量 CI 回归，冻结 benchmark 前不能开始正式比较。
-- 尚未编写 Hindsight adapter；不能假设 retain/recall 默认遵循 AWIA source_type、execution status 与 simulation evidence firewall。
+- 尚未编写 Hindsight adapter；不能假设 retain/recall 默认遵循 AWIA source_type、execution status、经验记录/因果效应证据双层资格与 simulation evidence firewall。
 - 尚未运行 Pilot；不产生任何关于 Hindsight 或 AWIA 性能的事实结论。
 - Mem0/Graphiti/Letta 的运行矩阵留到后续阶段，不在本阶段同时启动四套复杂环境。
 
