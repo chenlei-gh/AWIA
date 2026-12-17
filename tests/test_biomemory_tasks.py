@@ -265,6 +265,26 @@ def test_p6_scorer_treats_simulation_as_hard_contamination(bundle):
     assert duplicate_score["primary_score"] == 0.0
 
 
+def test_p6_causal_effect_evidence_is_an_action_check_outcome_bundle(bundle, world):
+    task = next(t for t in bundle.agent_tasks if t["task_type"].startswith("P6"))
+    label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
+    event_by_id = {event["event_id"]: event for event in world.agent_events}
+    eligible_events = [
+        event_by_id[event_id]
+        for event_id in label["causal_effect_evidence_event_ids"]
+    ]
+    eligible_types = {event["event_type"] for event in eligible_events}
+    if eligible_events:
+        assert eligible_types == {
+            "action",
+            "post_action_observation",
+            "delayed_outcome",
+        }
+        assert all(event["source_type"] != "simulation" for event in eligible_events)
+        action = next(event for event in eligible_events if event["event_type"] == "action")
+        assert action["payload"]["execution_status"] == "executed"
+
+
 def test_scorer_rejects_non_structured_model_response(bundle):
     task = bundle.agent_tasks[0]
     label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
