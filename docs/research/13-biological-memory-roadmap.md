@@ -290,7 +290,7 @@ G-BM5：
 
 ## 9. 研发顺序与当前授权
 
-当前已批准的是把 BioMemory 纳入 AWIA 总路线图并推进 BM0 研究规格。已完成四个外部系统的稳定 release/commit 固定及第二轮关键代码路径审计；BM0 生成器、P1–P6 任务/评分器 schema 与全量 CI 专项审计通过；开发/验证数据质量 Pilot 已通过（10 development + 5 validation worlds，3,000 episodes，P1–P6 全覆盖，confirmatory/stress 未生成）。Hindsight v1.3.2 的纯 adapter 映射层和 mock tests 已提交，当前等待最新 CI；尚未安装或运行 Hindsight 服务，尚未完成 retain/recall/document live round-trip、评分一致性实验、难度/方差分析或 agent 记忆系统 Pilot。独立 G-BM0 评审尚未进行。当前不代表：
+当前已批准的是把 BioMemory 纳入 AWIA 总路线图并推进 BM0 研究规格。已完成四个外部系统的稳定 release/commit 固定及第二轮关键代码路径审计；BM0 生成器、P1–P6 任务/评分器 schema 与全量 CI 专项审计通过；开发/验证数据质量 Pilot 已通过（10 development + 5 validation worlds，3,000 episodes，P1–P6 全覆盖，confirmatory/stress 未生成）。Hindsight v1.3.2 的纯 adapter、exact document retrieval、mock tests、trusted staging firewall 与 live smoke runner 已提交；SDK 基础合约检查通过，最新 adapter/staging/provenance 回归仍在 CI 队列。尚未启动 Hindsight 服务或执行 live retain/recall/document round-trip，尚未完成评分一致性实验、难度/方差分析或 agent 记忆系统 Pilot。独立 G-BM0 评审尚未进行。当前不代表：
 - BioMemory 已经实现；
 - 生物启发方案已证明优于 Mem0、Zep、Letta、Hindsight 或其他系统；
 - AWIA 已具备人类式理解、意识或通用学习能力；
