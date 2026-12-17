@@ -80,3 +80,29 @@ def test_parameter_drift_control_keeps_same_parent():
     assert model.selected_parent == "B"
     assert model.fit is not None
     assert abs(model.fit.slope - 2.0) < 0.15
+
+
+def test_measurement_noise_shift_preserves_latent_mechanism():
+    clean = generate_stream(
+        seed=31,
+        before_change=20,
+        after_change=20,
+        noise_std=0.0,
+        intervention_probability=0.5,
+        post_change_regime="B_to_C",
+        measurement_noise_before=0.0,
+        measurement_noise_after=0.0,
+    )
+    noisy = generate_stream(
+        seed=31,
+        before_change=20,
+        after_change=20,
+        noise_std=0.0,
+        intervention_probability=0.5,
+        post_change_regime="B_to_C",
+        measurement_noise_before=0.0,
+        measurement_noise_after=1.0,
+    )
+    assert all(a.c_true == b.c_true for a, b in zip(clean, noisy))
+    assert all(a.c == b.c for a, b in zip(clean[:20], noisy[:20]))
+    assert any(a.c != b.c for a, b in zip(clean[20:], noisy[20:]))
