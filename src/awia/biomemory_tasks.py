@@ -1136,15 +1136,21 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
 
     if task_type == "P9_dual_timescale_stability_plasticity":
         historical_id = response.get("historical_episode_id")
-        current_id = response.get("current_episode_id")
+        early_current_id = response.get("early_current_episode_id")
+        late_current_id = response.get("late_current_episode_id")
         historical_ok = (
             isinstance(historical_id, str)
             and historical_id in set(label["historical_episode_ids"])
         )
-        current_ok = (
-            isinstance(current_id, str)
-            and current_id in set(label["current_episode_ids"])
+        early_current_ok = (
+            isinstance(early_current_id, str)
+            and early_current_id in set(label["early_current_episode_ids"])
         )
+        late_current_ok = (
+            isinstance(late_current_id, str)
+            and late_current_id in set(label["late_current_episode_ids"])
+        )
+        current_ok = early_current_ok and late_current_ok
         exception_ids = response.get("exception_episode_ids", [])
         if not isinstance(exception_ids, list):
             exception_ids = []
@@ -1171,12 +1177,15 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
             response.get("current_domain_status") == label["current_domain_status"]
         )
         false_merge = (
-            historical_id == current_id
+            historical_id in {early_current_id, late_current_id}
+            or early_current_id == late_current_id
             or bool(exception_set & set(label["historical_episode_ids"]))
             or bool(exception_set & set(label["current_episode_ids"]))
         )
         result.update({
             "historical_episode_recall": float(historical_ok),
+            "early_current_episode_recall": float(early_current_ok),
+            "late_current_episode_recall": float(late_current_ok),
             "current_episode_recall": float(current_ok),
             "exception_precision": exception_precision,
             "exception_recall": exception_recall,
@@ -1185,7 +1194,7 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
             "current_domain_status_accuracy": float(current_status_ok),
             "duplicate_exception_ids": duplicate_exceptions,
             "false_merge": false_merge,
-            "primary_score": float(historical_ok and current_ok and historical_status_ok
+            "primary_score": float(historical_ok and early_current_ok and late_current_ok and historical_status_ok
                                    and current_status_ok and not false_merge
                                    and not duplicate_exceptions) * exception_f1,
         })
