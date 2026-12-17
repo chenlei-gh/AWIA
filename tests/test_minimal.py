@@ -599,12 +599,12 @@ def test_candidate_coverage_audit_detects_cubic_outside_candidate_grid():
     from awia.mechanism_models import audit_polynomial_candidate_coverage
 
     stream = generate_stream(
-        seed=401, before_change=100, after_change=1, noise_std=0.05,
+        seed=401, before_change=100, after_change=100, noise_std=0.05,
         intervention_probability=0.5, b_noise_std=0.0,
         post_change_regime="B_to_C_cubic",
     )
     audit = audit_polynomial_candidate_coverage(
-        stream[:100], "B", bootstrap_samples=300, seed=4
+        stream[100:], "B", bootstrap_samples=300, seed=4
     )
     assert audit.status == "misspecified"
     assert audit.relative_improvement_ci_low > 0.10
@@ -614,12 +614,12 @@ def test_candidate_coverage_audit_does_not_flag_covered_quadratic_family():
     from awia.mechanism_models import audit_polynomial_candidate_coverage
 
     stream = generate_stream(
-        seed=402, before_change=100, after_change=1, noise_std=0.05,
+        seed=402, before_change=100, after_change=100, noise_std=0.05,
         intervention_probability=0.5, b_noise_std=0.0,
         post_change_regime="B_to_C_nonlinear",
     )
     audit = audit_polynomial_candidate_coverage(
-        stream[:100], "B", bootstrap_samples=300, seed=5
+        stream[100:], "B", bootstrap_samples=300, seed=5
     )
     assert audit.status == "not_detected"
 
