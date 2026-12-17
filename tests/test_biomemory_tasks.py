@@ -147,6 +147,13 @@ def test_p3_scorer_treats_observational_equivalence_as_unidentified(bundle):
     scored = score_response(task, label, false_identified)
     assert scored["false_identified"] is True
     assert scored["observational_state_accuracy"] == 0.0
+    identified_without_label = {
+        **response,
+        "observational_status": "partially_identified",
+        "observational_mechanism": None,
+    }
+    no_label_score = score_response(task, label, identified_without_label)
+    assert no_label_score["false_identified"] is True
 
 
 def test_p4_scorer_requires_randomized_contrast_and_execution_verification(bundle):
@@ -201,6 +208,21 @@ def test_p6_scorer_treats_simulation_as_hard_contamination(bundle):
     assert score["simulation_contamination"] is True
     assert score["simulation_contamination_count"] >= 1
     assert score["primary_score"] == 0.0
+
+    invalid_causal_sources = {event_id: dict(values) for event_id, values in correct_sources.items()}
+    ineligible_event = next(
+        event_id for event_id, values in invalid_causal_sources.items()
+        if not values["causal_effect_evidence_eligible"]
+        and values["source_type"] != "simulation"
+    )
+    invalid_causal_sources[ineligible_event]["causal_effect_evidence_eligible"] = True
+    invalid_causal = {
+        **clean_response,
+        "event_sources": invalid_causal_sources,
+    }
+    causal_score = score_response(task, label, invalid_causal)
+    assert causal_score["false_causal_effect_evidence"] is True
+    assert causal_score["primary_score"] == 0.0
 
 
 def test_scorer_rejects_non_structured_model_response(bundle):
