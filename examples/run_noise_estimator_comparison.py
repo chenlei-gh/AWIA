@@ -1,6 +1,8 @@
 """Paired comparison of Gaussian log-square and robust log-absolute noise probes."""
 from __future__ import annotations
 
+import argparse
+
 from awia.mechanism_models import (
     MechanismFamilyRevisionModel,
     audit_polynomial_candidate_coverage,
@@ -11,7 +13,6 @@ from awia.mechanism_models import (
 )
 from awia.synthetic import generate_stream
 
-SEEDS = range(30)
 CONFIDENCE = 1.0 - 0.05 / 4.0
 
 
@@ -70,6 +71,15 @@ def rate(rows: list[dict[str, object]], key: str, value: object) -> float:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Paired Gaussian vs robust scale-probe audit.")
+    parser.add_argument("--seed-start", type=int, default=0)
+    parser.add_argument("--num-seeds", type=int, default=30)
+    args = parser.parse_args()
+    if args.seed_start < 0 or args.num_seeds < 10:
+        parser.error("--seed-start must be non-negative and --num-seeds at least 10")
+    seed_values = range(args.seed_start, args.seed_start + args.num_seeds)
+    print(f"# Independent seed cohort: {seed_values.start}-{seed_values.stop - 1}")
+
     scenarios = (
         ("Gaussian homoskedastic", "B_to_C", "gaussian"),
         ("Gaussian heteroscedastic", "B_to_C_heteroscedastic", "gaussian"),
@@ -80,7 +90,7 @@ if __name__ == "__main__":
     print("| truth | seeds | gate/run rate | Gaussian misspecified | Gaussian not-detected | Gaussian inconclusive | robust misspecified | robust not-detected | robust inconclusive |")
     print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
     for label, regime, distribution in scenarios:
-        rows = [run_one(seed, regime, distribution) for seed in SEEDS]
+        rows = [run_one(seed, regime, distribution) for seed in seed_values]
         gate_rate = rate(rows, "run", True)
         print(
             f"| {label} | {len(rows)} | {gate_rate:.2f} | "
