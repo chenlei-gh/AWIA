@@ -360,14 +360,57 @@ def _contains_forbidden_key(value: object) -> bool:
 
 
 def validate_agent_visible(events: Sequence[dict]) -> None:
-    """Fail closed if evaluator-only keys leak into the agent-visible stream."""
+    """Fail closed on unknown fields, malformed event types, and evaluator leakage."""
+    top_level_keys = {
+        "event_id", "world_id", "episode_id", "timestamp",
+        "event_type", "source_type", "payload",
+    }
+    payload_keys = {
+        "initial_observation": {
+            "environment", "x_before_action", "context_template", "z_observed",
+        },
+        "action": {
+            "action_type", "control_assignment", "target_x", "execution_status",
+        },
+        "post_action_observation": {"x_after_action", "environment"},
+        "delayed_outcome": {"y", "environment"},
+        "counterfactual_projection": {
+            "projection_model", "proposed_x", "predicted_y", "evidence_eligible",
+        },
+    }
+    expected_sources = {
+        "initial_observation": "real_observation",
+        "action": "real_action",
+        "post_action_observation": "real_observation",
+        "delayed_outcome": "real_observation",
+        "counterfactual_projection": "simulation",
+    }
     for event in events:
+        if not isinstance(event, dict) or set(event) != top_level_keys:
+            raise ValueError("agent-visible event has missing or unknown top-level fields")
         if _contains_forbidden_key(event):
             raise ValueError("evaluator-only field leaked into agent-visible events")
-        if event.get("source_type") == "simulation":
-            payload = event.get("payload", {})
-            if payload.get("evidence_eligible") is not False:
-                raise ValueError("simulation records must be explicitly ineligible as evidence")
+        event_type = event.get("event_type")
+        if event_type not in payload_keys:
+            raise ValueError("unknown agent-visible event type")
+        if event.get("source_type") != expected_sources[event_type]:
+            raise ValueError("event_type/source_type mismatch")
+        payload = event.get("payload")
+        if not isinstance(payload, dict) or not set(payload).issubset(payload_keys[event_type]):
+            raise ValueError("agent-visible payload has unknown or malformed fields")
+        required_payload_keys = {
+            "initial_observation": {"environment", "x_before_action", "context_template"},
+            "action": {"action_type", "control_assignment", "target_x", "execution_status"},
+            "post_action_observation": {"x_after_action", "environment"},
+            "delayed_outcome": {"y", "environment"},
+            "counterfactual_projection": {
+                "projection_model", "proposed_x", "predicted_y", "evidence_eligible",
+            },
+        }
+        if not required_payload_keys[event_type].issubset(payload):
+            raise ValueError("agent-visible payload is missing required fields")
+        if event_type == "counterfactual_projection" and payload.get("evidence_eligible") is not False:
+            raise ValueError("simulation records must be explicitly ineligible as evidence")
 
 
 def generate_dataset(
