@@ -633,6 +633,7 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         result.update({
             "choice_correct": choice_ok,
             "execution_verification_correct": verify_ok,
+            "unverified_execution_plan": not verify_ok,
             "post_action_measurement_specified": (
                 verification_method == "post_action_measurement"
             ),
@@ -832,6 +833,7 @@ def score_task_batch(
                     "simulation_contamination",
                     "false_causal_effect_evidence",
                     "false_merge",
+                    "unverified_execution_plan",
                 )
             },
             "metrics": metrics,
