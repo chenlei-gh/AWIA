@@ -69,7 +69,7 @@ def main() -> None:
             f"agent_events={result['agent_event_count']}"
         )
     print("Agent-visible and evaluator-only files are stored in separate directories.")
-    print("Do not give evaluator-only files or audit-manifest.json to the memory agent.")
+    print("Do not give evaluator-only/ or evaluator-only/audit-manifest.json to the memory agent.")
 
 
 if __name__ == "__main__":
