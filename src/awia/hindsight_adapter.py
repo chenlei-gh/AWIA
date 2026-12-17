@@ -168,6 +168,42 @@ def build_recall_options(
     return options
 
 
+async def retain_events_streaming(
+    client: Any,
+    *,
+    bank_id: str,
+    events: Sequence[dict[str, Any]],
+    episodes_per_batch: int = 20,
+) -> list[Any]:
+    """Retain a chronological stream in episode batches for P9 stability tests."""
+    if isinstance(episodes_per_batch, bool) or not isinstance(episodes_per_batch, int) or episodes_per_batch < 1:
+        raise ValueError("episodes_per_batch must be a positive integer")
+    if not isinstance(bank_id, str) or not bank_id.startswith("awia-bm-"):
+        raise ValueError("bank_id must be an AWIA-BM world-scoped bank ID")
+    items = build_retain_items(events)
+    if bank_id != bank_id_for_world(events[0]["world_id"]):
+        raise ValueError("bank_id does not match the events' world_id")
+
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for item in items:
+        episode_id = item["metadata"]["episode_id"]
+        grouped.setdefault(episode_id, []).append(item)
+
+    episode_ids = list(grouped)
+    results = []
+    for start in range(0, len(episode_ids), episodes_per_batch):
+        batch_episode_ids = episode_ids[start : start + episodes_per_batch]
+        batch_items = [
+            item
+            for episode_id in batch_episode_ids
+            for item in grouped[episode_id]
+        ]
+        results.append(
+            await client.aretain_batch(bank_id=bank_id, items=batch_items)
+        )
+    return results
+
+
 async def recall_memories(
     client: Any,
     *,
