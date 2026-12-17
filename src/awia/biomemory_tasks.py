@@ -471,7 +471,9 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         actual_event_ids = [
             row.get("event_id") for row in actual_events if isinstance(row, dict)
         ]
-        exact_event_records_order = actual_event_ids == expected_ids
+        exact_event_records_order = (
+            len(actual_events) == len(expected_ids) and actual_event_ids == expected_ids
+        )
         actual_by_id = {
             row.get("event_id"): row for row in actual_events if isinstance(row, dict)
         }
