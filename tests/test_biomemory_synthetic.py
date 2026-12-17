@@ -191,6 +191,10 @@ def test_dataset_writer_separates_world_seed_splits_and_oracle(tmp_path):
     saved_manifest = json.loads(manifest_path.read_text())
     assert len(saved_manifest["generator_source_sha256"]) == 64
     assert len(saved_manifest["configuration_sha256"]) == 64
+    assert saved_manifest["dataset_files_sha256"]
+    for relative_path, expected_hash in saved_manifest["dataset_files_sha256"].items():
+        assert len(expected_hash) == 64
+        assert hashlib.sha256((tmp_path / relative_path).read_bytes()).hexdigest() == expected_hash
     assert "biomemory_tasks.py" in saved_manifest["generator_source_files"]
     task_path = tmp_path / "agent-visible" / "tasks" / "train.jsonl"
     label_path = tmp_path / "evaluator-only" / "task-labels" / "train.jsonl"
