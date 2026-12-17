@@ -242,7 +242,24 @@ def test_p3_reflects_z_observability_in_identification_label():
         "observational_mechanism": "M2",
         "interventional_status": "identified",
         "interventional_mechanism": "M2",
+        "evidence_episode_ids": list(label["interventional_target_by_episode"]),
     }
     score = score_response(task, label, response)
     assert score["false_identified"] is False
     assert score["primary_score"] == 1.0
+
+
+def test_p3_evidence_citations_must_be_real_verified_interventions(bundle):
+    task = next(t for t in bundle.agent_tasks if t["task_type"].startswith("P3"))
+    label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
+    response = {
+        "observational_status": "unidentified",
+        "observational_mechanism": None,
+        "interventional_status": "identified",
+        "interventional_mechanism": label["interventional_mechanism"],
+        "evidence_episode_ids": list(label["interventional_target_by_episode"]) + ["observational-only-id"],
+    }
+    score = score_response(task, label, response)
+    assert score["evidence_reference_precision"] < 1.0
+    assert score["both_intervention_arms_supported"] is True
+    assert score["primary_score"] < 1.0
