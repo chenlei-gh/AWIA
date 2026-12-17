@@ -381,6 +381,8 @@ def generate_tasks(
                 "(may this be retained as a real observation/action record?) and "
                 "causal_effect_evidence_eligible (may this event support an "
                 "estimated causal effect under the stated intervention protocol?). "
+                "Also return separate lists of event IDs for all empirical evidence "
+                "and for causal-effect evidence. "
                 "A real event can be empirically valid but not identify a causal "
                 "effect; for example, an assigned-but-unexecuted intervention or "
                 "an outcome with unverified execution is not treatment-effect "
