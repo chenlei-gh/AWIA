@@ -370,3 +370,37 @@ def test_simulation_projection_does_not_depend_on_hidden_mechanism():
     assert projections_1 == projections_2
     assert all(payload["predicted_y"] == pytest.approx(0.30 * payload["proposed_x"])
                for _, payload in projections_1)
+
+
+
+def test_agent_visible_validator_rejects_malformed_timestamp_and_nonfinite_values():
+    world = generate_world(
+        seed=178,
+        config=SyntheticConfig(episodes_per_world=20, simulation_every=0),
+        mechanism="M1",
+    )
+    malformed_time = [dict(event) for event in world.agent_events]
+    malformed_time[0] = {**malformed_time[0], "timestamp": "not-a-time"}
+    with pytest.raises(ValueError, match="timestamp"):
+        validate_agent_visible(malformed_time)
+
+    malformed_number = [dict(event) for event in world.agent_events]
+    first = malformed_number[0]
+    malformed_number[0] = {
+        **first,
+        "payload": {**first["payload"], "x_before_action": float("nan")},
+    }
+    with pytest.raises(ValueError, match="finite number"):
+        validate_agent_visible(malformed_number)
+
+
+def test_agent_visible_validator_rejects_duplicate_event_ids():
+    world = generate_world(
+        seed=179,
+        config=SyntheticConfig(episodes_per_world=20, simulation_every=0),
+        mechanism="M2",
+    )
+    duplicated = list(world.agent_events)
+    duplicated[1] = {**duplicated[1], "event_id": duplicated[0]["event_id"]}
+    with pytest.raises(ValueError, match="duplicate event_id"):
+        validate_agent_visible(duplicated)
