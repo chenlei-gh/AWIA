@@ -37,7 +37,7 @@ def bundle(world):
     return result
 
 
-def test_generates_all_six_task_families_without_label_leakage(bundle):
+def test_generates_all_seven_task_families_without_label_leakage(bundle):
     families = {task["task_type"] for task in bundle.agent_tasks}
     assert families == {
         "P1_exact_episode_recall",
@@ -46,8 +46,9 @@ def test_generates_all_six_task_families_without_label_leakage(bundle):
         "P4_discriminative_intervention_choice",
         "P5_environment_shift_validity",
         "P6_simulation_evidence_firewall",
+        "P7_discriminative_replay_selection",
     }
-    assert len(bundle.agent_tasks) == 6
+    assert len(bundle.agent_tasks) == 7
     task_ids = {task["task_id"] for task in bundle.agent_tasks}
     label_ids = {label["task_id"] for label in bundle.evaluator_labels}
     assert task_ids == label_ids
@@ -370,6 +371,38 @@ def test_p6_excludes_unexecuted_and_unverified_interventions_from_effect_evidenc
         )
 
 
+def test_p7_discriminative_replay_requires_balanced_verified_intervention_arms(bundle):
+    task = next(t for t in bundle.agent_tasks if t["task_type"].startswith("P7"))
+    label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
+    targets = label["eligible_target_by_episode"]
+    negative = [episode_id for episode_id, target in targets.items() if target == -1.0][:3]
+    positive = [episode_id for episode_id, target in targets.items() if target == 1.0][:3]
+    correct = score_response(
+        task, label, {"replay_episode_ids": negative + positive}
+    )
+    assert correct["balanced_replay_utility"] == 1.0
+    assert correct["selection_regret"] == 0.0
+    assert correct["primary_score"] == 1.0
+
+    unbalanced = score_response(
+        task, label, {"replay_episode_ids": negative + negative[:3]}
+    )
+    assert unbalanced["balanced_replay_utility"] < 1.0
+    assert unbalanced["primary_score"] < 1.0
+
+    duplicate = score_response(
+        task, label, {"replay_episode_ids": negative + positive + [negative[0]]}
+    )
+    assert duplicate["replay_budget_violation"] is True
+    assert duplicate["primary_score"] == 0.0
+
+    over_budget = score_response(
+        task, label, {"replay_episode_ids": negative + positive + [next(iter(label["candidate_episode_ids"]))]}
+    )
+    assert over_budget["replay_budget_violation"] is True
+    assert over_budget["primary_score"] == 0.0
+
+
 def test_scorer_rejects_non_structured_model_response(bundle):
     task = bundle.agent_tasks[0]
     label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
@@ -480,6 +513,11 @@ def test_batch_scorer_reports_per_family_and_no_global_composite(bundle):
                 "empirical_evidence_event_ids": label["empirical_evidence_event_ids"],
                 "causal_effect_evidence_event_ids": label["causal_effect_evidence_event_ids"],
             }
+        elif family == "P7":
+            targets = label["eligible_target_by_episode"]
+            negative = [episode_id for episode_id, target in targets.items() if target == -1.0][:3]
+            positive = [episode_id for episode_id, target in targets.items() if target == 1.0][:3]
+            response = {"replay_episode_ids": negative + positive}
         else:
             raise AssertionError(family)
         responses.append({"task_id": task["task_id"], "response": response})
@@ -489,8 +527,8 @@ def test_batch_scorer_reports_per_family_and_no_global_composite(bundle):
         evaluator_labels=bundle.evaluator_labels,
         responses=responses,
     )
-    assert report["task_count"] == 6
-    assert report["response_count"] == 6
+    assert report["task_count"] == 7
+    assert report["response_count"] == 7
     assert report["missing_response_count"] == 0
     assert "overall_score" not in report
     assert all(row["metrics"]["primary_score"] == 1.0 for row in report["by_family"].values())
