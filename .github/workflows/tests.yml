@@ -37,3 +37,5 @@ jobs:
         run: python examples/run_mechanism_family_revision.py
       - name: Run mechanism-family threshold sensitivity
         run: python examples/run_mechanism_family_threshold_sweep.py
+      - name: Run mechanism-family persistence sweep
+        run: python examples/run_mechanism_family_persistence_sweep.py

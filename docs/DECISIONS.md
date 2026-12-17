@@ -132,3 +132,11 @@
 - 决策：当前候选支持阈值 delta 维持 2.0。delta=4/8 虽减少函数族修订，但大幅损失 linear 共识，不能视为鲁棒性改善。
 - 依据：R2-B1 阈值扫描（20 seeds）：delta=2 的变化前 linear 共识率 0.80，B→A 后 linear 共识率 1.00；delta=8 对应两项均为 0.00，虽然修订次数降为 0。
 - 下一步：用独立的 persistence/hysteresis 管理 transient consensus，报告 raw 与 confirmed 状态，不能简单扩大 BIC delta。
+
+
+## D-019 — 保留 raw 证据，并以 confirmed consensus 管理状态发布
+
+- 日期：2026-12-17
+- 决策：机制细胞同时维护每个滚动窗口的 raw consensus 和经过连续性门槛确认的 confirmed consensus。raw 未决会清除待确认计数，但不能直接抹除已确认机制；confirmed 状态变更必须满足连续 revision_patience。
+- 依据：R2-B1 显示扩大 BIC delta 会通过增加未决状态减少抖动，代价是丢失函数族识别；因此改为引入独立的时间持续性协议。
+- 边界：相邻滚动窗口高度重叠，patience 计数不代表独立证据；必须报告额外检测延迟，不得将状态平滑包装为新增因果信息。

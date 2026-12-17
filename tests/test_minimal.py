@@ -531,3 +531,65 @@ def test_mechanism_family_model_preserves_observational_parent_ambiguity():
         model.update(sample)
     assert model.parent_consensus is None
     assert model.function_consensus == "linear"
+
+
+def test_mechanism_family_revision_patience_confirms_stable_function_change():
+    from awia.mechanism_models import MechanismFamilyRevisionModel
+
+    stream = generate_stream(
+        seed=321, before_change=500, after_change=500, noise_std=0.05,
+        intervention_probability=0.5, b_noise_std=0.0,
+        post_change_regime="B_to_C_nonlinear",
+    )
+    model = MechanismFamilyRevisionModel(
+        window=100, min_samples=20, ambiguity_delta=2.0, revision_patience=5
+    )
+    for sample in stream:
+        model.update(sample)
+    assert model.parent_consensus == "B"
+    assert model.function_consensus == "quadratic"
+    assert model.confirmed_parent_consensus == "B"
+    assert model.confirmed_function_consensus == "quadratic"
+    assert model.confirmed_parent_revision_count == 0
+    assert model.confirmed_function_revision_count == 1
+
+
+def test_mechanism_family_revision_patience_confirms_true_parent_change():
+    from awia.mechanism_models import MechanismFamilyRevisionModel
+
+    stream = generate_stream(
+        seed=322, before_change=500, after_change=500, noise_std=0.05,
+        intervention_probability=0.5, b_noise_std=0.0,
+        post_change_regime="A_to_C",
+    )
+    model = MechanismFamilyRevisionModel(
+        window=100, min_samples=20, ambiguity_delta=2.0, revision_patience=5
+    )
+    for sample in stream:
+        model.update(sample)
+    assert model.confirmed_parent_consensus == "A"
+    assert model.confirmed_parent_revision_count == 1
+
+
+def test_mechanism_family_revision_patience_does_not_resolve_observation_equivalence():
+    from awia.mechanism_models import MechanismFamilyRevisionModel
+
+    stream = generate_stream(
+        seed=323, before_change=500, after_change=500, noise_std=0.05,
+        intervention_probability=0.0, b_noise_std=0.0,
+        post_change_regime="A_to_C",
+    )
+    model = MechanismFamilyRevisionModel(
+        window=100, min_samples=20, ambiguity_delta=2.0, revision_patience=5
+    )
+    for sample in stream:
+        model.update(sample)
+    assert model.confirmed_parent_consensus is None
+
+
+def test_mechanism_family_revision_patience_must_be_positive():
+    import pytest
+    from awia.mechanism_models import MechanismFamilyRevisionModel
+
+    with pytest.raises(ValueError):
+        MechanismFamilyRevisionModel(revision_patience=0)

@@ -53,6 +53,7 @@ These are working hypotheses and labels, not established contributions.
 - [R2-B parent/function-family revision](docs/experiments/22-r2b-mechanism-family-revision.md)
 - [R2-B initial results](docs/experiments/23-r2b-results.md)
 - [R2-B1 threshold sensitivity](docs/experiments/24-r2b-threshold-sensitivity.md)
+- [R2-B2 consensus persistence](docs/experiments/25-r2b2-consensus-persistence.md)
 - [R2-A mechanism-cell data model](docs/experiments/21-r2a-mechanism-cell-data-model.md)
 - [Unified R1 attribution matrix and gate review](docs/experiments/18-r1-attribution-matrix.md)
 - [Research decision log](docs/DECISIONS.md)
