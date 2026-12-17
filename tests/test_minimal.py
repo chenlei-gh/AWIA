@@ -703,3 +703,23 @@ def test_heteroscedastic_audit_does_not_flag_homoskedastic_control():
         stream[100:], "B", bootstrap_samples=300, confidence_level=1.0 - 0.05 / 3.0, seed=9
     )
     assert audit.status == "not_detected"
+
+
+def test_multi_probe_audit_defers_noise_probe_after_mean_misspecification():
+    from examples.run_multi_diagnostic_audit import audit_stream
+
+    result = audit_stream(501, "B_to_C_interaction")
+    assert result["interaction"] == "misspecified"
+    assert result["noise_ran"] is False
+    assert result["noise"] == "not_run"
+    assert result["overall"] == "misspecified"
+
+
+def test_multi_probe_audit_runs_noise_probe_when_mean_probes_pass():
+    from examples.run_multi_diagnostic_audit import audit_stream
+
+    result = audit_stream(503, "B_to_C_heteroscedastic")
+    assert result["polynomial"] == "not_detected"
+    assert result["interaction"] == "not_detected"
+    assert result["noise_ran"] is True
+    assert result["noise"] == "misspecified"

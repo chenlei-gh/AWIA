@@ -50,3 +50,16 @@ CI #109/#110 的异方差正对照未稳定触发 misspecified。根因是直接
 CI #111 的单元测试通过，但多探针脚本将 `before_change` 从 100 扩大到 600 时，仍切片为 `stream[100:]`，错误地把前 500 个旧机制样本混入了诊断段。该轮四场景多探针率因此作废，不可引用为模型误报/检出证据。
 
 已修正为 `stream[600:]`，并增加运行时真值断言：所有传入探针的样本必须具有指定 post-change regime。下一轮 CI 结果才可用于评价多探针诊断。
+
+
+## R2-C1 诊断顺序修正：均值层先于方差层
+
+修正数据切片后，首轮有效专项运行发现：交互项遗漏场景中，interaction probe 30/30 检出，但 noise probe 无条件运行时有 33% 误报为方差错设。遗漏均值项会在残差中制造与输入有关的结构，因此不能在均值机制尚未适配时解释残差方差。
+
+已改为分层门控：
+1. 先运行 polynomial 与 interaction 两类均值探针；
+2. 只有两者都为 not_detected，才运行 heteroscedasticity noise probe；
+3. 如果任一均值探针 misspecified/inconclusive，noise 状态记为 not_run，不得解释为方差正常或异常；
+4. overall 仍保留均值探针发现的 misspecified；如果没有明确 misspecification 但有未决探针，则 overall 为 inconclusive。
+
+这不是独立于均值模型的统计保证，而是避免把已知的均值错设错误归因到噪声方差。新增测试分别覆盖 interaction 遗漏后跳过 noise 与异方差场景通过均值探针后执行 noise。

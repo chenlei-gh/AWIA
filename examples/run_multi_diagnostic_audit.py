@@ -30,23 +30,39 @@ def audit_stream(seed: int, regime: str):
     parent = model.parent_consensus
     if parent is None:
         polynomial_status = "inconclusive"
-        noise_status = "inconclusive"
     else:
         polynomial_status = audit_polynomial_candidate_coverage(
             samples, parent, bootstrap_samples=300, confidence_level=CONFIDENCE,
             seed=seed + 1_000,
         ).status
-        noise_status = audit_heteroscedastic_noise(
-            samples, parent, bootstrap_samples=300, confidence_level=CONFIDENCE,
-            seed=seed + 2_000,
-        ).status
     interaction_status = audit_interaction_coverage(
         samples, bootstrap_samples=300, confidence_level=CONFIDENCE, seed=seed + 3_000
     ).status
-    statuses = (polynomial_status, interaction_status, noise_status)
+
+    # Residual variance is only interpretable after the tested mean-function
+    # probes pass. Otherwise an omitted mean term can masquerade as changing
+    # conditional variance. "not_run" is distinct from an inconclusive test.
+    mean_probes_passed = (
+        polynomial_status == "not_detected"
+        and interaction_status == "not_detected"
+    )
+    noise_ran = parent is not None and mean_probes_passed
+    noise_status = (
+        audit_heteroscedastic_noise(
+            samples, parent, bootstrap_samples=300, confidence_level=CONFIDENCE,
+            seed=seed + 2_000,
+        ).status
+        if noise_ran
+        else "not_run"
+    )
+    overall_statuses = (
+        polynomial_status,
+        interaction_status,
+        noise_status if noise_ran else "inconclusive",
+    )
     overall = (
-        "misspecified" if "misspecified" in statuses
-        else "inconclusive" if "inconclusive" in statuses
+        "misspecified" if "misspecified" in overall_statuses
+        else "inconclusive" if "inconclusive" in overall_statuses
         else "not_detected"
     )
     return {
@@ -54,6 +70,7 @@ def audit_stream(seed: int, regime: str):
         "polynomial": polynomial_status,
         "interaction": interaction_status,
         "noise": noise_status,
+        "noise_ran": noise_ran,
         "overall": overall,
     }
 
@@ -69,14 +86,15 @@ if __name__ == "__main__":
         ("heteroscedastic noise", "B_to_C_heteroscedastic"),
         ("linear homoskedastic control", "B_to_C"),
     )
-    print("| truth | seeds | unique parent rate | polynomial misspecified | interaction misspecified | noise misspecified | overall misspecified | overall inconclusive |")
-    print("|---|---:|---:|---:|---:|---:|---:|---:|")
+    print("| truth | seeds | unique parent rate | polynomial misspecified | interaction misspecified | noise probe run | noise misspecified | overall misspecified | overall inconclusive |")
+    print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
     for label, regime in scenarios:
         rows = [audit_stream(seed, regime) for seed in SEEDS]
         print(
             f"| {label} | {len(rows)} | {rate(rows, 'parent_unique', True):.2f} | "
             f"{rate(rows, 'polynomial', 'misspecified'):.2f} | "
             f"{rate(rows, 'interaction', 'misspecified'):.2f} | "
+            f"{rate(rows, 'noise_ran', True):.2f} | "
             f"{rate(rows, 'noise', 'misspecified'):.2f} | "
             f"{rate(rows, 'overall', 'misspecified'):.2f} | "
             f"{rate(rows, 'overall', 'inconclusive'):.2f} |"
