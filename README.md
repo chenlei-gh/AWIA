@@ -42,6 +42,7 @@ These are working hypotheses and labels, not established contributions.
 - [Measurement-noise negative control](docs/experiments/10-measurement-noise-control.md)
 - [Measurement-noise control results](docs/experiments/11-measurement-noise-results.md)
 - [Hidden-confounding negative control](docs/experiments/12-hidden-confounding-control.md)
+- [Hidden-confounding results](docs/experiments/13-hidden-confounding-results.md)
 - [Research decision log](docs/DECISIONS.md)
 - [Bibliography](references/REFERENCES.bib)
 
