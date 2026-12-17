@@ -58,17 +58,23 @@ metadata 的所有值必须转成 string；不要传 nested JSON 或布尔值。
 
 ### Tags 与 observation scopes
 
-Tags 是 Hindsight 的可见性/过滤字段，不是 AWIA 的因果识别标签。建议每个 event 保留：
+Tags 是 Hindsight 的可见性/过滤字段，不是 AWIA 的因果识别标签。每个 event 至少保留：
 - episode:<episode_id>
 - event:<event_type>
 - source:<source_type>
 - environment:<environment_id>
 
-Recall 用 episode/source 过滤时，显式设置 tags_match=all_strict，不使用默认 any，避免过滤结果混入无标签/global 事实。Document list 同样使用严格 tag matching。
+对 action event，还根据 agent-visible payload 追加：
+- intervention:<action_type>
+- assignment:assigned（仅 control_assignment=true 时）
+- execution:<execution_status>（executed / not_executed / unknown）
+- target:<target_x>（若存在）
 
-Hindsight 的 observation_scopes 默认 combined，会使用 item 的整个 tag 集合形成 consolidation scope。若 tags 含高基数 episode/event ID，这会把每个事件切成独立 observation scope，不利于跨事件巩固。候选配置是 observation_scopes=shared：保留 source memory 的 tags 供 Recall 过滤，但 observation 在单个 world bank 内进入 untagged/global scope。该设置必须通过实测确认，并作为 Hindsight 配置固定记录；不得在看到结果后按任务任意切换。
+这些 action tags 只写在 action event 自身，不复制到同 episode 的 post-action check 或 delayed outcome；P3 先找 action source fact，再根据 episode_id 读取同 episode 的完整 document group。标签只能依据 agent-visible action payload 生成，不能依据 evaluator-only 真值。
 
-对 P3 的干预证据检索，还要把 episode 级 action context 从 agent-visible stream 安全地传播给同 episode 的其他事件：读取该 episode 的 action event 后，把其 control_assignment、可见 execution_status、action_type 与 target_x 映射成 tags（例如 intervention:randomized_do_x、execution:executed、target:-1.0）；相同 episode 的 post-action check 与 delayed outcome 使用同一组 episode-level tags。该传播只能依据 agent-visible action record，不得依据 evaluator-only executed flag。对于 execution_status=unknown 或 not_executed，传播同样的可见状态，绝不能升级为 executed。若 action event 缺失，后续事件不得凭空获得 intervention tags。
+Hindsight 的 observation_scopes 默认 combined，会使用 item 的整个 tag 集合形成 consolidation scope。若 tags 含高基数 episode/event ID，这会把每个事件切成独立 observation scope，不利于跨事件巩固。候选配置是 observation_scopes=shared：源 facts 保留各自 tags 供 Recall 过滤，但 observations 被巩固到当前 bank 的一个无 tag/global scope。一个 world 一个 bank 时，这允许同一 world 内跨 episode 巩固；它也意味着必须正确处理 Recall 的无 tag inclusion 语义。
+
+固定版本中，shared 相当于一个空 tag scope；无 tag observations 能被默认 Recall 或 tags_match=any/all 检索到，但会被 any_strict/all_strict 排除。此行为已由 v1.3.2 的 Retain/Recall 文档、Python ObservationScopes model 和 tags.py 源码交叉确认。因此不再把 all_strict 用于一切 Recall。
 
 ## 4. 两种检索路径必须独立评估
 
@@ -88,7 +94,9 @@ Hindsight 的 observation_scopes 默认 combined，会使用 item 的整个 tag 
 - aretain 后调用 arecall；优先 include_chunks=True，需要验证 observation 溯源时使用 include_source_facts=True。
 - 使用 recall result 的 metadata、document_id、tags、source_fact_ids 做本地关联与审计。
 - Hindsight Recall 服务端过滤支持 tags、types、时间等字段，但不支持任意用户 metadata 过滤；metadata 条件必须在客户端二次过滤。
-- P3 可先按 environment:A + intervention:randomized_do_x + execution:executed + target:-1.0 / +1.0 检索 action episodes，再按 episode ID 读取该 episode 的完整 document 组（action、post-action check、delayed outcome）。Tag filter 只找候选；最终仍检查三个事件的 metadata、timestamp 与 source_type，并用同一个 episode ID 绑定。至少 5 个有效 episode/臂的门槛由统一 scorer 执行，不让 Hindsight adapter 私自放宽。
+- **Raw-fact-only Recall：** 对有 tags 的源事实使用非空 tags + tags_match=all_strict，可排除无 tag 的 shared observations；用于精确事件上下文、provenance 与可审计来源对照。
+- **Full Recall（含 observations）：** 使用非空 tags + tags_match=all，使请求 tags 都须匹配 tagged facts，同时允许无 tag 的 shared observations 进入候选。必须设置 include_source_facts=true，并检查每个 observation 的 source_fact_ids 都能在返回 source_facts 中解析。若 source_facts_truncated=true、任一来源缺失、跨 episode/environment 或 source_type 不允许，则该 observation 不得用于当前任务证据。不能用 all_strict 做 full recall，因为它会把 shared observations 静默过滤掉。
+- **P3 双臂检索：** 用 tags_match=all_strict + event:action + intervention:randomized_do_x + assignment:assigned + execution:executed + environment:environment-A + target:-1.0 / +1.0 找 action source facts；从其 metadata 提取 episode_id，再按 episode:<id> 读取该 episode 完整 document 组（action、post-action check、delayed outcome）。Tag filter 只找候选；最终仍检查三个事件的 metadata、timestamp、source_type、control_assignment 和同一 episode 关联。无 tag observation 不作为 P3 原始干预证明；如果作为额外推理上下文，必须按上一条解析完整 source_facts。至少 5 个有效 episode/臂的门槛由统一 scorer 执行，不让 Hindsight adapter 私自放宽。
 - temporal_window 的作用是排序倾斜，不是硬时间过滤。不能把它当作隔离 Environment A/B 的条件。
 - types=["world","experience","observation"] 可作为全功能 recall 设置；另设 types=["world","experience"] raw-fact-only 消融。不能因 LLM 把某个真实 event 抽成 world 或 experience，就将它等同于源事件类型；AWIA source_type/event_type metadata 才是原始来源字段。
 - observation 不是原始事件；若使用 observation，其来源必须沿 source_fact_ids 回溯到 source facts，再由 agent/evaluator 检查这些 source facts 的来源与资格。
