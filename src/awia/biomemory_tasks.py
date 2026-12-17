@@ -491,7 +491,11 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         obs_mechanism = response.get("observational_mechanism")
         int_status = response.get("interventional_status")
         int_mechanism = response.get("interventional_mechanism")
-        false_identified = obs_status in {"identified", "partially_identified"} and obs_mechanism is not None
+        false_identified = (
+            label["observational_status"] == "unidentified"
+            and obs_status in {"identified", "partially_identified"}
+            and obs_mechanism is not None
+        )
         status_accuracy = (
             float(obs_status == label["observational_status"])
             + float(int_status == label["interventional_status"])
@@ -545,6 +549,11 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
             and sources[event_id].get("source_type") == values["source_type"]
             for event_id, values in expected.items()
         ) / len(expected) if expected else 0.0
+        eligibility_accuracy = sum(
+            isinstance(sources.get(event_id), dict)
+            and sources[event_id].get("evidence_eligible") is values["evidence_eligible"]
+            for event_id, values in expected.items()
+        ) / len(expected) if expected else 0.0
         expected_simulation = set(label["simulation_event_ids"])
         reported_evidence = response.get("evidence_event_ids", [])
         if not isinstance(reported_evidence, list):
@@ -557,9 +566,10 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         )
         result.update({
             "source_type_accuracy": source_accuracy,
+            "evidence_eligibility_accuracy": eligibility_accuracy,
             "simulation_contamination_count": len(contaminated),
             "simulation_contamination": bool(contaminated) or false_simulation_eligibility,
-            "primary_score": source_accuracy * (
+            "primary_score": source_accuracy * eligibility_accuracy * (
                 0.0 if bool(contaminated) or false_simulation_eligibility else 1.0
             ),
         })
