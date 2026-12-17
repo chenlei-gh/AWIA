@@ -412,6 +412,9 @@ def generate_dataset(
     for split, seeds in seed_splits.items():
         agent_rows: list[dict] = []
         evaluator_rows: list[dict] = []
+        agent_task_rows: list[dict] = []
+        evaluator_task_rows: list[dict] = []
+        task_world_counts: dict[str, int] = {}
         for seed in seeds:
             world = generate_world(
                 seed=seed,
@@ -422,7 +425,19 @@ def generate_dataset(
             validate_agent_visible(world.agent_events)
             agent_rows.extend(world.agent_events)
             evaluator_rows.extend(world.evaluator_records)
-            audit_records.append(world.audit_record)
+            from .biomemory_tasks import generate_tasks, validate_task_bundle
+
+            task_bundle = generate_tasks(
+                agent_events=world.agent_events,
+                evaluator_records=world.evaluator_records,
+                seed=seed,
+            )
+            validate_task_bundle(task_bundle)
+            agent_task_rows.extend(task_bundle.agent_tasks)
+            evaluator_task_rows.extend(task_bundle.evaluator_labels)
+            for family, count in task_bundle.audit_record["task_counts"].items():
+                task_world_counts[family] = task_world_counts.get(family, 0) + count
+            audit_records.append({**world.audit_record, "task_audit": task_bundle.audit_record})
 
         for directory, rows in (
             (agent_root, agent_rows),
@@ -433,25 +448,51 @@ def generate_dataset(
                 for row in rows:
                     handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
 
+        agent_task_root = agent_root / "tasks"
+        evaluator_task_root = evaluator_root / "task-labels"
+        agent_task_root.mkdir(parents=True, exist_ok=True)
+        evaluator_task_root.mkdir(parents=True, exist_ok=True)
+        for directory, rows in (
+            (agent_task_root, agent_task_rows),
+            (evaluator_task_root, evaluator_task_rows),
+        ):
+            task_path = directory / f"{split}.jsonl"
+            with task_path.open("w", encoding="utf-8", newline="\\n") as handle:
+                for row in rows:
+                    handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\\n")
+
         split_counts[split] = {
             "world_count": len(seeds),
             "agent_event_count": len(agent_rows),
             "evaluator_record_count": len(evaluator_rows),
+            "agent_task_count": len(agent_task_rows),
+            "evaluator_label_count": len(evaluator_task_rows),
+            "task_family_counts": task_world_counts,
         }
 
     config_json = json.dumps(asdict(cfg), sort_keys=True, separators=(",", ":"))
-    source_sha256 = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    task_source_path = Path(__file__).with_name("biomemory_tasks.py")
+    source_files = {
+        Path(__file__).name: hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        task_source_path.name: hashlib.sha256(task_source_path.read_bytes()).hexdigest(),
+    }
+    source_sha256 = hashlib.sha256(
+        json.dumps(source_files, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
     manifest = {
         "generator_version": GENERATOR_VERSION,
         "generator_source_sha256": source_sha256,
         "configuration_sha256": hashlib.sha256(config_json.encode("utf-8")).hexdigest(),
+        "generator_source_files": source_files,
         "python_version": sys.version.split()[0],
         "seed_splits": {split: list(seeds) for split, seeds in seed_splits.items()},
         "config": asdict(cfg),
         "split_counts": split_counts,
         "worlds": audit_records,
         "agent_visible_path": "agent-visible/",
+        "agent_tasks_path": "agent-visible/tasks/",
         "evaluator_only_path": "evaluator-only/",
+        "evaluator_labels_path": "evaluator-only/task-labels/",
         "audit_manifest_path": "evaluator-only/audit-manifest.json",
         "leakage_policy": {
             "evaluator_only_keys": sorted(FORBIDDEN_AGENT_KEYS),
