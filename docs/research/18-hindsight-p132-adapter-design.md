@@ -182,3 +182,8 @@ The adapter's candidate-only causal-effect chain now requires the complete tempo
 `initial_observation <= action <= post_action_observation <= delayed_outcome`
 
 All four records must belong to the same world and episode. A randomized, executed action followed by observations is still only a candidate evidence bundle; it is not an identification result. The regression test deliberately moves the initial observation timestamp after the action and verifies that the episode is rejected. Code: `409cc761`; test: `492a876b`. This change is awaiting a full CI run on the resulting HEAD.
+
+
+## 10. Per-world staging boundary
+
+A dataset split can contain multiple independent worlds, while one Hindsight bank is scoped to exactly one world. The trusted staging helper therefore verifies the source split hashes first, then requires an explicit `world_id` whenever the split contains more than one world. It filters both event rows and task rows to that world, validates the complete event stream, and writes only `events.jsonl`, `tasks.jsonl`, and a safe staging manifest. Ambiguous multi-world staging fails closed. The live smoke runner now rejects any staged event file containing more than one world. This is a data-isolation boundary, not an agent-performance result.
