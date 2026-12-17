@@ -1,6 +1,6 @@
 # AWIA 生物启发记忆研究路线图（AWIA-BioMemory）
 
-版本 0.1｜建立日期：2026-12-17｜研究规格，不是实现或验证声明
+版本 0.2｜更新日期：2026-12-17｜吸收外部系统审计后的研究规格，不是实现或验证声明
 
 ## 1. 研究定位
 
@@ -25,7 +25,7 @@ BioMemory 服务于 AWIA 的原始世界机制学习目标。它不是替代机�
 | 再巩固式更新 | 旧记忆被新证据激活后，允许有版本地修订其解释 | 是否能更新认识又保留旧版本和来源？ |
 | 选择性遗忘 | 降低无用、重复或过时内容的访问优先级 | 是否减少干扰且不丢失重要例外？ |
 
-生物学机制只提供研究启发。实现可以使用事件存储、索引、图结构、表示学习、统计模型或神经网络；选择依据应是实验收益、成本和可解释性，而不是与脑区名称相似。
+生物学机制只提供研究启发。实现可以使用事件存储、索引、图结构、表示学习、统计模型或神经网络；选择依据应是实验收益、成本和可解释性，而不是与脑区名称相似。**重要边界：** Hindsight 已实现 world facts、experiences、observations、mental models、多路召回和 reflect；Letta Code 已实现长期经历、可编辑记忆、skill learning 与 dreaming。以上多层记忆分类、反思巩固和“像人一样持续学习”不能再作为 AWIA 的原创点。竞品审计见 [15-biomemory-external-system-audit.md](15-biomemory-external-system-audit.md)。
 
 ## 3. 总体架构
 
@@ -187,18 +187,22 @@ BioMemory 不取代现有机制学习主线，而是为其提供经历基础。
 根据可复现性和许可条件，逐步比较：
 - 全上下文模型；
 - 关键词、向量和混合 RAG；
-- Mem0；
-- Letta / MemGPT；
-- Zep / Graphiti；
-- Generative Agents 式反思记忆；
-- Hindsight；
+- Hindsight（P0，最强直接近邻）；
+- Graphiti（P0，时间图/来源链基线）；
+- Mem0 OSS（P1，事实抽取与多信号检索）；
+- Letta Code（P1，长期经历/技能/dreaming 系统对照）；
+- Generative Agents 式反思记忆（P2，历史研究基线）；
 - BioMemory 的各项消融版本。
+
+外部系统的功能边界、许可证、代码快照与未完成审计项见 [15-biomemory-external-system-audit.md](15-biomemory-external-system-audit.md)。
 
 不能把不同模型、不同 token 预算或不同工具权限下的公开数字直接横向排名。无法忠实复现的系统应标记为参考而非严格基线。
 
 ## 8. 分阶段路线与门槛
 
 ### BM0 — 原理、对象模型与基准冻结
+
+当前 BM0 的初稿交付分别见 [BM0 研究设计](13-biological-memory-bm0-design.md)、[AWIA-BM Synthetic 基准规格](14-biological-memory-benchmark-spec.md)、[外部系统审计](15-biomemory-external-system-audit.md) 和 [Pilot 计划](16-biomemory-pilot-plan.md)。BM0 尚未通过阶段门。
 
 交付：
 - 生物启发原则与计算假设映射；
@@ -286,13 +290,13 @@ G-BM5：
 
 ## 9. 研发顺序与当前授权
 
-当前已批准的只是把 BioMemory 纳入 AWIA 总路线图，并形成 BM 研究规格。当前不代表：
+当前已批准的是把 BioMemory 纳入 AWIA 总路线图并推进 BM0 研究规格。已完成对象/基准初稿、外部系统第一轮架构与关键入口代码审查、竞品差异修订和 Pilot 计划；尚未完成稳定 release 固定、完整代码路径审计、本地复现、Pilot 实验和独立阶段门评审。当前不代表：
 - BioMemory 已经实现；
 - 生物启发方案已证明优于 Mem0、Zep、Letta、Hindsight 或其他系统；
 - AWIA 已具备人类式理解、意识或通用学习能力；
 - 现有 R2 机制实验可以被记忆模块替代。
 
-下一项工作是 BM0 的正式研究设计和文献/基准矩阵。在 BM0 阶段门通过之前，不启动 BM1 实现；任何后续实现都应由单独授权决定。
+下一项工作是固定外部基线的稳定 release、完成关键数据流代码审计，再执行 [Pilot 计划](16-biomemory-pilot-plan.md)。在 BM0 阶段门通过之前，不启动 BM1 记忆引擎实现；任何后续实现都应由单独授权决定。
 
 ## 10. 与 ATG/GMC 的关系
 
