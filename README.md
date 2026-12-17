@@ -40,6 +40,7 @@ These are working hypotheses and labels, not established contributions.
 - [Parameter-drift negative control](docs/experiments/08-parameter-drift-control.md)
 - [Parameter-drift results](docs/experiments/09-parameter-drift-results.md)
 - [Measurement-noise negative control](docs/experiments/10-measurement-noise-control.md)
+- [Measurement-noise control results](docs/experiments/11-measurement-noise-results.md)
 - [Research decision log](docs/DECISIONS.md)
 - [Bibliography](references/REFERENCES.bib)
 
