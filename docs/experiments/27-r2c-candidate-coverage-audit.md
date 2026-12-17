@@ -40,3 +40,8 @@ Ramsey RESET 是已有的函数形式错设检验，通过在回归中加入拟�
 - cubic outside current grid：30 seeds 中 misspecified rate 1.00；平均二次基准验证 MSE 55.8158，三次 probe MSE 0.0031；平均相对改善 1.000，平均区间 [0.999, 1.000]。
 - 脚本已增加 parent consensus guard；若父变量未决，不会默认选 B 做覆盖审计，而是保留 inconclusive/unidentified。
 完整数字见实验 28。
+
+
+## 状态语义保护
+
+覆盖审计只在 raw parent consensus 唯一时执行。若候选父变量未决，则不做隐式 tie-break，不默认选 B，而是返回 inconclusive/unidentified。这避免用候选枚举顺序制造诊断前提。
