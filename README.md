@@ -32,6 +32,8 @@ These are working hypotheses and labels, not established contributions.
 - [BioMemory research roadmap](docs/research/13-biological-memory-roadmap.md)
 - [Autonomous capability formation and AGI research gates](docs/research/22-autonomous-capability-formation.md)
 - [Unified cognitive architecture and attention-control framework](docs/research/23-unified-cognitive-architecture.md)
+- [Minimal-intelligence project reset: route A](docs/research/24-minimal-intelligence-project-reset.md)
+- [Minimal-intelligence roadmap V2](docs/research/25-minimal-intelligence-roadmap-v2.md)
 - [BioMemory BM0 research design](docs/research/13-biological-memory-bm0-design.md)
 - [BioMemory synthetic benchmark specification](docs/research/14-biological-memory-benchmark-spec.md)
 - [BioMemory external systems audit](docs/research/15-biomemory-external-system-audit.md)
