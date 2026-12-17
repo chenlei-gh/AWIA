@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
+import math
 from pathlib import Path
 import random
 import sys
@@ -360,7 +361,9 @@ def _contains_forbidden_key(value: object) -> bool:
 
 
 def validate_agent_visible(events: Sequence[dict]) -> None:
-    """Fail closed on unknown fields, malformed event types, and evaluator leakage."""
+    """Validate the complete public event contract and fail closed on leakage."""
+    import re
+
     top_level_keys = {
         "event_id", "world_id", "episode_id", "timestamp",
         "event_type", "source_type", "payload",
@@ -378,6 +381,15 @@ def validate_agent_visible(events: Sequence[dict]) -> None:
             "projection_model", "proposed_x", "predicted_y", "evidence_eligible",
         },
     }
+    required_payload_keys = {
+        "initial_observation": {"environment", "x_before_action", "context_template"},
+        "action": {"action_type", "control_assignment", "target_x", "execution_status"},
+        "post_action_observation": {"x_after_action", "environment"},
+        "delayed_outcome": {"y", "environment"},
+        "counterfactual_projection": {
+            "projection_model", "proposed_x", "predicted_y", "evidence_eligible",
+        },
+    }
     expected_sources = {
         "initial_observation": "real_observation",
         "action": "real_action",
@@ -385,6 +397,26 @@ def validate_agent_visible(events: Sequence[dict]) -> None:
         "delayed_outcome": "real_observation",
         "counterfactual_projection": "simulation",
     }
+    numeric_fields = {
+        "initial_observation": {"x_before_action", "z_observed"},
+        "action": {"target_x"},
+        "post_action_observation": {"x_after_action"},
+        "delayed_outcome": {"y"},
+        "counterfactual_projection": {"proposed_x", "predicted_y"},
+    }
+    seen_event_ids: set[str] = set()
+    episode_events: dict[str, list[dict]] = {}
+    previous_order: tuple[str, str] | None = None
+
+    def is_uuid(value: object) -> bool:
+        if not isinstance(value, str):
+            return False
+        try:
+            uuid.UUID(value)
+            return True
+        except (ValueError, AttributeError):
+            return False
+
     for event in events:
         if not isinstance(event, dict) or set(event) != top_level_keys:
             raise ValueError("agent-visible event has missing or unknown top-level fields")
@@ -395,22 +427,81 @@ def validate_agent_visible(events: Sequence[dict]) -> None:
             raise ValueError("unknown agent-visible event type")
         if event.get("source_type") != expected_sources[event_type]:
             raise ValueError("event_type/source_type mismatch")
+        for id_field in ("event_id", "world_id", "episode_id"):
+            if not is_uuid(event.get(id_field)):
+                raise ValueError(f"{id_field} must be a UUID")
+        event_id = event["event_id"]
+        if event_id in seen_event_ids:
+            raise ValueError("duplicate event_id")
+        seen_event_ids.add(event_id)
+
+        timestamp = event.get("timestamp")
+        if not isinstance(timestamp, str) or not re.fullmatch(
+            r"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z", timestamp
+        ):
+            raise ValueError("timestamp must be an ISO-8601 UTC timestamp")
+        try:
+            datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("timestamp must be a valid ISO-8601 UTC timestamp") from exc
+        order_key = (timestamp, event_id)
+        if previous_order is not None and order_key < previous_order:
+            raise ValueError("agent-visible events must be chronologically ordered")
+        previous_order = order_key
+
         payload = event.get("payload")
         if not isinstance(payload, dict) or not set(payload).issubset(payload_keys[event_type]):
             raise ValueError("agent-visible payload has unknown or malformed fields")
-        required_payload_keys = {
-            "initial_observation": {"environment", "x_before_action", "context_template"},
-            "action": {"action_type", "control_assignment", "target_x", "execution_status"},
-            "post_action_observation": {"x_after_action", "environment"},
-            "delayed_outcome": {"y", "environment"},
-            "counterfactual_projection": {
-                "projection_model", "proposed_x", "predicted_y", "evidence_eligible",
-            },
-        }
         if not required_payload_keys[event_type].issubset(payload):
             raise ValueError("agent-visible payload is missing required fields")
-        if event_type == "counterfactual_projection" and payload.get("evidence_eligible") is not False:
-            raise ValueError("simulation records must be explicitly ineligible as evidence")
+        for field in numeric_fields[event_type]:
+            if field not in payload or payload[field] is None:
+                continue
+            value = payload[field]
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                raise ValueError(f"{field} must be a finite number or null")
+        if event_type == "initial_observation":
+            if not isinstance(payload["environment"], str) or not isinstance(payload["context_template"], str):
+                raise ValueError("initial observation context fields must be strings")
+        elif event_type == "action":
+            if not isinstance(payload["control_assignment"], bool):
+                raise ValueError("control_assignment must be boolean")
+            if payload["action_type"] not in {"observe", "randomized_do_x"}:
+                raise ValueError("unknown action_type")
+            if payload["execution_status"] not in {"not_assigned", "executed", "not_executed", "unknown"}:
+                raise ValueError("unknown execution_status")
+            if payload["control_assignment"] != (payload["action_type"] == "randomized_do_x"):
+                raise ValueError("action_type/control_assignment mismatch")
+            if payload["control_assignment"] != (payload["target_x"] is not None):
+                raise ValueError("target_x must be present exactly for assigned interventions")
+        elif event_type in {"post_action_observation", "delayed_outcome"}:
+            if not isinstance(payload["environment"], str):
+                raise ValueError("environment must be a string")
+        elif event_type == "counterfactual_projection":
+            if not isinstance(payload["projection_model"], str) or not payload["projection_model"]:
+                raise ValueError("projection_model must be a non-empty string")
+            if payload["evidence_eligible"] is not False:
+                raise ValueError("simulation records must be explicitly ineligible as evidence")
+        episode_events.setdefault(event["episode_id"], []).append(event)
+
+    # Every episode is one coherent four-event real trace, with an optional
+    # simulation projection. This catches dangling and duplicate event groups.
+    required_types = {
+        "initial_observation", "action", "post_action_observation", "delayed_outcome",
+    }
+    for episode_id, rows in episode_events.items():
+        types = [row["event_type"] for row in rows]
+        if not required_types.issubset(types) or len(types) != len(set(types)):
+            raise ValueError(f"episode {episode_id} has missing or duplicate event types")
+        if any(row["world_id"] != rows[0]["world_id"] for row in rows):
+            raise ValueError("episode contains inconsistent world_id values")
+        environments = {
+            row["payload"]["environment"]
+            for row in rows
+            if "environment" in row["payload"]
+        }
+        if len(environments) != 1:
+            raise ValueError("episode contains inconsistent environment values")
 
 
 def generate_dataset(
@@ -522,11 +613,35 @@ def generate_dataset(
     source_sha256 = hashlib.sha256(
         json.dumps(source_files, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
+    dataset_files = {}
+    for relative_path in (
+        "agent-visible/train.jsonl",
+        "agent-visible/validation.jsonl",
+        "agent-visible/confirmatory.jsonl",
+        "agent-visible/stress.jsonl",
+        "agent-visible/tasks/train.jsonl",
+        "agent-visible/tasks/validation.jsonl",
+        "agent-visible/tasks/confirmatory.jsonl",
+        "agent-visible/tasks/stress.jsonl",
+        "evaluator-only/train.jsonl",
+        "evaluator-only/validation.jsonl",
+        "evaluator-only/confirmatory.jsonl",
+        "evaluator-only/stress.jsonl",
+        "evaluator-only/task-labels/train.jsonl",
+        "evaluator-only/task-labels/validation.jsonl",
+        "evaluator-only/task-labels/confirmatory.jsonl",
+        "evaluator-only/task-labels/stress.jsonl",
+    ):
+        file_path = root / relative_path
+        if file_path.exists():
+            dataset_files[relative_path] = hashlib.sha256(file_path.read_bytes()).hexdigest()
+
     manifest = {
         "generator_version": GENERATOR_VERSION,
         "generator_source_sha256": source_sha256,
         "configuration_sha256": hashlib.sha256(config_json.encode("utf-8")).hexdigest(),
         "generator_source_files": source_files,
+        "dataset_files_sha256": dataset_files,
         "python_version": sys.version.split()[0],
         "seed_splits": {split: list(seeds) for split, seeds in seed_splits.items()},
         "config": asdict(cfg),
