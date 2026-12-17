@@ -150,3 +150,21 @@ def test_single_world_bundle_validator_rejects_incomplete_or_cross_world_tasks(t
     mixed_tasks[0]["world_id"] = manifest["worlds"][0]["world_id"] + "-other"
     with pytest.raises(ValueError, match="another world_id"):
         validate_single_world_bundle(events, mixed_tasks, world_id)
+
+
+def test_staging_assigns_unique_bank_namespace_per_run(tmp_path):
+    _, root = _dataset(tmp_path)
+    first = stage_agent_visible_dataset(
+        dataset_dir=root,
+        output_dir=tmp_path / "stage-1",
+        split="train",
+    )
+    second = stage_agent_visible_dataset(
+        dataset_dir=root,
+        output_dir=tmp_path / "stage-2",
+        split="train",
+    )
+    import uuid
+    uuid.UUID(first["bank_namespace"])
+    uuid.UUID(second["bank_namespace"])
+    assert first["bank_namespace"] != second["bank_namespace"]
