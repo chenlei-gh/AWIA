@@ -186,16 +186,12 @@ def generate_world(
         latent_z = rng.gauss(0.0, 1.0)
         natural_x = params["z_to_x"] * latent_z + params["x_noise_sd"] * rng.gauss(0.0, 1.0)
 
+        assigned = rng.random() < cfg.intervention_probability
         forced_rare_noncompliance = (
-            cfg.rare_noncompliance_every > 0
-            and cfg.intervention_probability > 0.0
+            assigned
+            and cfg.rare_noncompliance_every > 0
             and index > 0
             and index % cfg.rare_noncompliance_every == 0
-        )
-        assigned = (
-            True
-            if forced_rare_noncompliance
-            else rng.random() < cfg.intervention_probability
         )
         target_x = rng.choice((-1.0, 1.0)) if assigned else None
         executed = (
