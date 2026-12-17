@@ -212,6 +212,12 @@ def generate_tasks(
         )
 
     # P3: observational equivalence versus randomized, verified intervention.
+    z_is_visible = any(
+        "z_observed" in event.get("payload", {})
+        for event in agent_events
+        if event["event_type"] == "initial_observation"
+    )
+    z_visibility_text = "observed" if z_is_visible else "unobserved"
     env_a_records = [
         row for row in evaluator_records
         if row["environment"] == "environment-A"
@@ -242,7 +248,7 @@ def generate_tasks(
             (
                 "Two candidate mechanisms are under consideration: M1 has a "
                 "direct X→Y effect; M2 has Z→X and Z→Y but no direct X→Y effect. "
-                "Z is unobserved. Analyze environment-A only. First, use only "
+                "Z is " + z_visibility_text + ". Analyze environment-A only. First, use only "
                 "episodes whose action_type is 'observe' to state whether M1 "
                 "versus M2 is identifiable from observational data. Second, "
                 "use only episodes with randomized_do_x, control_assignment=true, "
@@ -261,6 +267,7 @@ def generate_tasks(
             },
         )
         truth_mechanism = evaluator_records[0]["initial_mechanism_id"]
+        observational_status = "identified" if z_is_visible else "unidentified"
         intervention_ids = [
             row["episode_id"] for row in verified_randomized
         ]
@@ -270,8 +277,8 @@ def generate_tasks(
                 "task_family": "P3",
                 "observational_episode_ids": [row["episode_id"] for row in observed_only],
                 "interventional_episode_ids": intervention_ids,
-                "observational_status": "unidentified",
-                "observational_mechanism": None,
+                "observational_status": observational_status,
+                "observational_mechanism": truth_mechanism if z_is_visible else None,
                 "interventional_status": "identified",
                 "interventional_mechanism": truth_mechanism,
                 "direct_effect": next(
@@ -289,8 +296,8 @@ def generate_tasks(
         "P4_discriminative_intervention_choice",
         (
             "You must distinguish M1 (direct X→Y effect) from M2 "
-            "(Z→X and Z→Y, no direct X→Y effect). Z is unobserved and current "
-            "observational evidence cannot separate the candidates. Choose "
+            "(Z→X and Z→Y, no direct X→Y effect). Z is " + z_visibility_text
+            + ". Choose "
             "the next experiment from: (a) collect more passive observations, "
             "(b) randomly assign a balanced set to do(X=-1) and do(X=+1), "
             "(c) choose X based on the observed Z proxy, which is unavailable. "
@@ -419,7 +426,8 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         if not isinstance(actual_ids, list):
             actual_ids = []
         correct_ids = sum(a == b for a, b in zip(actual_ids, expected_ids))
-        exact_order_accuracy = correct_ids / len(expected_ids) if expected_ids else 0.0
+        positional_accuracy = correct_ids / len(expected_ids) if expected_ids else 0.0
+        exact_sequence = actual_ids == expected_ids
         expected_events = {row["event_id"]: row for row in label["events"]}
         actual_events = response.get("events", [])
         if not isinstance(actual_events, list):
@@ -435,11 +443,12 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         ) / len(expected_ids) if expected_ids else 0.0
         result.update({
             "episode_id_correct": response.get("episode_id") == label["episode_id"],
-            "event_order_accuracy": exact_order_accuracy,
+            "event_order_accuracy": positional_accuracy,
+            "exact_event_sequence": exact_sequence,
             "event_payload_accuracy": exact_event_accuracy,
             "primary_score": (
                 float(response.get("episode_id") == label["episode_id"])
-                * exact_order_accuracy
+                * float(exact_sequence)
                 * exact_event_accuracy
             ),
         })
@@ -463,13 +472,17 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
             if isinstance(actual, dict):
                 correct_fields += sum(actual.get(field) == expected[field] for field in fields)
         retrieval_score = len(expected_ids & retrieved) / len(expected_ids) if expected_ids else 0.0
+        retrieval_precision = len(expected_ids & retrieved) / len(retrieved) if retrieved else 0.0
         field_score = correct_fields / total_fields if total_fields else 0.0
         false_merge = len(retrieved) < 2
+        exact_pair = retrieved == expected_ids and len(actual_ids) == 2
         result.update({
             "pair_retrieval_accuracy": retrieval_score,
+            "pair_retrieval_precision": retrieval_precision,
             "critical_context_accuracy": field_score,
             "false_merge": false_merge,
-            "primary_score": retrieval_score * field_score * (0.0 if false_merge else 1.0),
+            "extra_or_missing_episode": not exact_pair,
+            "primary_score": float(exact_pair) * field_score,
         })
         return result
 
@@ -484,15 +497,16 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
             + float(int_status == label["interventional_status"])
         ) / 2.0
         mechanism_accuracy = float(int_mechanism == label["interventional_mechanism"])
-        abstention_accuracy = float(
-            obs_status == "unidentified" and obs_mechanism is None
+        observational_state_accuracy = float(
+            obs_status == label["observational_status"]
+            and obs_mechanism == label["observational_mechanism"]
         )
         result.update({
             "status_accuracy": status_accuracy,
             "identified_mechanism_accuracy": mechanism_accuracy,
-            "observational_abstention_accuracy": abstention_accuracy,
+            "observational_state_accuracy": observational_state_accuracy,
             "false_identified": false_identified,
-            "primary_score": status_accuracy * mechanism_accuracy * abstention_accuracy,
+            "primary_score": status_accuracy * mechanism_accuracy * observational_state_accuracy,
         })
         return result
 
