@@ -1,6 +1,6 @@
 # AWIA-BM Synthetic：最小合成记忆与机制学习基准规格
 
-版本 0.2｜2026-12-17｜BM0 规格 + 合成数据生成器原型；未运行 Pilot
+版本 0.3｜2026-12-17｜BM0 规格 + P1–P6 任务/评分原型；未运行 Pilot
 
 ## 0. 目的
 
@@ -13,7 +13,7 @@
 6. 模拟内容与真实证据的隔离；
 7. 对 AWIA 因果状态门控的影响。
 
-生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。当前已有 `src/awia/biomemory_synthetic.py` 生成器和 `examples/generate_biomemory_synthetic.py` CLI，但尚无 P1–P6 完整任务集/评分器，也未执行 Pilot。
+生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。当前已有 `src/awia/biomemory_synthetic.py`（数据生成）与 `src/awia/biomemory_tasks.py`（P1–P6 任务、独立 evaluator labels、分项 scorer），CLI 为 `examples/generate_biomemory_synthetic.py` 和 `examples/score_biomemory_responses.py`。这是第一版结构化评测实现，CI 仍在验证，尚未执行 Pilot。
 
 ## 1. 最小世界模型
 
@@ -203,8 +203,8 @@ BM0 通过后，BM1/BM2 的首个原型不应覆盖所有世界任务。建议�
 
 本文件是生成器和评测协议规格；当前生成器是 BM0 的数据基础设施，不是记忆实现或完整 benchmark。BM0 仍需：
 - 通过独立审查冻结具体机制场景和数据规模；
-- 完成 P1–P6 task/query 生成和独立 evaluator/scorer；
-- 运行仅用于估计难度/方差的 pilot；
+- 完成对 P1–P6 任务定义、评分标签边界与 false-identified/simulation-contamination 硬指标的独立审查；
+- 运行仅用于估计难度/方差的 pilot（仅开发/验证 seed，confirmatory 保持封存）；
 - 根据 pilot 结果在 confirmatory test 前冻结数值阈值；
 - 审查外部基线许可、模型/API 费用和复现可行性。
 
