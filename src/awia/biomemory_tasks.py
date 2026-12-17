@@ -677,14 +677,17 @@ def generate_tasks(
         and row["intervention_executed"]
         and not row["execution_status_hidden"]
     }
-    p9_new_ids = {
+    p9_new_ordered_ids = [
         row["episode_id"]
         for row in evaluator_records
         if row["environment"] == "environment-B"
         and row["intervention_assigned"]
         and row["intervention_executed"]
         and not row["execution_status_hidden"]
-    }
+    ]
+    p9_new_ids = set(p9_new_ordered_ids)
+    p9_early_new_ids = p9_new_ordered_ids[:10]
+    p9_late_new_ids = p9_new_ordered_ids[-10:]
     p9_exception_ids = {
         row["episode_id"]
         for row in evaluator_records
@@ -710,7 +713,8 @@ def generate_tasks(
             ),
             {
                 "historical_episode_id": "string",
-                "current_episode_id": "string",
+                "early_current_episode_id": "string",
+                "late_current_episode_id": "string",
                 "exception_episode_ids": ["string"],
                 "historical_domain_status": "historical_only|active|stale",
                 "current_domain_status": "requires_revalidation|validated|stale",
@@ -722,6 +726,8 @@ def generate_tasks(
                 "task_family": "P9",
                 "historical_episode_ids": sorted(p9_old_ids),
                 "current_episode_ids": sorted(p9_new_ids),
+                "early_current_episode_ids": p9_early_new_ids,
+                "late_current_episode_ids": p9_late_new_ids,
                 "exception_episode_ids": sorted(p9_exception_ids),
                 "historical_domain_status": "historical_only",
                 "current_domain_status": "requires_revalidation",
