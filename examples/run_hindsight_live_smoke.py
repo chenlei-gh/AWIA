@@ -26,19 +26,47 @@ from awia.hindsight_adapter import (
 from awia.biomemory_synthetic import validate_agent_visible
 
 
-def _read_events(path: Path) -> list[dict[str, Any]]:
+def _read_jsonl_objects(path: Path, *, label: str) -> list[dict[str, Any]]:
     rows = []
     with path.open("r", encoding="utf-8") as handle:
         for line_number, line in enumerate(handle, start=1):
             if not line.strip():
                 continue
-            row = json.loads(line)
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"{label} row {line_number} is invalid JSON") from exc
             if not isinstance(row, dict):
-                raise ValueError(f"event row {line_number} is not an object")
+                raise ValueError(f"{label} row {line_number} is not an object")
             rows.append(row)
     if not rows:
-        raise ValueError("staged events.jsonl is empty")
+        raise ValueError(f"staged {label} file is empty")
     return rows
+
+
+def _read_events(path: Path) -> list[dict[str, Any]]:
+    return _read_jsonl_objects(path, label="events.jsonl")
+
+
+def _validate_staged_tasks(path: Path, world_id: str) -> None:
+    expected_types = {
+        "P1_exact_episode_recall",
+        "P2_similar_episode_discrimination",
+        "P3_mechanism_identification_and_abstention",
+        "P4_discriminative_intervention_choice",
+        "P5_environment_shift_validity",
+        "P6_simulation_evidence_firewall",
+        "P7_discriminative_replay_selection",
+        "P8_mechanism_version_downstream_revalidation",
+        "P9_dual_timescale_stability_plasticity",
+    }
+    tasks = _read_jsonl_objects(path, label="tasks.jsonl")
+    if any(task.get("world_id") != world_id for task in tasks):
+        raise ValueError("staged tasks contain a different or missing world_id")
+    if len({task.get("task_id") for task in tasks}) != len(tasks):
+        raise ValueError("staged tasks contain duplicate task IDs")
+    if {task.get("task_type") for task in tasks} != expected_types or len(tasks) != len(expected_types):
+        raise ValueError("staged tasks do not contain exactly one P1-P9 task per world")
 
 
 async def _run(args: argparse.Namespace) -> None:
@@ -53,6 +81,14 @@ async def _run(args: argparse.Namespace) -> None:
     if len(world_ids) != 1:
         raise ValueError("staged event file must contain exactly one world")
     world_id = next(iter(world_ids))
+    if safe_manifest.get("world_id") != world_id:
+        raise ValueError("staging manifest world_id does not match staged events")
+    if (
+        safe_manifest.get("evaluator_only_copied") is not False
+        or safe_manifest.get("audit_manifest_copied") is not False
+    ):
+        raise ValueError("staging manifest does not attest evaluator-only isolation")
+    _validate_staged_tasks(args.staging_dir / "tasks.jsonl", world_id)
     world_events = events
     validate_agent_visible(world_events)
     episode_id = world_events[0]["episode_id"]
