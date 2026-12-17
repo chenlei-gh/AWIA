@@ -43,3 +43,8 @@ R2-C2 的“已观测父变量遗漏”探针在指定的线性高斯合成场�
 - log-absolute residual / robust scale shape estimator。
 
 必须在相同随机种子、相同训练/验证切分和相同噪声场景下配对评估；报告检测率、假阳性、未决、not_run、验证损失与计算成本。若稳健估计器提高检出但显著增加高斯控制误报，不接受该改进。
+
+
+## 后续稳健估计器比较
+
+当前 log-square/Gaussian NLL 与 robust log-absolute/Laplace score 的五场景配对结果见 [实验 34](34-r2c2-robust-scale-comparison.md)。后者在本轮 Student-t(3) 异方差检出提高到 0.60，但 Gaussian 异方差略降至 0.67；保留为并行候选，尚不作为默认算法。

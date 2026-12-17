@@ -62,6 +62,7 @@ These are working hypotheses and labels, not established contributions.
 - [R2-C2 omitted-parent probe](docs/experiments/31-r2c2-omitted-parent-probe.md)
 - [R2-C2 omitted-parent results](docs/experiments/32-r2c2-results.md)
 - [R2-C2 noise distribution robustness](docs/experiments/33-r2c2-noise-robustness.md)
+- [R2-C2 Gaussian vs robust noise estimator](docs/experiments/34-r2c2-robust-scale-comparison.md)
 - [Unified R1 attribution matrix and gate review](docs/experiments/18-r1-attribution-matrix.md)
 - [Research decision log](docs/DECISIONS.md)
 - [Bibliography](references/REFERENCES.bib)

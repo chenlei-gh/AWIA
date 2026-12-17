@@ -234,3 +234,13 @@
 - 决策：对非高斯噪声必须分别报告 false-positive rate、detection rate、inconclusive rate 和 not-run rate。重尾同方差场景中未出现 misspecified 不等于探针正确识别了同方差；如果大量结果为 inconclusive，噪声诊断仍不能通过稳健性门。
 - 依据：R2-C2 CI #5：Laplace/Student-t(3) 同方差控制误报均 0/30，但 overall 未决率分别 0.77/0.80；Student-t(3) 异方差明确检出仅 0.30、未决 0.70。
 - 边界：当前 only tests Laplace 和 Student-t(3) 两个独立同分布噪声家族；未覆盖混合分布、偏态、序列相关、异方差非线性尺度和污染点。
+
+
+## D-030 — 稳健尺度估计器作为并行候选，不立即替换 Gaussian baseline
+
+- 日期：2026-12-17
+- 决策：保留 log-absolute residual + Laplace absolute-residual score 作为第二个噪声尺度候选，与 Gaussian log-square estimator 并行比较。暂不替换原始估计器。
+- 依据：CI #6 五场景配对比较中，Student-t(3) heteroscedastic 检出率从 0.27 提升到 0.60；Student-t(3)/Laplace homoskedastic not_detected 率从 0.20/0.33 提升到 0.90/0.90；五场景控制 false-positive 为 0/30。
+- 代价：Gaussian heteroscedastic 检出率从 0.70 降到 0.67；Student-t(3) heteroscedastic 仍有 0.37 未决。
+- 下一步：独立种子复验，并扩展偏态、混合/污染分布、时间相关和多种尺度函数；比较成本和跨环境稳定性。
+- 边界：Laplace score 方法依赖大致对称的尺度族和独立验证样本，不是分布无关检验。

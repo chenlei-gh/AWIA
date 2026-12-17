@@ -79,3 +79,8 @@ R2-C1 的三探针结果见 [实验 30](30-r2c1-multi-probe-results.md)；加入
 ## 非高斯压力测试补充
 
 现有方差探针的 log-square 回归和 Gaussian quasi-NLL 在 Laplace / Student-t(3) 重尾数据上有明显保守/低功效现象。R2-C2 CI #5 的结果见 [报告 33](33-r2c2-noise-robustness.md)。因此当前噪声探针不应被描述为分布无关；下一步比较 log-absolute residual / robust scale estimator，与当前 Gaussian log-square baseline 做配对验证，保留相同的多重检验与未决输出。
+
+
+## 稳健尺度候选对照
+
+R2-C2 同时保留 Gaussian log-square 噪声探针和 robust log-absolute / Laplace score 候选。配对结果见 [实验 34](34-r2c2-robust-scale-comparison.md)。当前不替换原方法：Student-t(3) 异方差的检出有所改善，但 Gaussian 异方差略有下降，且仍有未决。
