@@ -130,8 +130,9 @@ def test_empirical_ids_exclude_simulation_events():
     assert ids.isdisjoint(simulations)
 
 
-def test_streaming_retain_preserves_episode_order_and_batch_boundaries():
+def test_streaming_retain_preserves_chronological_event_order():
     world = _world(simulation_every=10)
+    expected_ids = [event["event_id"] for event in world.agent_events]
 
     class FakeClient:
         def __init__(self):
@@ -147,17 +148,16 @@ def test_streaming_retain_preserves_episode_order_and_batch_boundaries():
             client,
             bank_id=bank_id_for_world(world.agent_events[0]["world_id"]),
             events=world.agent_events,
-            episodes_per_batch=10,
+            events_per_batch=50,
         )
     )
-    assert len(results) == 8
-    assert len(client.batches) == 8
-    all_ids = []
-    for batch in client.batches:
-        episode_ids = {item["metadata"]["episode_id"] for item in batch}
-        assert len(episode_ids) == 10
-        all_ids.extend(item["document_id"] for item in batch)
-    assert all_ids == [event["event_id"] for event in world.agent_events]
+    assert len(results) == (len(expected_ids) + 49) // 50
+    retained_ids = [
+        item["document_id"]
+        for batch in client.batches
+        for item in batch
+    ]
+    assert retained_ids == expected_ids
 
 
 def test_recall_wrapper_passes_explicit_full_recall_options():
