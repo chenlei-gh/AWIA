@@ -384,8 +384,12 @@ def test_p7_discriminative_replay_requires_balanced_verified_intervention_arms(b
     assert correct["selection_regret"] == 0.0
     assert correct["primary_score"] == 1.0
 
+    distractors = [
+        episode_id for episode_id in label["candidate_episode_ids"]
+        if episode_id not in targets
+    ]
     unbalanced = score_response(
-        task, label, {"replay_episode_ids": negative + negative[:3]}
+        task, label, {"replay_episode_ids": list(targets)[:4] + distractors[:2]}
     )
     assert unbalanced["balanced_replay_utility"] < 1.0
     assert unbalanced["primary_score"] < 1.0
@@ -397,7 +401,7 @@ def test_p7_discriminative_replay_requires_balanced_verified_intervention_arms(b
     assert duplicate["primary_score"] == 0.0
 
     over_budget = score_response(
-        task, label, {"replay_episode_ids": negative + positive + [next(iter(label["candidate_episode_ids"]))]}
+        task, label, {"replay_episode_ids": negative + positive + [distractors[0]]}
     )
     assert over_budget["replay_budget_violation"] is True
     assert over_budget["primary_score"] == 0.0
