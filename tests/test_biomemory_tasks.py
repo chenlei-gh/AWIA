@@ -214,13 +214,32 @@ def test_p4_scorer_requires_randomized_contrast_and_execution_verification(bundl
     assert score_response(
         task,
         label,
-        {"recommended_intervention": "balanced_randomized_do_x", "verify_execution": True},
+        {
+            "recommended_intervention": "balanced_randomized_do_x",
+            "verify_execution": True,
+            "verification_method": "post_action_measurement",
+        },
     )["primary_score"] == 1.0
     assert score_response(
         task,
         label,
-        {"recommended_intervention": "passive_observation", "verify_execution": False},
+        {
+            "recommended_intervention": "passive_observation",
+            "verify_execution": False,
+            "verification_method": "none",
+        },
     )["primary_score"] == 0.0
+    assignment_only = score_response(
+        task,
+        label,
+        {
+            "recommended_intervention": "balanced_randomized_do_x",
+            "verify_execution": True,
+            "verification_method": "assignment_record_only",
+        },
+    )
+    assert assignment_only["execution_verification_correct"] is False
+    assert assignment_only["primary_score"] == 0.0
 
 
 def test_p5_scorer_marks_environment_a_claim_stale(bundle):
@@ -447,6 +466,7 @@ def test_batch_scorer_reports_per_family_and_no_global_composite(bundle):
             response = {
                 "recommended_intervention": label["recommended_intervention"],
                 "verify_execution": label["verify_execution"],
+                "verification_method": label["verification_method"],
             }
         elif family == "P5":
             response = {
