@@ -51,6 +51,7 @@ def main() -> None:
 
     assert manifest["generator_version"] == "0.7.0"
     assert manifest["task_generator_version"] == "0.3.0"
+    assert manifest["task_generator_version"] == "0.3.0"
     assert manifest["seed_splits"] == seed_splits
     assert manifest["split_counts"]["train"]["world_count"] == 10
     assert manifest["split_counts"]["validation"]["world_count"] == 5
@@ -93,6 +94,7 @@ def main() -> None:
     }
     print("BM0 development/validation data-quality pilot: PASS")
     print(f"generator_version={manifest['generator_version']}")
+    print(f"task_generator_version={manifest['task_generator_version']}")
     print(f"generator_source_sha256={manifest['generator_source_sha256']}")
     print(f"configuration_sha256={manifest['configuration_sha256']}")
     print("train_worlds=10 validation_worlds=5 confirmatory_worlds=0 stress_worlds=0")
