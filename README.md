@@ -56,6 +56,7 @@ These are working hypotheses and labels, not established contributions.
 - [R2-B2 consensus persistence](docs/experiments/25-r2b2-consensus-persistence.md)
 - [R2-B2 persistence results](docs/experiments/26-r2b2-persistence-results.md)
 - [R2-C candidate-family coverage audit](docs/experiments/27-r2c-candidate-coverage-audit.md)
+- [R2-C coverage audit results](docs/experiments/28-r2c-coverage-results.md)
 - [R2-A mechanism-cell data model](docs/experiments/21-r2a-mechanism-cell-data-model.md)
 - [Unified R1 attribution matrix and gate review](docs/experiments/18-r1-attribution-matrix.md)
 - [Research decision log](docs/DECISIONS.md)

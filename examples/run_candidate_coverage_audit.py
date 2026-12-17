@@ -13,7 +13,20 @@ def run_one(seed: int, regime: str):
     model = MechanismFamilyRevisionModel(window=100, min_samples=20)
     for sample in stream:
         model.update(sample)
-    parent = model.parent_consensus or "B"
+    parent = model.parent_consensus
+    if parent is None:
+        # A coverage test cannot be attached to an arbitrarily tie-broken parent.
+        return {
+            "parent": "ambiguous",
+            "raw_family": model.function_consensus or "ambiguous",
+            "audit_status": "inconclusive",
+            "relative_improvement": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "baseline_mse": 0.0,
+            "probe_mse": 0.0,
+            "causal_status": "unidentified",
+        }
     audit = audit_polynomial_candidate_coverage(
         model.history, parent, baseline_degree=2, probe_degree=3,
         train_fraction=0.7, minimum_relative_improvement=0.10,

@@ -156,3 +156,11 @@
 - 决策：候选空间内的最优 BIC 只代表相对候选排名，不证明候选空间充分。R2-C 使用独立验证段和明确函数族 probe 诊断候选覆盖，并保留 misspecified / not_detected / inconclusive 三种状态。
 - 依据：R1-C 已证明线性候选集会把函数族错设混入父集变化；R2-C 第一项实验以 degree-3 probe 检查 degree-2 候选是否存在显著 held-out 收益。
 - 边界：单一 cubic probe 不能证明一般模型适配性；not_detected 仅表示当前测试探针未发现超过阈值的改善。
+
+
+## D-022 — 候选覆盖审计不得在父集未决时隐式 tie-break
+
+- 日期：2026-12-17
+- 决策：R2-C 的函数族覆盖诊断必须绑定到明确的 raw parent consensus；若父变量未决，不得默认选某个父变量执行探针，应返回 inconclusive/unidentified 或分别报告所有受支持候选。
+- 依据：如果用模型枚举顺序为未决父集指定一个探针变量，coverage 结果会混入任意 tie-break 的假设。
+- 边界：当前脚本在唯一父集共识时执行单变量 degree-3 probe；多候选同时受支持时仍需扩展为并行审计和多重检验校正。
