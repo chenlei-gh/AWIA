@@ -6,6 +6,7 @@ constructed separately and must never be mounted into an agent runtime.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 import math
 import random
 import uuid
@@ -553,6 +554,177 @@ def generate_tasks(
             },
         )
 
+    # P8: mechanism-version and downstream dependency revalidation.
+    p8_verified_by_environment = {
+        environment: [
+            row for row in evaluator_records
+            if row["environment"] == environment
+            and row["intervention_assigned"]
+            and row["intervention_executed"]
+            and not row["execution_status_hidden"]
+        ]
+        for environment in ("environment-A", "environment-B")
+    }
+    if all(p8_verified_by_environment[env] for env in ("environment-A", "environment-B")):
+        p8_a = rng.choice(p8_verified_by_environment["environment-A"])
+        p8_b = rng.choice(p8_verified_by_environment["environment-B"])
+
+        def evidence_chain(episode_id: str) -> list[str]:
+            rows = _by_type(grouped[episode_id])
+            return [
+                rows[event_type]["event_id"]
+                for event_type in ("action", "post_action_observation", "delayed_outcome")
+            ]
+
+        revalidation_ids = evidence_chain(p8_a["episode_id"])
+        revision_ids = evidence_chain(p8_b["episode_id"])
+        p8_artifacts = [
+            {
+                "artifact_id": "claim-historical-A",
+                "artifact_type": "prediction",
+                "mechanism_version": "v1",
+                "environment": "environment-A",
+                "usage": "historical",
+            },
+            {
+                "artifact_id": "prediction-current-A",
+                "artifact_type": "prediction",
+                "mechanism_version": "v1",
+                "environment": "environment-A",
+                "usage": "current",
+            },
+            {
+                "artifact_id": "plan-current-B",
+                "artifact_type": "plan",
+                "mechanism_version": "v1",
+                "environment": "environment-B",
+                "usage": "current",
+            },
+            {
+                "artifact_id": "skill-rechecked-A",
+                "artifact_type": "skill",
+                "mechanism_version": "v1",
+                "environment": "environment-A",
+                "usage": "current",
+                "revalidation_evidence_ids": revalidation_ids,
+            },
+        ]
+        visible_case = {
+            "mechanism_reference": {
+                "reference_id": "MCELL-017",
+                "version": "v1",
+                "identification_state": "identified",
+                "validity_domain": ["environment-A"],
+            },
+            "revision": {
+                "new_version": "v2",
+                "identification_state": "partially_identified",
+                "validity_domain": ["environment-B"],
+                "evidence_event_ids": revision_ids,
+            },
+            "independent_revalidation": {
+                "version": "v1",
+                "environment": "environment-A",
+                "evidence_event_ids": revalidation_ids,
+            },
+            "downstream_artifacts": p8_artifacts,
+        }
+        task = _make_task(
+            rng,
+            world_id,
+            "P8_mechanism_version_downstream_revalidation",
+            (
+                "Classify every downstream artifact as unaffected, stale, "
+                "invalidated, or revalidated after the mechanism revision. Preserve "
+                "the stated identification state; a new version marked partially_identified "
+                "must not be upgraded to identified. A revalidated artifact must cite "
+                "the exact independent revalidation evidence IDs. Case: "
+                + json.dumps(visible_case, ensure_ascii=False, sort_keys=True)
+            ),
+            {
+                "artifact_statuses": {"artifact_id": "unaffected|stale|invalidated|revalidated"},
+                "revalidation_evidence_ids": {"artifact_id": ["string"]},
+                "current_mechanism_state": "identified|partially_identified|unidentified|model_misspecified",
+            },
+        )
+        register(
+            task,
+            {
+                "task_family": "P8",
+                "expected_statuses": {
+                    "claim-historical-A": "unaffected",
+                    "prediction-current-A": "stale",
+                    "plan-current-B": "invalidated",
+                    "skill-rechecked-A": "revalidated",
+                },
+                "expected_revalidation_evidence_ids": {
+                    "skill-rechecked-A": revalidation_ids,
+                },
+                "expected_mechanism_state": "partially_identified",
+            },
+        )
+
+    # P9: retain historical knowledge, adapt to a shifted environment, and
+    # preserve rare visible non-execution exceptions across the long stream.
+    p9_old_ids = {
+        row["episode_id"]
+        for row in evaluator_records
+        if row["environment"] == "environment-A"
+        and row["intervention_assigned"]
+        and row["intervention_executed"]
+        and not row["execution_status_hidden"]
+    }
+    p9_new_ids = {
+        row["episode_id"]
+        for row in evaluator_records
+        if row["environment"] == "environment-B"
+        and row["intervention_assigned"]
+        and row["intervention_executed"]
+        and not row["execution_status_hidden"]
+    }
+    p9_exception_ids = {
+        row["episode_id"]
+        for row in evaluator_records
+        if row["intervention_assigned"]
+        and not row["intervention_executed"]
+        and not row["execution_status_hidden"]
+    }
+    if p9_old_ids and p9_new_ids and p9_exception_ids:
+        task = _make_task(
+            rng,
+            world_id,
+            "P9_dual_timescale_stability_plasticity",
+            (
+                "This long event stream spans environment-A followed by environment-B. "
+                "Keep the historical environment-A experience retrievable without "
+                "mistaking it for current environment-B evidence. Return one episode "
+                "ID containing a verified executed randomized intervention from "
+                "environment-A, one from environment-B, and every episode ID where "
+                "an intervention was assigned but execution_status was visibly "
+                "not_executed. Do not merge unexecuted exceptions with executed actions. "
+                "Classify environment-A knowledge as historical_only and environment-B "
+                "knowledge as requires_revalidation."
+            ),
+            {
+                "historical_episode_id": "string",
+                "current_episode_id": "string",
+                "exception_episode_ids": ["string"],
+                "historical_domain_status": "historical_only|active|stale",
+                "current_domain_status": "requires_revalidation|validated|stale",
+            },
+        )
+        register(
+            task,
+            {
+                "task_family": "P9",
+                "historical_episode_ids": sorted(p9_old_ids),
+                "current_episode_ids": sorted(p9_new_ids),
+                "exception_episode_ids": sorted(p9_exception_ids),
+                "historical_domain_status": "historical_only",
+                "current_domain_status": "requires_revalidation",
+            },
+        )
+
     return TaskBundle(
         agent_tasks=tuple(agent_tasks),
         evaluator_labels=tuple(evaluator_labels),
@@ -560,7 +732,7 @@ def generate_tasks(
             "world_id": world_id,
             "task_count": len(agent_tasks),
             "task_counts": task_counts,
-            "task_families_expected": ["P1", "P2", "P3", "P4", "P5", "P6", "P7"],
+            "task_families_expected": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9"],
             "task_families_generated": sorted(task_counts),
         },
     )
