@@ -62,6 +62,12 @@ def test_causal_candidates_require_verified_three_event_chain():
     world = _world(simulation_every=0)
     candidates = causal_effect_evidence_candidates(world.agent_events)
     assert candidates
+    arm_counts = {
+        target: sum(candidate["target_x"] == target for candidate in candidates)
+        for target in (-1.0, 1.0)
+    }
+    assert arm_counts[-1.0] >= 5
+    assert arm_counts[1.0] >= 5
     for candidate in candidates:
         assert candidate["evidence_status"] == "candidate_only"
         assert candidate["action_event_id"]
