@@ -19,6 +19,7 @@ EXPECTED_FAMILIES = {
     "P4_discriminative_intervention_choice",
     "P5_environment_shift_validity",
     "P6_simulation_evidence_firewall",
+    "P7_discriminative_replay_selection",
 }
 
 
@@ -58,7 +59,7 @@ def main() -> None:
     for world in worlds:
         task_audit = world["task_audit"]
         assert set(task_audit["task_families_generated"]) == EXPECTED_FAMILIES
-        assert task_audit["task_count"] == 6
+        assert task_audit["task_count"] == 7
 
     expected_hash_paths = {
         f"{root}/{split}.jsonl"
@@ -93,7 +94,7 @@ def main() -> None:
     print(f"configuration_sha256={manifest['configuration_sha256']}")
     print("train_worlds=10 validation_worlds=5 confirmatory_worlds=0 stress_worlds=0")
     print("episodes_per_world=200 total_pilot_episodes=3000")
-    print("P1-P6 generated exactly once per world: PASS")
+    print("P1-P7 generated exactly once per world: PASS")
     print(f"dataset_files_sha256_count={len(manifest['dataset_files_sha256'])}")
     print("agent_visible_sha256=" + json.dumps(agent_visible_hashes, sort_keys=True))
     print("evaluator-only data, hashes, and audit manifest were not printed or uploaded.")
