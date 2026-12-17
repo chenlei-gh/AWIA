@@ -35,3 +35,5 @@ jobs:
         run: python examples/run_fci_latent_confounding_baseline.py
       - name: Run mechanism-family revision benchmark
         run: python examples/run_mechanism_family_revision.py
+      - name: Run mechanism-family threshold sensitivity
+        run: python examples/run_mechanism_family_threshold_sweep.py
