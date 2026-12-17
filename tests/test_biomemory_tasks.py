@@ -525,3 +525,26 @@ def test_batch_scorer_rejects_unknown_and_duplicate_response_ids(bundle):
             evaluator_labels=bundle.evaluator_labels,
             responses=repeated,
         )
+
+
+
+def test_task_bundle_validator_rejects_nested_evaluator_leakage(bundle):
+    from dataclasses import replace
+
+    task = dict(bundle.agent_tasks[0])
+    task["response_schema"] = {
+        **task["response_schema"],
+        "nested": {"mechanism_hint": "M1"},
+    }
+    tampered = replace(bundle, agent_tasks=(task, *bundle.agent_tasks[1:]))
+    with pytest.raises(ValueError, match="nested agent task"):
+        validate_task_bundle(tampered)
+
+
+def test_task_bundle_validator_rejects_unknown_top_level_fields(bundle):
+    from dataclasses import replace
+
+    task = {**bundle.agent_tasks[0], "oracle_note": "hidden"}
+    tampered = replace(bundle, agent_tasks=(task, *bundle.agent_tasks[1:]))
+    with pytest.raises(ValueError, match="missing or unknown"):
+        validate_task_bundle(tampered)
