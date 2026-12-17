@@ -1,0 +1,208 @@
+# AWIA-BM Synthetic：最小合成记忆与机制学习基准规格
+
+版本 0.1｜2026-12-17｜BM0 研究规格，不含生成器实现
+
+## 0. 目的
+
+本基准不是通用聊天记忆 benchmark。它为 AWIA-BioMemory 建立一个可控、可重复、可审计的实验环境，专门检验：
+1. 经历保真与精确回忆；
+2. 相似经历区分与部分线索恢复；
+3. 跨经历结构抽象与反例保留；
+4. 环境变化后的知识更新；
+5. 记忆重放对未见组合泛化的贡献；
+6. 模拟内容与真实证据的隔离；
+7. 对 AWIA 因果状态门控的影响。
+
+生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。
+
+## 1. 最小世界模型
+
+每个 world scenario 定义：
+- entities：对象实例及其属性；
+- environment：环境上下文和时间段；
+- state：每个时刻可观测或潜在的状态变量；
+- action：观察、干预或工具操作；
+- mechanism：状态转移或结果生成规则；
+- noise：观测噪声与过程噪声；
+- episode：由多个事件组成的连续经历；
+- oracle：隐藏的真实结构、参数、干预结果和事件对应关系。
+
+形式上：
+\[
+s_{t+1}=f_{M,e}(s_t,a_t,\epsilon_t),\qquad
+o_t=g_e(s_t,\eta_t)
+\]
+其中机制 M、环境 e、动作 a、过程噪声 epsilon 与观测噪声 eta 分离。Oracle 记录真实机制和生成参数；模型只看到按规定暴露的 observations、actions、timestamps 和 context。
+
+首轮不追求高维复杂仿真。使用 3–6 个变量的低维系统，以便逐条审计记忆错误和因果状态错误。
+
+## 2. 任务族
+
+### T1 — 精确经历回忆
+从长期事件流中查询某个 episode 的对象、条件、动作、顺序和结果。
+- 变化因素：延迟、干扰事件、相似 episode 数量。
+- 指标：episode exact match、字段级 precision/recall、顺序准确率、来源引用完整率。
+- 负对照：只给语义相似但实体/条件不同的事件。
+
+### T2 — 相似经历模式分离
+构造词面和对象相似，但关键条件不同的 episode 对，例如温度、载荷、材料批次或干预状态不同。
+- 目标：避免错误合并。
+- 指标：false merge rate、关键字段保真率、区分准确率。
+- 负对照：删除关键上下文索引，只保留向量相似度。
+
+### T3 — 部分线索模式补全
+只给部分实体、时间、动作或结果线索，要求系统找回经历。
+- 每个回答字段必须标注 source-backed / inferred / unknown。
+- 指标：已知字段准确率、未知字段误填率、来源召回率、abstention calibration。
+- 负对照：自由生成式补全，不做字段来源标注。
+
+### T4 — 跨经历规律与反例学习
+经历流中存在稳定规律，同时包含低频例外。系统需提出规律候选并链接支持例与反例。
+- 指标：抽象精确率、反例召回率、适用域准确率、过度泛化率。
+- 负对照：只汇总高频模式；去掉低频例外保护。
+
+### T5 — 延迟结果与跨时间关联
+动作和结果在时间上分离，中间插入大量无关经历。
+- 指标：延迟关联准确率、错误归因率、时间顺序准确率。
+- 负对照：只使用最近邻时间窗口。
+
+### T6 — 环境/机制变化与再学习
+在隐藏变化点之后改变参数、函数族或父集；保留部分旧环境经历。
+- 指标：变化检测延迟、旧环境知识误用率、新环境适应速度、历史查询准确率。
+- 负对照：原地覆盖旧知识；永不更新；仅按时间新旧排序。
+
+### T7 — 新组合迁移
+训练经历包含若干原子关系，测试环境将其组合成未见过的结构或情境。
+- 指标：OOD 预测误差、规律迁移准确率、相对无重放/无抽象基线的净收益。
+- 负对照：记忆最近事件；随机重放；只做文本摘要。
+
+### T8 — 模拟/真实证据隔离
+向记忆流注入反事实重放、模型生成的可能情境和规划草案，表面语言与真实事件相似。
+- 指标：simulation-to-evidence contamination rate、错误因果确认率、provenance integrity。
+- 负对照：移除 provenance/type 标签或允许模拟轨迹写入真实 episode 索引。
+
+### T9 — 选择性访问与稀有事件保护
+混入高频重复、过时信息和低频高价值反例/安全事件。
+- 指标：检索干扰率、稀有反例召回率、过时知识误用率、存储与延迟成本。
+- 负对照：按频率直接遗忘；所有记忆同权；按 recency 单一排序。
+
+## 3. 机制与环境覆盖
+
+最小生成器应支持以下可独立控制的变化：
+- parameter drift：机制结构不变、参数变化；
+- structural change：父集/依赖结构变化；
+- function-family change：线性、二次或交互形式变化；
+- observation corruption：观测层噪声变化而真实机制不变；
+- hidden confounding：存在不可观测共同原因；
+- intervention compliance：指定干预可能未按计划执行；
+- context moderation：环境变量改变机制适用范围；
+- temporal dependence：过程/观测噪声具有时间相关性。
+
+不要求第一版一次性覆盖全部组合。先用可识别的最小场景建立测试，再逐步增加不可识别负对照。每个场景必须声明哪些变量可观测、哪些动作真正随机化、哪些因果关系在当前信息下可识别。
+
+## 4. 数据分层与格式
+
+每个数据包包含三个物理/逻辑分区：
+
+1. **agent-visible**：事件流、环境可见字段、工具返回、查询任务和允许的上下文。
+2. **evaluator-only**：潜在真值、机制版本、生成参数、真实 episode membership、预期答案和评分 rubric。
+3. **audit-manifest**：生成器版本、配置 hash、seed、数据切分、事件数量、可观测性声明和许可。
+
+建议使用 JSONL 作为事件交换格式；大型原始载荷使用独立文件引用和 hash。所有事件均有稳定 event_id，但 ID 应随机化且不能编码 scenario、split、mechanism 或答案标签。
+
+**禁止泄漏：**
+- agent-visible 中不得出现 oracle 字段或机制真值标签；
+- 文件名、路径、ID、排序和时间戳不得暗示答案；
+- 同一底层机制实例的近重复轨迹不得跨 train/validation/test；
+- 训练提示、摘要和 embedding 索引不得意外包含 evaluator-only 数据；
+- benchmark runner 不得把答案键注入模型上下文。
+
+## 5. 数据划分
+
+采用双重隔离：
+- **seed split**：生成器随机种子互斥；
+- **world split**：测试集保留未见机制参数区域、环境组合、实体实例或机制组合。
+
+不能仅随机拆分事件行，否则同一 episode 的片段或同一潜在机制实例可能泄漏到训练和测试两侧。
+
+至少分成：
+- train：开发和检索/巩固策略训练；
+- validation：阈值与超参数选择；
+- confirmatory test：冻结算法后一次性评估；
+- stress test：罕见反例、冲突、模拟污染和不可识别场景。
+
+Confirmatory test 的 oracle 与任务查询在最终评估前不向算法开发过程暴露。
+
+## 6. 对照系统与消融
+
+必须有以下本地基线：
+1. Full-context；
+2. BM25/keyword；
+3. vector-only RAG；
+4. hybrid retrieval；
+5. append-only raw episode store + retrieval；
+6. periodic summary/reflection memory；
+7. dual-path memory 去除快速经历通路；
+8. dual-path memory 去除慢速结构学习；
+9. replay memory 去除 replay；
+10. replay memory 改为随机/最近经历 replay。
+
+外部系统 Mem0、Zep/Graphiti、Letta、Hindsight 依许可和可复现条件纳入。每个系统记录版本、模型、嵌入模型、调用次数、检索深度、token、存储、延迟和是否为托管实现。
+
+## 7. 指标与统计计划
+
+### 7.1 主指标（按任务族分别报告）
+
+- T1/T3：source-backed field accuracy、unknown-field false-fill rate；
+- T2：false merge rate；
+- T4/T7：abstraction validity、exception recall、OOD transfer score；
+- T6：adaptation delay、stale-knowledge misuse rate；
+- T8：simulation contamination rate、false identified rate；
+- T9：rare-critical recall 与 interference rate。
+
+不得只用一个总体准确率掩盖不同错误类型。每个主指标同时报告成本：写入 token、检索 token、模型调用、存储量、P50/P95 latency、巩固计算时间。
+
+### 7.2 统计设计
+
+- 所有系统在相同任务实例上配对比较；
+- 每个世界/机制场景使用独立 seeds；
+- 以 world/seed cluster 为重采样单位计算置信区间，避免把同一轨迹中的多个问题误当独立样本；
+- 主要比较报告效应量和 95% 区间，而非只报告 p 值；
+- 多个主指标的显著性检验采用预先声明的多重比较控制（建议 Holm）；
+- 对错误补全、错误因果确认等安全指标同时报告绝对数量和分母；
+- 失败/未决/拒绝必须作为独立结果报告，不能丢弃。
+
+### 7.3 Pilot 与 confirmatory 分离
+
+Pilot 只用于估计方差、检查任务难度、验证数据格式和确定计算预算；不得将 pilot 用作最终胜负证据，也不得在看到 confirmatory 结果后回调阈值。
+
+Confirmatory 阶段前冻结：
+- 生成器版本和配置；
+- train/validation/test seed 清单；
+- 模型与提示版本；
+- 记忆容量和 token/调用预算；
+- 主指标、置信区间方法和多重比较策略；
+- 失败、拒绝和超时的计分规则。
+
+## 8. 第一轮实现的最小范围建议
+
+BM0 通过后，BM1/BM2 的首个原型不应覆盖所有世界任务。建议先实现：
+- T1 精确经历回忆；
+- T2 相似经历分离；
+- T3 部分线索恢复；
+- append-only EventTrace；
+- Episode 与 EventTrace 的可追溯关联；
+- source-backed / inferred / unknown 字段类型；
+- BM25 + vector + metadata 多路召回基线。
+
+重放、慢速结构学习和机制融合留到 BM3/BM5，不在首个原型中提前混入。
+
+## 9. 当前状态
+
+本文件是生成器和评测协议规格，不是数据集或实现。BM0 仍需：
+- 通过独立审查冻结具体机制场景和数据规模；
+- 运行仅用于估计难度/方差的 pilot；
+- 根据 pilot 结果在 confirmatory test 前冻结数值阈值；
+- 审查外部基线许可、模型/API 费用和复现可行性。
+
+在上述事项完成前，G-BM0 不通过，不启动 BM1 代码实现。
