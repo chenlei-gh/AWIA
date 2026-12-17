@@ -1,0 +1,58 @@
+"""Negative control: coefficient drift with unchanged causal parent."""
+
+from __future__ import annotations
+
+import statistics
+
+from awia.models import MechanismRevisionModel, ParameterOnlyModel, fit_single_parent
+from awia.synthetic import generate_stream
+
+
+def run_one(seed: int) -> dict[str, float | int | bool]:
+    stream = generate_stream(
+        seed=seed,
+        before_change=500,
+        after_change=500,
+        noise_std=0.05,
+        intervention_probability=0.5,
+        b_noise_std=0.0,
+        post_change_regime="B_to_C_scaled",
+    )
+    fixed = ParameterOnlyModel(window=100)
+    revision = MechanismRevisionModel(window=100)
+    fixed_errors: list[float] = []
+    revision_errors: list[float] = []
+
+    for index, sample in enumerate(stream):
+        if index >= 500:
+            fixed_errors.append((fixed.predict(sample) - sample.c) ** 2)
+            revision_errors.append((revision.predict(sample) - sample.c) ** 2)
+        fixed.update(sample)
+        revision.update(sample)
+
+    fit_a = fit_single_parent(revision.history, "A")
+    fit_b = fit_single_parent(revision.history, "B")
+    gap = abs(fit_a.bic - fit_b.bic)
+    decisive_wrong_structure = revision.selected_parent == "A" and gap >= 2.0
+
+    return {
+        "seed": seed,
+        "fixed_mse": statistics.mean(fixed_errors),
+        "revision_mse": statistics.mean(revision_errors),
+        "final_parent_is_B": revision.selected_parent == "B",
+        "decisive_wrong_structure": decisive_wrong_structure,
+        "final_bic_gap": gap,
+    }
+
+
+if __name__ == "__main__":
+    rows = [run_one(seed) for seed in range(30)]
+    print("| seeds | fixed-parent MSE | revision MSE | final B selection rate | decisive false structure rate |")
+    print("|---:|---:|---:|---:|---:|")
+    print(
+        f"| {len(rows)} | "
+        f"{statistics.mean(float(r['fixed_mse']) for r in rows):.4f} | "
+        f"{statistics.mean(float(r['revision_mse']) for r in rows):.4f} | "
+        f"{sum(bool(r['final_parent_is_B']) for r in rows) / len(rows):.2f} | "
+        f"{sum(bool(r['decisive_wrong_structure']) for r in rows) / len(rows):.2f} |"
+    )
