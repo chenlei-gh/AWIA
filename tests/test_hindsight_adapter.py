@@ -179,26 +179,33 @@ def test_observation_source_validation_fails_closed():
     observation = {"source_fact_ids": ["fact-1", "fact-2"]}
     assert validate_observation_sources(
         observation, facts,
+        source_facts_truncated=False,
         expected_episode_id="episode-1",
         expected_environment="environment-A",
     )
     assert not validate_observation_sources(
-        observation, facts, expected_episode_id="episode-2"
+        observation, facts,
+        source_facts_truncated=False,
+        expected_episode_id="episode-2",
     )
     assert not validate_observation_sources(
-        {**observation, "source_facts_truncated": True}, facts
+        observation, facts, source_facts_truncated=True
     )
     assert not validate_observation_sources(
-        {"source_fact_ids": ["missing"]}, facts
+        {"source_fact_ids": ["missing"]}, facts,
+        source_facts_truncated=False,
     )
     assert not validate_observation_sources(
-        {"source_fact_ids": ["fact-1", "fact-1"]}, facts
+        {"source_fact_ids": ["fact-1", "fact-1"]}, facts,
+        source_facts_truncated=False,
     )
     simulation_facts = [
         {**facts[0], "metadata": {**facts[0]["metadata"], "source_type": "simulation"}},
         facts[1],
     ]
-    assert not validate_observation_sources(observation, simulation_facts)
+    assert not validate_observation_sources(
+        observation, simulation_facts, source_facts_truncated=False
+    )
 
 
 def test_ensure_world_bank_uses_world_scoped_bank_and_observations():
