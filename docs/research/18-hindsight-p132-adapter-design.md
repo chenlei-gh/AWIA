@@ -1,7 +1,7 @@
 # Hindsight v1.3.2 → AWIA-BM Adapter Design
 
-版本 0.1｜2026-12-17  
-状态：固定版本源码/API 映射审计完成；adapter 尚未编码、Hindsight 尚未安装运行。
+版本 0.2｜2026-12-17  
+状态：纯映射层与 fail-closed provenance helpers 已编码；mock tests 已提交并等待最新 CI；Hindsight SDK/服务尚未安装或 live integration。
 
 ## 1. 目标与边界
 
