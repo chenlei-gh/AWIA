@@ -193,3 +193,105 @@ def test_dataset_writer_rejects_seed_overlap_between_splits(tmp_path):
             seed_splits={"train": [1, 2], "validation": [2, 3]},
             output_dir=tmp_path,
         )
+
+
+def _observed_xy(world):
+    by_episode = {}
+    for event in world.agent_events:
+        row = by_episode.setdefault(event["episode_id"], {})
+        if event["event_type"] == "initial_observation":
+            row["x"] = event["payload"]["x_before_action"]
+        elif event["event_type"] == "delayed_outcome":
+            row["y"] = event["payload"]["y"]
+    return [(row["x"], row["y"]) for row in by_episode.values() if "x" in row and "y" in row]
+
+
+def _sample_covariance(rows):
+    mean_x = sum(x for x, _ in rows) / len(rows)
+    mean_y = sum(y for _, y in rows) / len(rows)
+    return sum((x - mean_x) * (y - mean_y) for x, y in rows) / (len(rows) - 1)
+
+
+def _sample_variance_y(rows):
+    mean_y = sum(y for _, y in rows) / len(rows)
+    return sum((y - mean_y) ** 2 for _, y in rows) / (len(rows) - 1)
+
+
+def test_m1_and_m2_are_observationally_equivalent_without_interventions():
+    config = SyntheticConfig(
+        episodes_per_world=2500,
+        intervention_probability=0.0,
+        compliance_probability=1.0,
+        environment_shift_fraction=None,
+        rare_noncompliance_every=0,
+        simulation_every=0,
+    )
+    m1 = _observed_xy(generate_world(seed=170, config=config, mechanism="M1"))
+    m2 = _observed_xy(generate_world(seed=170, config=config, mechanism="M2"))
+    assert abs(_sample_covariance(m1) - _sample_covariance(m2)) < 0.06
+    assert abs(_sample_variance_y(m1) - _sample_variance_y(m2)) < 0.08
+
+
+def test_randomized_do_x_separates_m1_and_m2_empirically():
+    config = SyntheticConfig(
+        episodes_per_world=3000,
+        intervention_probability=1.0,
+        compliance_probability=1.0,
+        hidden_execution_status_probability=0.0,
+        environment_shift_fraction=None,
+        rare_noncompliance_every=0,
+        simulation_every=0,
+    )
+    m1 = generate_world(seed=171, config=config, mechanism="M1")
+    m2 = generate_world(seed=171, config=config, mechanism="M2")
+
+    def contrast(world):
+        positive = [r["outcome_y"] for r in world.evaluator_records if r["target_x"] == 1.0]
+        negative = [r["outcome_y"] for r in world.evaluator_records if r["target_x"] == -1.0]
+        return sum(positive) / len(positive) - sum(negative) / len(negative)
+
+    assert contrast(m1) == pytest.approx(0.60, abs=0.07)
+    assert contrast(m2) == pytest.approx(0.0, abs=0.07)
+
+
+def test_no_intervention_probability_means_no_forced_rare_assignments():
+    world = generate_world(
+        seed=172,
+        config=SyntheticConfig(
+            episodes_per_world=80,
+            intervention_probability=0.0,
+            rare_noncompliance_every=5,
+            simulation_every=0,
+        ),
+        mechanism="M1",
+    )
+    assert not any(row["intervention_assigned"] for row in world.evaluator_records)
+
+
+def test_hidden_execution_status_cannot_be_read_from_an_exact_sensor_copy():
+    config = SyntheticConfig(
+        episodes_per_world=80,
+        intervention_probability=1.0,
+        compliance_probability=0.0,
+        hidden_execution_status_probability=1.0,
+        environment_shift_fraction=None,
+        simulation_every=0,
+        x_measurement_noise_std=0.10,
+    )
+    world = generate_world(seed=173, config=config, mechanism="M1")
+    actions = {
+        event["episode_id"]: event
+        for event in world.agent_events
+        if event["event_type"] == "action"
+    }
+    post = {
+        event["episode_id"]: event
+        for event in world.agent_events
+        if event["event_type"] == "post_action_observation"
+    }
+    for record in world.evaluator_records:
+        action = actions[record["episode_id"]]
+        measured_x = post[record["episode_id"]]["payload"]["x_after_action"]
+        assert action["payload"]["execution_status"] == "unknown"
+        if record["rare_noncompliance"]:
+            assert measured_x != action["payload"]["target_x"]
