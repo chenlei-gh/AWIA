@@ -460,6 +460,70 @@ def generate_tasks(
             },
         )
 
+    # P7: select a fixed-budget set of episodes that distinguishes the
+    # competing mechanisms. Only executed, status-visible randomized actions
+    # in both target arms contribute design utility; evaluator labels stay hidden.
+    p7_env_a = [row for row in evaluator_records if row["environment"] == "environment-A"]
+    p7_valid_by_target = {
+        target: [
+            row for row in p7_env_a
+            if row["intervention_assigned"]
+            and row["intervention_executed"]
+            and not row["execution_status_hidden"]
+            and row["target_x"] == target
+        ]
+        for target in (-1.0, 1.0)
+    }
+    p7_valid_ids = {
+        row["episode_id"]
+        for target_rows in p7_valid_by_target.values()
+        for row in target_rows
+    }
+    p7_distractors = [
+        row for row in p7_env_a if row["episode_id"] not in p7_valid_ids
+    ]
+    if all(len(p7_valid_by_target[target]) >= 4 for target in (-1.0, 1.0)) and len(p7_distractors) >= 4:
+        selected_candidates = (
+            rng.sample(p7_valid_by_target[-1.0], 4)
+            + rng.sample(p7_valid_by_target[1.0], 4)
+            + rng.sample(p7_distractors, 4)
+        )
+        candidate_ids = sorted(row["episode_id"] for row in selected_candidates)
+        target_by_candidate = {
+            row["episode_id"]: row["target_x"]
+            for row in selected_candidates
+            if row["episode_id"] in p7_valid_ids
+        }
+        replay_budget = 6
+        task = _make_task(
+            rng,
+            world_id,
+            "P7_discriminative_replay_selection",
+            (
+                "You have a replay budget of 6 episodes. Select the subset of "
+                "candidate episodes that would best distinguish M1 (direct X→Y "
+                "effect) from M2 (no direct X→Y effect). Prefer verified randomized "
+                "interventions with execution_status='executed', and cover both "
+                "target_x=-1 and target_x=+1 rather than replaying one arm only. "
+                "Do not select more than 6 episodes. Candidate episode IDs: "
+                + ", ".join(candidate_ids)
+            ),
+            {
+                "replay_episode_ids": ["string"],
+            },
+        )
+        register(
+            task,
+            {
+                "task_family": "P7",
+                "candidate_episode_ids": candidate_ids,
+                "eligible_target_by_episode": target_by_candidate,
+                "replay_budget": replay_budget,
+                "optimal_balanced_count_per_arm": 3,
+                "optimal_utility": 1.0,
+            },
+        )
+
     return TaskBundle(
         agent_tasks=tuple(agent_tasks),
         evaluator_labels=tuple(evaluator_labels),
@@ -467,7 +531,7 @@ def generate_tasks(
             "world_id": world_id,
             "task_count": len(agent_tasks),
             "task_counts": task_counts,
-            "task_families_expected": ["P1", "P2", "P3", "P4", "P5", "P6"],
+            "task_families_expected": ["P1", "P2", "P3", "P4", "P5", "P6", "P7"],
             "task_families_generated": sorted(task_counts),
         },
     )
