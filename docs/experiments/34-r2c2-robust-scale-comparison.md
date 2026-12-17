@@ -52,3 +52,8 @@
 ## 独立复验（seeds 30–59）
 
 独立复验由 [CI run #7](https://github.com/chenlei-gh/AWIA/actions/runs/49963578596) 执行，配对结果见 [实验 35](35-r2c2-robust-scale-replication.md)。Student-t(3) 异方差稳健检出率为 0.63、Gaussian baseline 为 0.20；Gaussian 异方差稳健检出略低（0.70 对 0.77）。因此稳健方法进入后续偏态/污染/时序测试，但不立即替代 Gaussian baseline。
+
+
+## 新噪声家族验证
+
+seeds 60–89 对 skewed-exponential 和 contaminated-Gaussian 噪声的同/异方差对照见 [实验 36](36-r2c2-skewed-contaminated-noise.md)。稳健方法在本轮四个新场景均无 false-positive；但污染高斯异方差仍有 0.40 未决，不可宣称问题已解决。

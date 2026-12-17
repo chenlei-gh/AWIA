@@ -253,3 +253,12 @@
 - 依据：首轮 seeds 0–29 与独立 seeds 30–59 两轮中，Student-t(3) heteroscedastic detection 分别为 0.60/0.63；Gaussian estimator 分别为 0.30/0.20。Laplace/Student-t(3) homoskedastic 下 robust not_detected rates 分别为 0.90/0.90 和 0.93/0.83；Gaussian baseline 分别为 0.33/0.20 和 0.33/0.00。
 - 代价：Gaussian heteroscedastic detection 两轮分别为 robust 0.67/0.70、Gaussian baseline 0.70/0.77。
 - 边界：只在两个独立 30-seed cohort、当前单变量尺度函数和独立验证数据上成立；还需偏态、污染、时序依赖与跨环境复验。
+
+
+## D-032 — 稳健 log-absolute 噪声探针通过偏态与污染分布的限定压力测试
+
+- 日期：2026-12-17
+- 决策：将 robust log-absolute / Laplace score 作为 R2-C2 当前优先噪声尺度候选，继续扩展时间相关与非单调尺度测试；Gaussian log-square 保留为重要对照，暂不宣称最终默认。
+- 依据：CI #8、seeds 60–89：skewed-exponential heteroscedastic 检出 0.67 vs Gaussian baseline 0.53；contaminated-Gaussian heteroscedastic 检出 0.33 vs 0.13。两类同方差场景 robust not-detected 为 0.97/0.77，Gaussian baseline 为 0.20/0.07；robust 在本轮同方差场景 misspecified 均为 0。
+- 代价：contaminated-Gaussian heteroscedastic 仍有 0.40 未决；Gaussian heteroscedastic robust 检出 0.70、baseline 0.73。
+- 边界：本轮为独立同分布、单个已观测父变量决定尺度的合成机制；不覆盖时间相关、条件偏态随父变量变化、动态尾部混合权重或真实传感器数据。

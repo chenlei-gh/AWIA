@@ -49,3 +49,8 @@ Student-t(3) 异方差提升重复出现：稳健方法分别检出 18/30 和 19
 - contaminated_gaussian：95% 小方差核心 + 5% 大方差污染成分，总方差标准化为 1。
 
 专项 CI #8 将用 seeds 60–89 对两种分布的同方差和异方差场景做 Gaussian/robust 配对比较。它们不属于独立种子 30–59 的既有结果，必须单独报告。
+
+
+## 追加：偏态与污染噪声结果（seeds 60–89）
+
+见 [实验 36](36-r2c2-skewed-contaminated-noise.md)。新增两种噪声家族后，稳健方法在偏态指数和污染高斯的异方差场景均高于 Gaussian log-square baseline；在同方差场景也减少了未决状态。本轮 49 项测试全部通过。
