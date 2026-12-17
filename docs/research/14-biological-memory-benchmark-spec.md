@@ -215,3 +215,6 @@ BM0 通过后，BM1/BM2 的首个原型不应覆盖所有世界任务。建议�
 - 审查外部基线许可、模型/API 费用和复现可行性。
 
 在上述事项完成前，G-BM0 不通过，不启动 BM1 代码实现。
+
+
+**最新 CI 状态（2026-12-17）：** 代码与测试提交 `6c1ab5d` 的 Actions run `49992130226` 已通过依赖安装、完整 pytest 和 first benchmark smoke test；identifiability sweep 正在运行，后续专项审计尚未完成。因此仅记录单元测试通过，不将 BM0 标记为冻结或 G-BM0 通过。Workflow：[49992130226](https://github.com/chenlei-gh/AWIA/actions/runs/49992130226)。
