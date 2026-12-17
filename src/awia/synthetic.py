@@ -15,6 +15,25 @@ Regime = Literal["B_to_C", "A_to_C", "B_to_C_scaled"]
 
 
 @dataclass(frozen=True)
+class ConfoundedObservation:
+    """Only the measured A/B/C values available to a learner."""
+
+    a: float
+    b: float
+    c: float
+
+
+@dataclass(frozen=True)
+class HiddenConfoundingRecord:
+    """Evaluation record; latent truth must never be passed to the learner."""
+
+    observation: ConfoundedObservation
+    latent_u: float
+    c_true: float
+    a_intervened: bool
+
+
+@dataclass(frozen=True)
 class Sample:
     a: float
     b: float
@@ -123,3 +142,48 @@ def generate_stream(
         for _ in range(after_change)
     )
     return stream
+
+
+
+def generate_hidden_confounding_records(
+    *,
+    seed: int,
+    num_samples: int,
+    intervene_a: bool = False,
+    u_to_a: float = 1.0,
+    u_to_c: float = 2.0,
+    a_noise_std: float = 0.25,
+    c_noise_std: float = 0.05,
+) -> list[HiddenConfoundingRecord]:
+    """Generate U -> A and U -> C, with no direct A -> C or B -> C edge.
+
+    B is an independent observed variable. In the observational condition,
+    A is a noisy proxy for the hidden common cause U. In the intervention
+    condition, A is randomized independently of U (do(A)); C remains driven
+    by U. The learner should receive only each record's observation.
+    """
+    if num_samples < 3:
+        raise ValueError("num_samples must be at least 3")
+    if a_noise_std < 0 or c_noise_std < 0:
+        raise ValueError("noise standard deviations must be non-negative")
+
+    rng = random.Random(seed)
+    records: list[HiddenConfoundingRecord] = []
+    for _ in range(num_samples):
+        latent_u = rng.gauss(0.0, 1.0)
+        if intervene_a:
+            a = rng.gauss(0.0, 1.0)
+        else:
+            a = u_to_a * latent_u + rng.gauss(0.0, a_noise_std)
+        b = rng.gauss(0.0, 1.0)
+        c_true = u_to_c * latent_u
+        c = c_true + rng.gauss(0.0, c_noise_std)
+        records.append(
+            HiddenConfoundingRecord(
+                observation=ConfoundedObservation(a=a, b=b, c=c),
+                latent_u=latent_u,
+                c_true=c_true,
+                a_intervened=intervene_a,
+            )
+        )
+    return records
