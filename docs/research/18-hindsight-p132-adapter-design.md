@@ -68,6 +68,8 @@ Recall 用 episode/source 过滤时，显式设置 tags_match=all_strict，不�
 
 Hindsight 的 observation_scopes 默认 combined，会使用 item 的整个 tag 集合形成 consolidation scope。若 tags 含高基数 episode/event ID，这会把每个事件切成独立 observation scope，不利于跨事件巩固。候选配置是 observation_scopes=shared：保留 source memory 的 tags 供 Recall 过滤，但 observation 在单个 world bank 内进入 untagged/global scope。该设置必须通过实测确认，并作为 Hindsight 配置固定记录；不得在看到结果后按任务任意切换。
 
+对 P3 的干预证据检索，还要把 episode 级 action context 从 agent-visible stream 安全地传播给同 episode 的其他事件：读取该 episode 的 action event 后，把其 control_assignment、可见 execution_status、action_type 与 target_x 映射成 tags（例如 intervention:randomized_do_x、execution:executed、target:-1.0）；相同 episode 的 post-action check 与 delayed outcome 使用同一组 episode-level tags。该传播只能依据 agent-visible action record，不得依据 evaluator-only executed flag。对于 execution_status=unknown 或 not_executed，传播同样的可见状态，绝不能升级为 executed。若 action event 缺失，后续事件不得凭空获得 intervention tags。
+
 ## 4. 两种检索路径必须独立评估
 
 ### A. 精确原始事件路径（P1 与 provenance ground path）
@@ -86,6 +88,7 @@ Hindsight 的 observation_scopes 默认 combined，会使用 item 的整个 tag 
 - aretain 后调用 arecall；优先 include_chunks=True，需要验证 observation 溯源时使用 include_source_facts=True。
 - 使用 recall result 的 metadata、document_id、tags、source_fact_ids 做本地关联与审计。
 - Hindsight Recall 服务端过滤支持 tags、types、时间等字段，但不支持任意用户 metadata 过滤；metadata 条件必须在客户端二次过滤。
+- P3 可先按 environment:A + intervention:randomized_do_x + execution:executed + target:-1.0 / +1.0 检索 action episodes，再按 episode ID 读取该 episode 的完整 document 组（action、post-action check、delayed outcome）。Tag filter 只找候选；最终仍检查三个事件的 metadata、timestamp 与 source_type，并用同一个 episode ID 绑定。至少 5 个有效 episode/臂的门槛由统一 scorer 执行，不让 Hindsight adapter 私自放宽。
 - temporal_window 的作用是排序倾斜，不是硬时间过滤。不能把它当作隔离 Environment A/B 的条件。
 - types=["world","experience","observation"] 可作为全功能 recall 设置；另设 types=["world","experience"] raw-fact-only 消融。不能因 LLM 把某个真实 event 抽成 world 或 experience，就将它等同于源事件类型；AWIA source_type/event_type metadata 才是原始来源字段。
 - observation 不是原始事件；若使用 observation，其来源必须沿 source_fact_ids 回溯到 source facts，再由 agent/evaluator 检查这些 source facts 的来源与资格。
