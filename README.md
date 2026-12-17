@@ -30,9 +30,20 @@ These are working hypotheses and labels, not established contributions.
 - [Prior-art and literature map](docs/research/01-prior-art.md)
 - [Mathematical formulation](docs/theory/02-mathematical-formulation.md)
 - [ATG assessment and bridge questions](docs/theory/03-arithmetic-tensor-geometry.md)
-- [Prototype and experiment plan](docs/experiments/04-experiment-plan.md)
+- [Prototype design and usage](docs/experiments/PROTOTYPE.md)
+- [Benchmark plan](docs/experiments/04-experiment-plan.md)
 - [Research decision log](docs/DECISIONS.md)
 - [Bibliography](references/REFERENCES.bib)
+
+## Run the first prototype
+
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest -q
+python examples/run_first_benchmark.py
+```
+
+The current prototype is deliberately small: it compares a parameter-only model restricted to the original parent B with a model that selects between two known candidate parents A and B using a rolling-window BIC score. The synthetic environment provides randomized interventions on B so the changed mechanism can be distinguished. It does **not** discover arbitrary causal graphs, latent variables, or new mechanism languages.
 
 ## Current milestone
 
