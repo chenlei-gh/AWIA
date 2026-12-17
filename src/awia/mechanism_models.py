@@ -802,3 +802,135 @@ def audit_additional_parent_coverage(
         relative_improvement_ci_high=high,
         status=status,
     )
+
+
+@dataclass(frozen=True)
+class RobustNoiseScaleAudit:
+    train_size: int
+    validation_size: int
+    constant_scale_validation_loss: float
+    varying_scale_validation_loss: float
+    loss_improvement: float
+    loss_improvement_ci_low: float
+    loss_improvement_ci_high: float
+    status: CoverageStatus
+
+
+def audit_heteroscedastic_noise_robust(
+    samples: Sequence[Sample],
+    parent: Parent,
+    *,
+    mean_degree: int = 2,
+    train_fraction: float = 0.7,
+    minimum_loss_improvement: float = 0.02,
+    bootstrap_samples: int = 500,
+    confidence_level: float = 0.95,
+    seed: int = 0,
+) -> RobustNoiseScaleAudit:
+    """Distribution-robust scale-shape probe using log-|residual| and Laplace loss.
+
+    The scale-shape model is fitted to log absolute residuals. Its multiplicative
+    shape is normalized on the training prefix so that the mean predicted
+    absolute scale matches the training mean absolute residual. Validation uses
+    Laplace absolute-residual loss, avoiding the unbounded squared-error term
+    whose variance does not exist for Student-t(3) residuals.
+
+    This is a robust diagnostic candidate, not a distribution-free test: it
+    assumes a roughly symmetric scale family and independent validation rows.
+    """
+    if parent not in {"A", "B"}:
+        raise ValueError("parent must be A or B")
+    if mean_degree < 1:
+        raise ValueError("mean_degree must be positive")
+    if not 0.5 <= train_fraction <= 0.9:
+        raise ValueError("train_fraction must be between 0.5 and 0.9")
+    if minimum_loss_improvement < 0:
+        raise ValueError("minimum_loss_improvement must be non-negative")
+    if bootstrap_samples < 100:
+        raise ValueError("bootstrap_samples must be at least 100")
+    if not 0.5 < confidence_level < 1.0:
+        raise ValueError("confidence_level must be between 0.5 and 1")
+
+    data = list(samples)
+    train_size = int(len(data) * train_fraction)
+    validation_size = len(data) - train_size
+    if train_size < max(4 * (mean_degree + 1), 20) or validation_size < 12:
+        raise ValueError("insufficient training or validation samples")
+    train, validation = data[:train_size], data[train_size:]
+    mean_fit = _fit_standardized_polynomial(train, parent, mean_degree)
+    if mean_fit is None:
+        raise ValueError("mean design matrix is singular")
+
+    _, scale_x, _ = mean_fit
+    x_train = [
+        abs((getattr(sample, parent.lower()) - mean_fit[0]) / scale_x)
+        for sample in train
+    ]
+    train_residuals = [
+        sample.c - _predict_standardized_polynomial(sample, parent, mean_fit)
+        for sample in train
+    ]
+    validation_residuals = [
+        sample.c - _predict_standardized_polynomial(sample, parent, mean_fit)
+        for sample in validation
+    ]
+    base_scale = sum(abs(value) for value in train_residuals) / train_size
+    if base_scale < 1e-12:
+        raise ValueError("residual scale is numerically zero")
+
+    log_floor = max(base_scale * 1e-6, 1e-12)
+    log_abs_residuals = [
+        math.log(max(abs(value), log_floor)) for value in train_residuals
+    ]
+    scale_rows = [[1.0, x, x * x] for x in x_train]
+    scale_fit = _fit_matrix(scale_rows, log_abs_residuals)
+    if scale_fit is None:
+        raise ValueError("log-absolute-scale design matrix is singular")
+
+    def raw_shape(x: float) -> float:
+        log_shape = scale_fit[1] * x + scale_fit[2] * x * x
+        return math.exp(min(math.log(20.0), max(math.log(0.05), log_shape)))
+
+    training_shapes = [raw_shape(x) for x in x_train]
+    mean_training_shape = sum(training_shapes) / train_size
+    if mean_training_shape <= 1e-12:
+        raise ValueError("estimated scale shape is numerically zero")
+
+    base_losses, probe_losses = [], []
+    for sample, residual in zip(validation, validation_residuals):
+        x = abs((getattr(sample, parent.lower()) - mean_fit[0]) / scale_x)
+        predicted_scale = max(
+            base_scale * 0.05,
+            min(base_scale * 20.0, base_scale * raw_shape(x) / mean_training_shape),
+        )
+        base_loss = math.log(2.0 * base_scale) + abs(residual) / base_scale
+        probe_loss = math.log(2.0 * predicted_scale) + abs(residual) / predicted_scale
+        base_losses.append(base_loss)
+        probe_losses.append(probe_loss)
+
+    base_mean = sum(base_losses) / validation_size
+    probe_mean = sum(probe_losses) / validation_size
+    differences = [base - probe for base, probe in zip(base_losses, probe_losses)]
+    improvement = base_mean - probe_mean
+    rng = random.Random(seed)
+    bootstrap = []
+    for _ in range(bootstrap_samples):
+        indices = [rng.randrange(validation_size) for _ in range(validation_size)]
+        bootstrap.append(sum(differences[i] for i in indices) / validation_size)
+    bootstrap.sort()
+    tail = (1.0 - confidence_level) / 2.0
+    low = bootstrap[max(0, int(tail * bootstrap_samples))]
+    high = bootstrap[
+        min(bootstrap_samples - 1, int((1.0 - tail) * bootstrap_samples))
+    ]
+    if low > minimum_loss_improvement:
+        status: CoverageStatus = "misspecified"
+    elif high < minimum_loss_improvement:
+        status = "not_detected"
+    else:
+        status = "inconclusive"
+
+    return RobustNoiseScaleAudit(
+        train_size, validation_size, base_mean, probe_mean, improvement,
+        low, high, status,
+    )

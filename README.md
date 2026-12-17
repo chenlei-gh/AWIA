@@ -82,6 +82,7 @@ python examples/run_fci_latent_confounding_baseline.py
 python examples/run_mechanism_family_revision.py
 python examples/run_candidate_coverage_audit.py
 python examples/run_multi_diagnostic_audit.py
+python examples/run_noise_estimator_comparison.py
 ```
 
 The current prototype is deliberately small: it compares a parameter-only model restricted to the original parent B with a model that selects between two known candidate parents A and B using a rolling-window BIC score. The synthetic environment provides randomized interventions on B so the changed mechanism can be distinguished. It does **not** discover arbitrary causal graphs, latent variables, or new mechanism languages.

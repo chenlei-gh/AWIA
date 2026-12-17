@@ -815,3 +815,32 @@ def test_multi_probe_accepts_non_gaussian_noise_scenarios():
     student_t = audit_stream(713, "B_to_C", noise_distribution="student_t3")
     assert laplace["parent_unique"] is True
     assert student_t["parent_unique"] is True
+
+
+def test_robust_noise_scale_probe_rejects_small_sample_input():
+    import pytest
+    from awia.mechanism_models import audit_heteroscedastic_noise_robust
+
+    stream = generate_stream(
+        seed=720, before_change=20, after_change=1, post_change_regime="B_to_C"
+    )
+    with pytest.raises(ValueError):
+        audit_heteroscedastic_noise_robust(stream[:20], "B")
+
+
+def test_robust_noise_scale_probe_runs_on_student_t3_stream():
+    from awia.mechanism_models import audit_heteroscedastic_noise_robust
+
+    stream = generate_stream(
+        seed=721, before_change=100, after_change=600, noise_std=0.05,
+        intervention_probability=0.5, b_noise_std=0.0,
+        post_change_regime="B_to_C_heteroscedastic",
+        noise_distribution="student_t3",
+    )
+    audit = audit_heteroscedastic_noise_robust(
+        stream[100:], "B", bootstrap_samples=300,
+        confidence_level=1.0 - 0.05 / 4.0, seed=12,
+    )
+    assert audit.train_size == 420
+    assert audit.validation_size == 180
+    assert audit.status in {"misspecified", "not_detected", "inconclusive"}

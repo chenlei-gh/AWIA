@@ -1,4 +1,4 @@
-name: r2c2-noise-robustness-audit
+name: r2c2-robust-scale-comparison
 
 on:
   push:
@@ -30,3 +30,5 @@ jobs:
       - run: python -m pytest -q
       - name: Run R2-C2 non-Gaussian noise robustness audit
         run: python examples/run_multi_diagnostic_audit.py
+      - name: Run paired Gaussian and robust noise estimator comparison
+        run: python examples/run_noise_estimator_comparison.py
