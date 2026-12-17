@@ -61,7 +61,16 @@ def main() -> None:
     assert len(worlds) == 15
     for world in worlds:
         task_audit = world["task_audit"]
-        assert set(task_audit["task_families_generated"]) == EXPECTED_FAMILIES
+        actual_families = set(task_audit["task_families_generated"])
+        if actual_families != EXPECTED_FAMILIES:
+            print(
+                "TASK_FAMILY_COVERAGE_FAILURE",
+                world["world_id"],
+                "missing=", sorted(EXPECTED_FAMILIES - actual_families),
+                "unexpected=", sorted(actual_families - EXPECTED_FAMILIES),
+                "counts=", task_audit["task_counts"],
+            )
+        assert actual_families == EXPECTED_FAMILIES
         assert task_audit["task_count"] == 9
 
     expected_hash_paths = {
