@@ -45,10 +45,25 @@ class EvidenceRef:
     assumptions: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
+        allowed = {
+            "observation",
+            "intervention_assignment",
+            "intervention_received",
+            "measurement_diagnostic",
+            "model_diagnostic",
+            "environment_context",
+            "external_reference",
+        }
+        if self.kind not in allowed:
+            raise ValueError(f"unsupported evidence kind: {self.kind}")
         if not self.evidence_id.strip():
             raise ValueError("evidence_id must be non-empty")
         if not self.source.strip():
             raise ValueError("evidence source must be non-empty")
+        if any(not item.strip() for item in self.assumptions):
+            raise ValueError("evidence assumptions must be non-empty strings")
+        if len(set(self.assumptions)) != len(self.assumptions):
+            raise ValueError("evidence assumptions must be unique")
 
 
 @dataclass(frozen=True)
@@ -68,6 +83,14 @@ class MechanismCandidate:
     def __post_init__(self) -> None:
         if not self.candidate_id.strip() or not self.target.strip():
             raise ValueError("candidate_id and target must be non-empty")
+        if self.function_family not in {"linear", "quadratic", "polynomial", "nonparametric", "unknown"}:
+            raise ValueError(f"unsupported function family: {self.function_family}")
+        if not self.noise_model.strip():
+            raise ValueError("noise_model must be non-empty")
+        if any(not item.strip() for item in self.environment_scope):
+            raise ValueError("environment scope entries must be non-empty")
+        if len(set(self.environment_scope)) != len(self.environment_scope):
+            raise ValueError("environment scope entries must be unique")
         if self.target in self.parents:
             raise ValueError("target cannot be its own parent")
         if len(set(self.parents)) != len(self.parents):
@@ -100,6 +123,8 @@ class CandidateScore:
     def __post_init__(self) -> None:
         if not self.candidate_id.strip() or not self.evidence_id.strip():
             raise ValueError("score candidate and evidence references must be non-empty")
+        if self.metric not in {"bic", "negative_log_likelihood", "mse", "rmse"}:
+            raise ValueError(f"unsupported score metric: {self.metric}")
         if not self.evaluation_split.strip():
             raise ValueError("evaluation_split must be non-empty")
         if not math.isfinite(self.value):
@@ -129,6 +154,12 @@ class MechanismCell:
             raise ValueError("cell_id and target must be non-empty")
         if self.revision < 1:
             raise ValueError("cell revision must be positive")
+        if self.assessment.status not in {
+            "identified", "partially_identified", "unidentified", "model_misspecified"
+        }:
+            raise ValueError(f"unsupported causal assessment status: {self.assessment.status}")
+        if not self.assessment.rationale.strip():
+            raise ValueError("causal assessment rationale must be non-empty")
 
         candidate_ids = [candidate.candidate_id for candidate in self.candidates]
         if len(set(candidate_ids)) != len(candidate_ids):
