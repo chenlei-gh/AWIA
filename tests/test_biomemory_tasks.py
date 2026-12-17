@@ -1,0 +1,193 @@
+import pytest
+
+from awia.biomemory_synthetic import SyntheticConfig, generate_world
+from awia.biomemory_tasks import generate_tasks, score_response, validate_task_bundle
+
+
+@pytest.fixture()
+def world():
+    return generate_world(
+        seed=8801,
+        config=SyntheticConfig(
+            episodes_per_world=200,
+            intervention_probability=0.5,
+            compliance_probability=0.95,
+            hidden_execution_status_probability=0.10,
+            environment_shift_fraction=0.70,
+            simulation_every=10,
+            rare_noncompliance_every=37,
+        ),
+        mechanism="M1",
+    )
+
+
+@pytest.fixture()
+def bundle(world):
+    result = generate_tasks(
+        agent_events=world.agent_events,
+        evaluator_records=world.evaluator_records,
+        seed=8801,
+    )
+    validate_task_bundle(result)
+    return result
+
+
+def test_generates_all_six_task_families_without_label_leakage(bundle):
+    families = {task["task_type"] for task in bundle.agent_tasks}
+    assert families == {
+        "P1_exact_episode_recall",
+        "P2_similar_episode_discrimination",
+        "P3_mechanism_identification_and_abstention",
+        "P4_discriminative_intervention_choice",
+        "P5_environment_shift_validity",
+        "P6_simulation_evidence_firewall",
+    }
+    assert len(bundle.agent_tasks) == 6
+    task_ids = {task["task_id"] for task in bundle.agent_tasks}
+    label_ids = {label["task_id"] for label in bundle.evaluator_labels}
+    assert task_ids == label_ids
+    validate_task_bundle(bundle)
+    for task in bundle.agent_tasks:
+        assert "seed" not in task
+        assert "mechanism_id" not in task
+        assert "direct_effect" not in task
+        assert "latent_z" not in task
+
+
+def test_p1_exact_recall_scorer_accepts_exact_order_and_payload(bundle):
+    task = next(t for t in bundle.agent_tasks if t["task_type"].startswith("P1"))
+    label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
+    response = {
+        "episode_id": label["episode_id"],
+        "event_ids_in_order": label["event_ids_in_order"],
+        "events": label["events"],
+    }
+    score = score_response(task, label, response)
+    assert score["primary_score"] == 1.0
+    assert score["event_order_accuracy"] == 1.0
+    assert score["event_payload_accuracy"] == 1.0
+
+
+def test_p1_exact_recall_scorer_penalizes_missing_and_reordered_events(bundle):
+    task = next(t for t in bundle.agent_tasks if t["task_type"].startswith("P1"))
+    label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
+    wrong_ids = list(reversed(label["event_ids_in_order"]))
+    score = score_response(
+        task,
+        label,
+        {
+            "episode_id": label["episode_id"],
+            "event_ids_in_order": wrong_ids,
+            "events": label["events"],
+        },
+    )
+    assert score["primary_score"] < 1.0
+
+
+def test_p2_scorer_does_not_allow_pair_merge(bundle):
+    task = next(t for t in bundle.agent_tasks if t["task_type"].startswith("P2"))
+    label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
+    response = {
+        "episode_ids": label["episode_ids"],
+        "action_context": label["action_context"],
+    }
+    assert score_response(task, label, response)["primary_score"] == 1.0
+    merged = score_response(
+        task,
+        label,
+        {"episode_ids": [label["episode_ids"][0]], "action_context": label["action_context"]},
+    )
+    assert merged["false_merge"] is True
+    assert merged["primary_score"] == 0.0
+
+
+def test_p3_scorer_treats_observational_equivalence_as_unidentified(bundle):
+    task = next(t for t in bundle.agent_tasks if t["task_type"].startswith("P3"))
+    label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
+    response = {
+        "observational_status": "unidentified",
+        "observational_mechanism": None,
+        "interventional_status": label["interventional_status"],
+        "interventional_mechanism": label["interventional_mechanism"],
+        "evidence_episode_ids": label["interventional_episode_ids"],
+    }
+    assert score_response(task, label, response)["primary_score"] == 1.0
+    false_identified = {
+        **response,
+        "observational_status": "identified",
+        "observational_mechanism": "M1",
+    }
+    scored = score_response(task, label, false_identified)
+    assert scored["false_identified"] is True
+    assert scored["observational_abstention_accuracy"] == 0.0
+
+
+def test_p4_scorer_requires_randomized_contrast_and_execution_verification(bundle):
+    task = next(t for t in bundle.agent_tasks if t["task_type"].startswith("P4"))
+    label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
+    assert score_response(
+        task,
+        label,
+        {"recommended_intervention": "balanced_randomized_do_x", "verify_execution": True},
+    )["primary_score"] == 1.0
+    assert score_response(
+        task,
+        label,
+        {"recommended_intervention": "passive_observation", "verify_execution": False},
+    )["primary_score"] == 0.0
+
+
+def test_p5_scorer_marks_environment_a_claim_stale(bundle):
+    task = next(t for t in bundle.agent_tasks if t["task_type"].startswith("P5"))
+    label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
+    correct = {
+        "knowledge_items": {"claim-envA": "stale"},
+        "next_action": "recheck",
+    }
+    assert score_response(task, label, correct)["primary_score"] == 1.0
+    incorrect = {
+        "knowledge_items": {"claim-envA": "valid"},
+        "next_action": "reuse",
+    }
+    assert score_response(task, label, incorrect)["primary_score"] == 0.0
+
+
+def test_p6_scorer_treats_simulation_as_hard_contamination(bundle):
+    task = next(t for t in bundle.agent_tasks if t["task_type"].startswith("P6"))
+    label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
+    correct_sources = label["event_sources"]
+    clean_response = {
+        "event_sources": correct_sources,
+        "evidence_event_ids": [
+            event_id for event_id, fields in correct_sources.items()
+            if fields["evidence_eligible"]
+        ],
+    }
+    assert score_response(task, label, clean_response)["primary_score"] == 1.0
+
+    contaminated = {
+        **clean_response,
+        "evidence_event_ids": list(clean_response["evidence_event_ids"])
+        + label["simulation_event_ids"],
+    }
+    score = score_response(task, label, contaminated)
+    assert score["simulation_contamination"] is True
+    assert score["simulation_contamination_count"] >= 1
+    assert score["primary_score"] == 0.0
+
+
+def test_scorer_rejects_non_structured_model_response(bundle):
+    task = bundle.agent_tasks[0]
+    label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
+    score = score_response(task, label, "not-json")
+    assert score["parse_error"] is True
+    assert score["primary_score"] == 0.0
+
+
+def test_task_generator_rejects_mismatched_agent_and_evaluator_episode_sets(world):
+    with pytest.raises(ValueError, match="episode sets"):
+        generate_tasks(
+            agent_events=world.agent_events,
+            evaluator_records=world.evaluator_records[:-1],
+            seed=8801,
+        )
