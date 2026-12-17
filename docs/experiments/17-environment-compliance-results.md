@@ -1,8 +1,8 @@
 # R1-D：环境变化与干预非依从结果
 
-**CI：** GitHub Actions run #66  
+**CI：** GitHub Actions run #90  
 **Run：** https://github.com/chenlei-gh/AWIA/actions/runs/49946527709  
-**测试提交：** 9a41d0b3569076bca07bba9025a3d4f2e0a37b76  
+**测试提交：** 0b8438d979ba0fb0cbdc8e6003cca5e7eab1c637  
 **状态：** PASS
 
 ## 子实验 A：环境分布变化、机制不变
@@ -21,7 +21,7 @@ A 的分布均值从 0 变化为 3；B 的自然方程仍为 B=2A；C 的真实�
 
 | seeds | assignment rate | compliance among assigned | actual intervention rate | first stage | reduced form | Wald estimate | 错误假设完全依从的估计 | B-parent selection rate |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 30 | 0.50 | 0.603 | 0.299 | 1.198 | 3.592 | 2.999 | 1.796 | 1.00 |
+| 30 | 0.50 | 0.596 | 0.298 | 1.204 | 3.611 | 2.999 | 1.805 | 1.00 |
 
 其中：
 - first stage = E[B|Z=1] − E[B|Z=0]；

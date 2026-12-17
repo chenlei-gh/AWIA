@@ -1,8 +1,8 @@
 # R1-F：PAG 与因果状态保护层结果
 
-**CI：** GitHub Actions run #87  
+**CI：** GitHub Actions run #90  
 **Run：** https://github.com/chenlei-gh/AWIA/actions/runs/49948375634  
-**代码提交：** 932147a6c66ae88bfab7c8de554c48b546ac6d31  
+**代码提交：** 0b8438d979ba0fb0cbdc8e6003cca5e7eab1c637  
 **状态：** PASS（当前状态门和 FCI 对照在本基准通过）
 
 ## 1. FCI/PAG 隐藏混杂对照

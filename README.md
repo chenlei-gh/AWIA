@@ -49,6 +49,7 @@ These are working hypotheses and labels, not established contributions.
 - [Environment and noncompliance results](docs/experiments/17-environment-compliance-results.md)
 - [FCI/PAG latent-confounding baseline](docs/experiments/19-fci-pag-baseline.md)
 - [R1-F PAG and causal-status results](docs/experiments/20-r1f-pag-status-results.md)
+- [R2-A mechanism-cell data model](docs/experiments/21-r2a-mechanism-cell-data-model.md)
 - [Unified R1 attribution matrix and gate review](docs/experiments/18-r1-attribution-matrix.md)
 - [Research decision log](docs/DECISIONS.md)
 - [Bibliography](references/REFERENCES.bib)
@@ -72,7 +73,9 @@ The current prototype is deliberately small: it compares a parameter-only model 
 
 ## Current milestone
 
-**M0 — Establish a defensible research baseline.**
+**R2-A — Establish the mechanism-cell data model.**
+
+The current milestone is to separate candidate mechanisms, predictive scores, causal identification status, and evidence provenance before implementing broader inference algorithms.
 
 Before building a large model, implement a small synthetic nonstationary causal system and compare:
 - fixed-structure online dynamics models;
@@ -82,7 +85,7 @@ Before building a large model, implement a small synthetic nonstationary causal 
 - mechanism revision with evidence provenance and dependency invalidation;
 - tensor-network alternatives only where the mathematical representation is well-defined.
 
-The first prototype should answer whether explicit mechanism revision improves sample efficiency, intervention prediction, and downstream validity under controlled structural changes. It should not be presented as evidence of general intelligence.
+The next prototype will make structure, function family, parameterization, noise, validity domain, and evidence status independently inspectable. It remains a research prototype, not evidence of general intelligence.
 
 ## Language
 

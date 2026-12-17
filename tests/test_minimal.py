@@ -265,3 +265,92 @@ def test_causal_status_requires_verified_intervention_compliance():
     )
     assert assigned_only.status == "unidentified"
     assert received_verified.status == "identified"
+
+
+def test_mechanism_cell_separates_predictive_winner_from_causal_status():
+    from awia.causal_status import CausalAssessment
+    from awia.mechanism_cell import (
+        CandidateScore,
+        EvidenceRef,
+        MechanismCandidate,
+        MechanismCell,
+    )
+
+    evidence = EvidenceRef(
+        evidence_id="obs-001",
+        kind="observation",
+        source="synthetic://observational-split",
+        environment_id="env-1",
+    )
+    candidate_a = MechanismCandidate(
+        candidate_id="candidate-a",
+        target="C",
+        parents=("A",),
+        function_family="linear",
+        evidence_ids=("obs-001",),
+    )
+    candidate_b = MechanismCandidate(
+        candidate_id="candidate-b",
+        target="C",
+        parents=("B",),
+        function_family="linear",
+        evidence_ids=("obs-001",),
+    )
+    cell = MechanismCell(
+        cell_id="cell-C",
+        target="C",
+        candidates=(candidate_a, candidate_b),
+        scores=(
+            CandidateScore("candidate-a", "bic", 10.0, "obs-001", "validation"),
+            CandidateScore("candidate-b", "bic", 12.0, "obs-001", "validation"),
+        ),
+        evidence=(evidence,),
+        selected_candidate_id="candidate-a",
+        assessment=CausalAssessment(
+            "unidentified",
+            "Observational fit does not identify a direct causal parent.",
+        ),
+    )
+    assert cell.predictive_winner == "candidate-a"
+    assert cell.selected_candidate_id == "candidate-a"
+    assert cell.assessment.status == "unidentified"
+
+
+def test_mechanism_cell_keeps_parent_set_and_function_family_orthogonal():
+    from awia.mechanism_cell import MechanismCandidate
+
+    linear = MechanismCandidate(
+        candidate_id="linear-B",
+        target="C",
+        parents=("B",),
+        function_family="linear",
+    )
+    quadratic = MechanismCandidate(
+        candidate_id="quadratic-B",
+        target="C",
+        parents=("B",),
+        function_family="quadratic",
+    )
+    assert linear.parents == quadratic.parents == ("B",)
+    assert linear.function_family != quadratic.function_family
+
+
+def test_mechanism_cell_distinguishes_assignment_from_received_evidence():
+    from awia.mechanism_cell import EvidenceRef, MechanismCell
+
+    assignment = EvidenceRef(
+        evidence_id="assign-1",
+        kind="intervention_assignment",
+        source="experiment://randomization-log",
+    )
+    received = EvidenceRef(
+        evidence_id="received-1",
+        kind="intervention_received",
+        source="experiment://actuation-measurement",
+    )
+    cell = MechanismCell(
+        cell_id="cell-C",
+        target="C",
+        evidence=(assignment, received),
+    )
+    assert cell.evidence[0].kind != cell.evidence[1].kind

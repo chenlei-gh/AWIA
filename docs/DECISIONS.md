@@ -100,3 +100,11 @@
 - 决策：机制输出必须分离预测模型选择和因果识别状态。最低状态集为 identified、partially_identified、unidentified、model_misspecified；任何单一 BIC 最优结果不自动构成 identified。
 - 依据：R1-B 中观察数据的 A/B BIC 倾向无法排除潜在共同原因；FCI/PAG 在相同观测样本下保留 A o-o C；R1-F 状态层将该 PAG 约束映射为 partially_identified，而无识别证据的 BIC-only 输出映射为 unidentified。
 - 边界：当前状态层是证据一致性门控器，不是独立的因果发现算法；其输入假设和诊断仍需独立验证，不能由调用方随意设置为通过。
+
+
+## D-015 — R1-F 限定条件通过，启动 R2-A
+
+- 日期：2026-12-17
+- 决策：R1-F 在当前受控合成基准下通过限定条件门槛，允许开始 R2-A 数据结构实现；不宣布一般因果发现问题已经解决。
+- 依据：CI #90 完整执行单元测试和所有 R1 脚本；观察等价时状态为 partially_identified；有效随机干预正对照为 identified；隐藏混杂由 FCI/PAG 保留 A o-o C 并标记 partially_identified；BIC-only 证据仍为 unidentified；二次函数参考诊断线性函数族错设后标记 model_misspecified。
+- 限制：因果状态层依赖外部诊断和显式验证的假设；它尚未自主推断潜在混杂、候选空间完整性或函数族有效性。R2 必须将这些诊断变成系统能力，并与强基线比较。

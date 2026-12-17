@@ -1,15 +1,15 @@
 # 测量噪声变化负对照结果
 
-**CI：** GitHub Actions run #35  
+**CI：** GitHub Actions run #90  
 **Run：** https://github.com/chenlei-gh/AWIA/actions/runs/49945067771  
-**代码提交：** 4a78f5293bc03a1b2d380c11ef5d80dcb5ae67b1  
+**代码提交：** 0b8438d979ba0fb0cbdc8e6003cca5e7eab1c637  
 **状态：** PASS
 
 ## 结果
 
 | seeds | fixed-parent latent MSE | revision latent MSE | final B selection rate | decisive false structure rate |
 |---:|---:|---:|---:|---:|
-| 30 | 0.0209 | 0.0209 | 1.00 | 0.00 |
+| 30 | 0.0212 | 0.0209 | 1.00 | 0.00 |
 
 ## 解释
 
