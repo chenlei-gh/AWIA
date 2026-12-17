@@ -407,6 +407,7 @@ def validate_agent_visible(events: Sequence[dict]) -> None:
     seen_event_ids: set[str] = set()
     episode_events: dict[str, list[dict]] = {}
     previous_order: tuple[str, str] | None = None
+    world_ids: set[str] = set()
 
     def is_uuid(value: object) -> bool:
         if not isinstance(value, str):
@@ -434,6 +435,7 @@ def validate_agent_visible(events: Sequence[dict]) -> None:
         if event_id in seen_event_ids:
             raise ValueError("duplicate event_id")
         seen_event_ids.add(event_id)
+        world_ids.add(event["world_id"])
 
         timestamp = event.get("timestamp")
         if not isinstance(timestamp, str) or not re.fullmatch(
@@ -483,6 +485,9 @@ def validate_agent_visible(events: Sequence[dict]) -> None:
             if payload["evidence_eligible"] is not False:
                 raise ValueError("simulation records must be explicitly ineligible as evidence")
         episode_events.setdefault(event["episode_id"], []).append(event)
+
+    if len(world_ids) != 1:
+        raise ValueError("agent-visible dataset must contain exactly one world")
 
     # Every episode is one coherent four-event real trace, with an optional
     # simulation projection. This catches dangling and duplicate event groups.
