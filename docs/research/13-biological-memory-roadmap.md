@@ -290,13 +290,13 @@ G-BM5：
 
 ## 9. 研发顺序与当前授权
 
-当前已批准的是把 BioMemory 纳入 AWIA 总路线图并推进 BM0 研究规格。已完成四个外部系统的稳定 release/commit 固定及第二轮关键代码路径审计；BM0 生成器 v0.7.0、P1–P7 任务/评分器与基础 schema CI 已通过；P1–P6 v0.6.0 历史数据质量 Pilot 与 P1–P7 v0.7.0 更新数据质量 Pilot 均已通过（10 development + 5 validation worlds，3,000 episodes，confirmatory/stress 未生成）。P7 使用 Gaussian KL 期望信息增益和双干预臂平衡评分，已补上差异性重放的任务级测试。P8 机制版本下游重验证与 P9 双时间尺度稳定性—可塑性仍待实现与验证，完整 BM0 基准未冻结。Hindsight v1.3.2 的纯 adapter、exact document retrieval、mock tests、trusted staging firewall 与 live smoke runner 已提交；SDK 基础合约检查通过，最新 adapter/staging/provenance 回归仍在 CI 队列。尚未启动 Hindsight 服务或执行 live retain/recall/document round-trip，尚未完成评分一致性实验、难度/方差分析或 agent 记忆系统 Pilot。独立 G-BM0 评审尚未进行。当前不代表：
+当前已批准的是把 BioMemory 纳入 AWIA 总路线图并推进 BM0 研究规格。四个外部系统的稳定 release/commit 固定及第二轮关键代码路径审计已完成。BM0 生成器 v0.7.0、P1–P9 task/scorer v0.3.0 已实现；完整 P1–P9 development/validation 数据质量 Pilot workflow `50004373033` 已通过（10 development + 5 validation worlds，每 world 200 episodes，共 3,000 episodes；confirmatory/stress 未生成），报告见 [P1–P9 Pilot](21-biomemory-p1-p9-dev-validation-report.md)。P7 使用 Gaussian KL 期望信息增益和双干预臂平衡评分；P8 检查机制版本变化后的下游依赖重验证；P9 是长序列保留/适应代理任务，不是双时间尺度记忆引擎的实现或验证。Hindsight v1.3.2 的纯 adapter、exact document retrieval、mock tests、trusted staging firewall 与 live smoke runner 已提交；SDK 完整 async API/参数合约 workflow `50001941024` 已通过。最新全量 CI run `50005199449` 已通过完整 `pytest -q`，但其后机制族专项仍在运行。Hindsight 服务尚未启动，live retain/recall/document round-trip、agent-level P1–P9 Pilot、评分器校准与评分一致性、难度/方差分析均未完成。独立 G-BM0 评审尚未进行。当前不代表：
 - BioMemory 已经实现；
 - 生物启发方案已证明优于 Mem0、Zep、Letta、Hindsight 或其他系统；
 - AWIA 已具备人类式理解、意识或通用学习能力；
 - 现有 R2 机制实验可以被记忆模块替代。
 
-下一项工作是通过 Hindsight adapter 的 mock/CI 验证，随后固定 Hindsight v1.3.2 与 Ollama/embedding/reranker 的可复现配置，完成服务 health、retain/recall/document round-trip、provenance 与隔离审计；再进行 development/validation 的 agent Pilot 和评分/方差分析。数据质量 Pilot 报告见 [历史 P1–P6 Pilot 报告](19-biomemory-dev-validation-pilot-report.md) 和 [当前 P1–P7 Pilot 报告](20-biomemory-p1-p7-dev-validation-report.md)。在 BM0 阶段门通过之前，不启动 BM1 记忆引擎实现；任何后续实现都应由单独授权决定。
+下一项工作是完成 Hindsight adapter/staging/provenance 最新 CI，审查任何失败；随后固定 Hindsight v1.3.2 服务、Ollama、embedding/reranker 的模型与权重哈希及依赖 lock，执行服务 health、retain/recall/document round-trip、P9 chronological streaming smoke 和隔离审计。之后才进入 agent-level P1–P9 development/validation Pilot、评分器校准/评分一致性与难度/方差分析。数据质量报告见 [历史 P1–P6](19-biomemory-dev-validation-pilot-report.md)、[P1–P7](20-biomemory-p1-p7-dev-validation-report.md) 和 [当前 P1–P9](21-biomemory-p1-p9-dev-validation-report.md)。在 BM0 阶段门通过之前，不启动 BM1 记忆引擎实现；任何后续实现都应由单独授权决定。
 
 ## 10. 与 ATG/GMC 的关系
 
