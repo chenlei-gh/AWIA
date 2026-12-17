@@ -1,0 +1,30 @@
+name: biomemory-dev-validation-pilot
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/biomemory-dev-validation-pilot.yml"
+      - "examples/run_biomemory_dev_validation_pilot.py"
+      - "src/awia/biomemory_synthetic.py"
+      - "src/awia/biomemory_tasks.py"
+
+permissions:
+  contents: read
+
+jobs:
+  dev-validation-data-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install project and causal dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,causal]"
+      - name: Generate and validate development/validation data only
+        run: |
+          python examples/run_biomemory_dev_validation_pilot.py
