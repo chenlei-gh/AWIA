@@ -1,4 +1,4 @@
-from awia.models import MechanismRevisionModel, ParameterOnlyModel
+from awia.models import MechanismRevisionModel, ParameterOnlyModel, fit_single_parent
 from awia.synthetic import SwitchingCausalWorld, generate_stream
 
 
@@ -43,3 +43,21 @@ def test_parameter_only_model_keeps_original_parent():
         model.update(sample)
     assert model.fit is not None
     assert model.fit.parent == "B"
+
+
+
+def test_no_intervention_can_leave_parent_identity_unidentified():
+    stream = generate_stream(
+        seed=11,
+        before_change=100,
+        after_change=100,
+        noise_std=0.05,
+        intervention_probability=0.0,
+        b_noise_std=0.0,
+    )
+    post_change = stream[100:]
+    fit_a = fit_single_parent(post_change, "A")
+    fit_b = fit_single_parent(post_change, "B")
+    # Since B=2A exactly in this setting, either parent gives the same
+    # observational predictions. Tiny floating-point differences are allowed.
+    assert abs(fit_a.bic - fit_b.bic) < 1e-6
