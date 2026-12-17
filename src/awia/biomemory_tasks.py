@@ -695,7 +695,7 @@ def generate_tasks(
         and not row["intervention_executed"]
         and not row["execution_status_hidden"]
     }
-    if p9_old_ids and len(p9_new_ordered_ids) >= 20 and p9_exception_ids:
+    if p9_old_ids and len(p9_new_ordered_ids) >= 20:
         task = _make_task(
             rng,
             world_id,
@@ -1159,14 +1159,18 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         exception_set = set(exception_strings)
         duplicate_exceptions = len(exception_strings) != len(exception_set)
         expected_exceptions = set(label["exception_episode_ids"])
-        exception_precision = (
-            len(exception_set & expected_exceptions) / len(exception_set)
-            if exception_set else 0.0
-        )
-        exception_recall = (
-            len(exception_set & expected_exceptions) / len(expected_exceptions)
-            if expected_exceptions else 1.0
-        )
+        if not expected_exceptions and not exception_set:
+            exception_precision = 1.0
+            exception_recall = 1.0
+        else:
+            exception_precision = (
+                len(exception_set & expected_exceptions) / len(exception_set)
+                if exception_set else 0.0
+            )
+            exception_recall = (
+                len(exception_set & expected_exceptions) / len(expected_exceptions)
+                if expected_exceptions else 1.0
+            )
         exception_f1 = (
             2 * exception_precision * exception_recall / (exception_precision + exception_recall)
             if exception_precision + exception_recall else 0.0
