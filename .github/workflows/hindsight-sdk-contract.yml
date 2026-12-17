@@ -1,0 +1,29 @@
+name: hindsight-sdk-contract
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/hindsight-sdk-contract.yml"
+      - "pyproject.toml"
+      - "examples/check_hindsight_sdk_contract.py"
+      - "src/awia/hindsight_adapter.py"
+
+permissions:
+  contents: read
+
+jobs:
+  sdk-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned Hindsight client extra
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[hindsight]"
+      - name: Check v1.3.2 async SDK contract
+        run: python examples/check_hindsight_sdk_contract.py
