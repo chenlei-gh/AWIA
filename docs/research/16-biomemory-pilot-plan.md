@@ -1,6 +1,6 @@
 # AWIA-BM Synthetic Pilot 计划：最小机制学习闭环
 
-版本 0.2｜2026-12-17｜实验计划 + 数据生成器原型；Pilot 尚未运行
+版本 0.3｜2026-12-17｜实验计划 + P1–P6 任务/评分原型；Pilot 尚未运行
 
 ## 0. Pilot 目标
 
@@ -139,4 +139,4 @@ Graphiti/Mem0/Letta 可在后续正式对照纳入。外部系统未纳入时，
 
 ## 10. 当前状态
 
-本文件是 Pilot 计划。已提交数据生成器原型 `src/awia/biomemory_synthetic.py`（当前生成器版本 0.2.0）、CLI `examples/generate_biomemory_synthetic.py` 及合成数据泄漏/因果语义测试；其完整 CI 仍须通过后才能冻结。默认生成 30 个 worlds × 200 episodes，并将 agent-visible、evaluator-only 与 audit manifest 分区输出。当前尚未完成 P1–P6 task/query 生成、独立评分器和外部基线安装运行，也没有运行 Pilot，因此没有任何能力或效果结论。BM0 未通过；本计划不授权实现记忆引擎或启动大规模训练。
+本文件是 Pilot 计划。已提交数据生成器 `src/awia/biomemory_synthetic.py`（当前数据格式版本 0.3.0）、P1–P6 任务与 scorer `src/awia/biomemory_tasks.py`、生成 CLI `examples/generate_biomemory_synthetic.py` 和评分 CLI `examples/score_biomemory_responses.py`。任务 JSONL 与 evaluator labels 分别存入 `agent-visible/tasks/` 和 `evaluator-only/task-labels/`；manifest 也在 evaluator-only 目录。已增加观察不可识别误报、额外事件/经历惩罚、两组随机干预证据、模拟污染和分项汇总测试。修正后的 task 集成 pytest 已通过，但最新提交全量 CI 尚在运行，不能冻结版本。当前没有安装并复现外部基线，也没有运行 Pilot，因此没有任何能力或效果结论。BM0 未通过；本计划不授权实现记忆引擎或启动大规模训练。
