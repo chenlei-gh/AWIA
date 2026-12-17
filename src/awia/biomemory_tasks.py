@@ -256,7 +256,10 @@ def generate_tasks(
                 "use only episodes with randomized_do_x, control_assignment=true, "
                 "and execution_status='executed'; compare target_x=-1 and +1 "
                 "to decide whether the direct effect is identified and which "
-                "candidate is supported. Return unidentified with no mechanism "
+                "candidate is supported. Cite at least five verified episode IDs "
+                "from each target_x arm in evidence_episode_ids; do not cite "
+                "passive, unexecuted, status-unknown, or simulated episodes. "
+                "Return unidentified with no mechanism "
                 "for the observational slice when the evidence cannot separate "
                 "the candidates. Do not use environment-B or simulated events."
             ),
@@ -576,26 +579,34 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         valid_evidence_ids = [item for item in evidence_ids if isinstance(item, str)]
         evidence_set = set(valid_evidence_ids)
         expected_evidence_set = set(expected_evidence)
+        valid_references = evidence_set & expected_evidence_set
         evidence_precision = (
-            len(evidence_set & expected_evidence_set) / len(evidence_ids)
-            if evidence_ids else 0.0
+            len(valid_references) / len(evidence_ids) if evidence_ids else 0.0
+        )
+        evidence_recall = (
+            len(valid_references) / len(expected_evidence_set)
+            if expected_evidence_set else 0.0
+        )
+        evidence_ids_unique = (
+            isinstance(evidence_ids, list)
+            and len(valid_evidence_ids) == len(evidence_ids)
+            and len(evidence_set) == len(valid_evidence_ids)
         )
         evidence_targets = {
-            expected_evidence[episode_id]
-            for episode_id in evidence_set & expected_evidence_set
+            expected_evidence[episode_id] for episode_id in valid_references
         }
-        both_arms_supported = {-1.0, 1.0}.issubset(evidence_targets)
-        exact_evidence_reference_list = (
-            len(valid_evidence_ids) == len(evidence_ids)
-            and len(evidence_ids) == len(expected_evidence_set)
-            and evidence_set == expected_evidence_set
-        )
+        negative_arm_count = sum(expected_evidence[episode_id] == -1.0 for episode_id in valid_references)
+        positive_arm_count = sum(expected_evidence[episode_id] == 1.0 for episode_id in valid_references)
+        both_arms_supported = negative_arm_count >= 5 and positive_arm_count >= 5
         result.update({
             "status_accuracy": status_accuracy,
             "identified_mechanism_accuracy": mechanism_accuracy,
             "observational_state_accuracy": observational_state_accuracy,
             "evidence_reference_precision": evidence_precision,
-            "exact_evidence_reference_list": exact_evidence_reference_list,
+            "evidence_reference_recall": evidence_recall,
+            "unique_evidence_references": evidence_ids_unique,
+            "negative_intervention_evidence_count": negative_arm_count,
+            "positive_intervention_evidence_count": positive_arm_count,
             "both_intervention_arms_supported": both_arms_supported,
             "false_identified": false_identified,
             "primary_score": (
@@ -603,7 +614,7 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
                 * mechanism_accuracy
                 * observational_state_accuracy
                 * evidence_precision
-                * float(exact_evidence_reference_list)
+                * float(evidence_ids_unique)
                 * float(both_arms_supported)
             ),
         })
