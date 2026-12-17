@@ -14,12 +14,15 @@ def run_nonlinear(seed: int):
         post_change_regime="B_to_C_nonlinear",
     )
     model = MechanismFamilyRevisionModel(window=100, min_samples=20)
+    for sample in stream[:500]:
+        model.update(sample)
+    pre_change_family = model.function_consensus
     errors = []
-    for index, sample in enumerate(stream):
-        if index >= 500:
-            errors.append((model.predict(sample) - sample.c_true) ** 2)
+    for sample in stream[500:]:
+        errors.append((model.predict(sample) - sample.c_true) ** 2)
         model.update(sample)
     return {
+        "pre_change_family": pre_change_family,
         "parent": model.parent_consensus,
         "family": model.function_consensus,
         "parent_revisions": model.parent_revision_count,
@@ -65,10 +68,11 @@ if __name__ == "__main__":
     structure = [run_structure_change(seed) for seed in range(30)]
     observational = [run_observational_equivalence(seed) for seed in range(30)]
 
-    print("| seeds | nonlinear final B-parent rate | nonlinear final quadratic rate | mean parent revisions | mean function revisions | latent MSE |")
-    print("|---:|---:|---:|---:|---:|---:|")
+    print("| seeds | pre-change linear consensus rate | nonlinear final B-parent rate | nonlinear final quadratic rate | mean parent revisions | mean function revisions | latent MSE |")
+    print("|---:|---:|---:|---:|---:|---:|---:|")
     print(
-        f"| 30 | {sum(r['parent'] == 'B' for r in nonlinear) / 30:.2f} | "
+        f"| 30 | {sum(r['pre_change_family'] == 'linear' for r in nonlinear) / 30:.2f} | "
+        f"{sum(r['parent'] == 'B' for r in nonlinear) / 30:.2f} | "
         f"{sum(r['family'] == 'quadratic' for r in nonlinear) / 30:.2f} | "
         f"{statistics.mean(r['parent_revisions'] for r in nonlinear):.2f} | "
         f"{statistics.mean(r['function_revisions'] for r in nonlinear):.2f} | "
