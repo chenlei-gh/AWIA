@@ -396,3 +396,16 @@ def test_causal_candidate_rejects_initial_observation_after_intervention():
 
     revised = causal_effect_evidence_candidates(events)
     assert target_episode not in {row["episode_id"] for row in revised}
+
+
+def test_bank_namespace_isolates_repeated_world_runs():
+    import uuid
+
+    world_id = _world().agent_events[0]["world_id"]
+    first_namespace = str(uuid.uuid4())
+    second_namespace = str(uuid.uuid4())
+    first = bank_id_for_world(world_id, first_namespace)
+    second = bank_id_for_world(world_id, second_namespace)
+    assert first != second
+    assert first.startswith(f"awia-bm-{world_id}-")
+    assert bank_id_for_world(world_id) == f"awia-bm-{world_id}"
