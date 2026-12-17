@@ -16,6 +16,8 @@ import sys
 import uuid
 from typing import Literal, Mapping, Sequence
 
+from .biomemory_tasks import TASK_GENERATOR_VERSION, generate_tasks, validate_task_bundle
+
 Mechanism = Literal["M1", "M2"]
 SplitName = Literal["train", "validation", "confirmatory", "stress"]
 GENERATOR_VERSION = "0.7.0"
@@ -565,8 +567,6 @@ def generate_dataset(
             validate_agent_visible(world.agent_events)
             agent_rows.extend(world.agent_events)
             evaluator_rows.extend(world.evaluator_records)
-            from .biomemory_tasks import generate_tasks, validate_task_bundle
-
             task_bundle = generate_tasks(
                 agent_events=world.agent_events,
                 evaluator_records=world.evaluator_records,
@@ -644,6 +644,7 @@ def generate_dataset(
 
     manifest = {
         "generator_version": GENERATOR_VERSION,
+        "task_generator_version": TASK_GENERATOR_VERSION,
         "generator_source_sha256": source_sha256,
         "configuration_sha256": hashlib.sha256(config_json.encode("utf-8")).hexdigest(),
         "generator_source_files": source_files,
