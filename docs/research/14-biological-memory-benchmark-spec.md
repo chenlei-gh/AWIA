@@ -1,6 +1,6 @@
 # AWIA-BM Synthetic：最小合成记忆与机制学习基准规格
 
-版本 0.6｜2026-12-17｜BM0 规格 + P1–P6 任务/评分原型；未运行 Pilot
+版本 0.7｜2026-12-17｜BM0 规格 + P1–P6 任务/评分原型；未运行 Pilot
 
 ## 0. 目的
 
@@ -13,7 +13,7 @@
 6. 模拟内容与真实证据的隔离；
 7. 对 AWIA 因果状态门控的影响。
 
-生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。当前已有 `src/awia/biomemory_synthetic.py`（数据生成，格式版本 0.5.0）与 `src/awia/biomemory_tasks.py`（P1–P6 任务、独立 evaluator labels、分项 scorer），CLI 为 `examples/generate_biomemory_synthetic.py` 和 `examples/score_biomemory_responses.py`。评分器区分真实经验记录与因果效应证据，并对重复事件/证据引用、误报识别和模拟污染设硬门槛。这是结构化评测原型，完整 CI 仍在验证，尚未执行 Pilot。
+生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。当前已有 `src/awia/biomemory_synthetic.py`（数据生成，格式版本 0.6.0）与 `src/awia/biomemory_tasks.py`（P1–P6 任务、独立 evaluator labels、分项 scorer），CLI 为 `examples/generate_biomemory_synthetic.py` 和 `examples/score_biomemory_responses.py`。评分器区分真实经验记录与因果效应证据，并对重复事件/证据引用、误报识别和模拟污染设硬门槛。这是结构化评测原型，完整 CI 仍在验证，尚未执行 Pilot。
 
 ## 1. 最小世界模型
 
@@ -172,7 +172,7 @@ Confirmatory test 的 oracle 与任务查询在最终评估前不向算法开发
 - 以 world/seed cluster 为重采样单位计算置信区间，避免把同一轨迹中的多个问题误当独立样本；
 - 主要比较报告效应量和 95% 区间，而非只报告 p 值；
 - 多个主指标的显著性检验采用预先声明的多重比较控制（建议 Holm）；
-- 对错误补全、错误因果确认等安全指标同时报告绝对数量和分母；
+- 对错误补全、错误因果确认、未验证干预执行等安全指标同时报告绝对数量和分母；
 - 失败/未决/拒绝必须作为独立结果报告，不能丢弃。
 
 ### 7.3 Pilot 与 confirmatory 分离
