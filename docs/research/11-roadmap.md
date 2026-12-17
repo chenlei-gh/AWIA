@@ -1,6 +1,6 @@
 # AWIA 研究路线图与阶段门
 
-版本 1.2｜更新日期：2026-12-17｜双主线研究基线
+版本 1.3｜更新日期：2026-12-17｜双主线 + 认知控制横向研究基线
 
 ## 总体原则
 
@@ -42,8 +42,24 @@ ACF 要求系统从有限经验中形成可审计的方法/策略，显式记录
 **阶段约束：** 当前只冻结 CF0 规格与任务协议，不提前实现新的 runtime 模块；不跳过 R2-C2 的时间依赖噪声诊断，也不绕过 G-BM0。CF1–CF5 的确认实验须使用独立任务、强基线、预注册阈值、成本核算和安全负对照。即使 CF0–CF5 在有限任务族通过，也只能证明对应范围内的能力形成与迁移，不等同于 AGI。
 
 
+## 横向研究方向：认知注意力与控制（AC）
+
+本版本将认知注意力与控制（Attention & Cognitive Control, AC）纳入 AWIA 总体研究框架。它不是把 Transformer Attention 改名为认知注意力，也不是新增一个未经验证的“大脑式模块”。
+
+**技术分层：**
+- 神经网络 Attention 是基础计算算子，优先复用成熟开源实现；标准 Attention/SDPA 作为正确性与兼容性基线。
+- DeepSeek MLA/DSA 进入候选技术池；MLA 需要匹配的模型结构与训练权重，DSA 的索引器与稀疏选择需要训练和任务评测。
+- FlashMLA 作为硬件/模型/版本严格绑定的 kernel 后端，不作为通用认知模块；目标硬件未确定前不锁定。
+- AWIA 自主研究的是认知控制：目标驱动选择、刺激驱动选择、内部记忆注意、信息路由、工作记忆更新、推理预算和停止控制。
+
+**阶段门：** AC0 先冻结任务协议、状态定义、资源预算、强基线和负对照；AC1 验证成熟注意力后端的数值/兼容/性能；AC2 验证目标与不确定性驱动路由；AC3 验证内部记忆与外部输入注意的协同；AC4 验证动态预算、停止和长时程安全控制。AC1 的算子适配成功不等于 AC2–AC4 的认知能力成立。
+
+**当前状态：** 仅完成架构定位和候选技术选择原则；AC0 尚未通过，未锁定基础模型、硬件、MLA/DSA 或 FlashMLA 版本，未实现认知控制 runtime。
+
 **工作边界：** 不把情绪、人格、意识或神经元级仿真列入当前核心范围；不把语言模型生成的补全内容写成真实经历；不把记忆中的相关规律直接升级为已识别因果机制。
 
+
+**横向研究方向：** 在 W 与 BM 之外，增加认知注意力与控制（AC）研究方向。AC 不是第三条平行模块线，而是为 W、BM 和 ACF 提供目标选择、内部/外部信息路由、工作记忆调度和计算预算控制的横向机制。完整分层架构见 [AWIA 统一认知计算架构](23-unified-cognitive-architecture.md)。
 
 ## R0 — 研究问题冻结（当前）
 
@@ -160,6 +176,8 @@ BM0 研究规格见 [BM0 研究设计](13-biological-memory-bm0-design.md)，合
 **BM0 第二轮 schema/完整性补强（2026-12-17）：** 在 a7706fac / f80b733 的字段 allowlist 基础上，新增事件 UUID/时间戳/数值/事件顺序/episode 完整性检查，Task 顶层 schema、递归嵌套泄漏、task_family/task_type 一致性检查，并将实际生成 JSONL 数据文件 SHA-256 写入 evaluator-only manifest；事件流校验还要求一个数据包只能包含一个 world_id。相关提交：事件与数据哈希 ab843715、修正时间戳模式 3c840f90；Task validator 8342e73c、任务族名称对齐 a6063e12；新增测试 ea3f0e5d、76fc4d6d。上述代码的全量 CI 已由 runs `49992714075`、`49992756456`、`49993514967`、`49993521501` 完整验证通过；每个 run 均通过 pytest 与所有机制族专项审计。最新全量 CI runs `49992714075`、`49992756456`、`49993514967`、`49993521501` 均已完成并成功，包含 mechanism-family persistence sweep、candidate-family coverage/misspecification audit 和 multi-probe model adequacy audit。后续加入的 P1–P6 v0.6.0 数据质量 Pilot workflow `49999984566` 已通过；P1–P7 v0.7.0 数据质量 Pilot workflow `50002791041` 也已通过：10 train/development + 5 validation worlds，每 world 200 episodes，P1–P7 每 world 全覆盖，confirmatory/stress 未生成；source/config 与 agent-visible file hashes 已记录在 `20-biomemory-p1-p7-dev-validation-report.md`。
 
 **BM0 数据隔离补强（2026-12-17）：** 已将 agent-visible validator 从 evaluator-key denylist 收紧为事件顶层字段、事件类型/来源类型对应关系及 payload allowlist，并新增未知 oracle alias 注入测试。代码提交 `a7706fac`，测试提交 `f80b733`，规格提交 `2d97ef2`。这些 schema/完整性补强已由全量 Actions runs `49992714075`、`49992756456`、`49993514967`、`49993521501` 的 pytest 与专项审计验证通过。
+
+**认知注意力/控制（AC）新增队列：** 先完成 AC0 研究协议与开源后端适配审计；确认实际模型调用方式和目标硬件后，再选择 SDPA、FlashAttention、MLA/DSA 或专用 kernel。不得为追逐 DeepSeek 技术名词而提前改写 AWIA 核心模型。
 
 **路线图更新后的研究顺序：**
 
