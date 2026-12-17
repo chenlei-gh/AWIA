@@ -132,7 +132,12 @@ class SwitchingCausalWorld:
             raise ValueError(f"Unknown regime: {regime}")
 
         # Measurement noise belongs to the observation channel, not the world mechanism.
-        c = c_true + self._rng.gauss(0.0, measurement_noise_std)
+        measurement_error = (
+            self._rng.gauss(0.0, measurement_noise_std)
+            if measurement_noise_std > 0.0
+            else 0.0
+        )
+        c = c_true + measurement_error
         return Sample(
             a=a,
             b=b,

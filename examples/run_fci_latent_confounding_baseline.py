@@ -80,7 +80,6 @@ def run_one(seed: int) -> dict[str, bool | int]:
         max_path_length=-1,
         verbose=False,
         show_progress=False,
-        node_names=["A", "B", "C"],
     )
 
     if seed == 0:
