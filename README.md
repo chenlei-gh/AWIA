@@ -54,7 +54,7 @@ These are working hypotheses and labels, not established contributions.
 ## Run the first prototype
 
 ```bash
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[dev,causal]"
 python -m pytest -q
 python examples/run_first_benchmark.py
 python examples/run_identifiability_sweep.py
