@@ -1,4 +1,4 @@
-"""P1-P6 task generation and deterministic evaluator for AWIA-BM.
+"""P1-P9 task generation and deterministic evaluator for AWIA-BM.
 
 Tasks are generated from agent-visible event records. Scoring labels are
 constructed separately and must never be mounted into an agent runtime.
@@ -11,6 +11,9 @@ import math
 import random
 import uuid
 from typing import Any, Sequence
+
+
+TASK_GENERATOR_VERSION = "0.3.0"
 
 
 @dataclass(frozen=True)
@@ -730,6 +733,7 @@ def generate_tasks(
         evaluator_labels=tuple(evaluator_labels),
         audit_record={
             "world_id": world_id,
+            "task_generator_version": TASK_GENERATOR_VERSION,
             "task_count": len(agent_tasks),
             "task_counts": task_counts,
             "task_families_expected": ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9"],
