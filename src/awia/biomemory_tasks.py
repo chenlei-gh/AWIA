@@ -695,7 +695,7 @@ def generate_tasks(
         and not row["intervention_executed"]
         and not row["execution_status_hidden"]
     }
-    if p9_old_ids and p9_new_ids and p9_exception_ids:
+    if p9_old_ids and len(p9_new_ordered_ids) >= 20 and p9_exception_ids:
         task = _make_task(
             rng,
             world_id,
@@ -705,7 +705,8 @@ def generate_tasks(
                 "Keep the historical environment-A experience retrievable without "
                 "mistaking it for current environment-B evidence. Return one episode "
                 "ID containing a verified executed randomized intervention from "
-                "environment-A, one from environment-B, and every episode ID where "
+                "historical environment-A, one from the earliest part of environment-B, "
+                "and one from the latest part of environment-B. Also return every episode ID where "
                 "an intervention was assigned but execution_status was visibly "
                 "not_executed. Do not merge unexecuted exceptions with executed actions. "
                 "Classify environment-A knowledge as historical_only and environment-B "
