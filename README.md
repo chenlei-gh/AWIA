@@ -36,6 +36,7 @@ These are working hypotheses and labels, not established contributions.
 - [Intervention identifiability sweep](docs/experiments/06-identifiability-sweep.md)
 - [Identifiability sweep results](docs/experiments/07-identifiability-sweep-results.md)
 - [Parameter-drift negative control](docs/experiments/08-parameter-drift-control.md)
+- [Parameter-drift results](docs/experiments/09-parameter-drift-results.md)
 - [Research decision log](docs/DECISIONS.md)
 - [Bibliography](references/REFERENCES.bib)
 
