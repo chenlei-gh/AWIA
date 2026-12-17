@@ -10,6 +10,7 @@ from awia.hindsight_adapter import (
     causal_effect_evidence_candidates,
     empirical_evidence_event_ids,
     retain_events,
+    recall_memories,
     validate_observation_sources,
 )
 
@@ -112,6 +113,34 @@ def test_empirical_ids_exclude_simulation_events():
         if event["source_type"] == "simulation"
     }
     assert ids.isdisjoint(simulations)
+
+
+def test_recall_wrapper_passes_explicit_full_recall_options():
+    class FakeClient:
+        def __init__(self):
+            self.call = None
+
+        async def arecall(self, **kwargs):
+            self.call = kwargs
+            return {"results": []}
+
+    client = FakeClient()
+    result = asyncio.run(
+        recall_memories(
+            client,
+            bank_id="awia-bm-world-1",
+            query="retrieve the episode history",
+            tags=["episode:ep-1"],
+            include_observations=True,
+            max_tokens=1234,
+        )
+    )
+    assert result == {"results": []}
+    assert client.call["tags_match"] == "all"
+    assert client.call["types"] == ["world", "experience", "observation"]
+    assert client.call["include_source_facts"] is True
+    assert client.call["include_chunks"] is True
+    assert client.call["max_tokens"] == 1234
 
 
 def test_observation_source_validation_fails_closed():
