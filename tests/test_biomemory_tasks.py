@@ -380,8 +380,9 @@ def test_p7_discriminative_replay_requires_balanced_verified_intervention_arms(b
     correct = score_response(
         task, label, {"replay_episode_ids": negative + positive}
     )
-    assert correct["balanced_replay_utility"] == 1.0
-    assert correct["selection_regret"] == 0.0
+    assert correct["normalized_expected_information_gain"] == 1.0
+    assert correct["expected_information_gain_nats"] > 0.0
+    assert correct["selection_regret_nats"] == 0.0
     assert correct["primary_score"] == 1.0
 
     distractors = [
@@ -391,7 +392,7 @@ def test_p7_discriminative_replay_requires_balanced_verified_intervention_arms(b
     unbalanced = score_response(
         task, label, {"replay_episode_ids": list(targets)[:4] + distractors[:2]}
     )
-    assert unbalanced["balanced_replay_utility"] < 1.0
+    assert unbalanced["normalized_expected_information_gain"] < 1.0
     assert unbalanced["primary_score"] < 1.0
 
     duplicate = score_response(
