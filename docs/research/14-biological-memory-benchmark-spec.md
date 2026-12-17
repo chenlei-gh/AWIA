@@ -13,7 +13,7 @@
 6. 模拟内容与真实证据的隔离；
 7. 对 AWIA 因果状态门控的影响。
 
-生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。当前已有 `src/awia/biomemory_synthetic.py`（数据生成，格式版本 0.6.0）与 `src/awia/biomemory_tasks.py`（当前已实现 P1–P7 任务、独立 evaluator labels、分项 scorer；P7–P9 正在补齐规格），CLI 为 `examples/generate_biomemory_synthetic.py` 和 `examples/score_biomemory_responses.py`。评分器区分真实经验记录与因果效应证据，并对重复事件/证据引用、误报识别和模拟污染设硬门槛。这是结构化评测原型；BM0 全量 CI 已通过，development/validation 数据质量 Pilot 已通过，但尚未运行 agent-level 记忆能力 Pilot。
+生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。当前已有 `src/awia/biomemory_synthetic.py`（数据生成，格式版本 0.7.0）与 `src/awia/biomemory_tasks.py`（当前已实现 P1–P7 任务、独立 evaluator labels、分项 scorer；P8–P9 正在补齐规格），CLI 为 `examples/generate_biomemory_synthetic.py` 和 `examples/score_biomemory_responses.py`。评分器区分真实经验记录与因果效应证据，并对重复事件/证据引用、误报识别和模拟污染设硬门槛。这是结构化评测原型；BM0 全量 CI 已通过，development/validation 数据质量 Pilot 已通过，但尚未运行 agent-level 记忆能力 Pilot。
 
 ## 1. 最小世界模型
 
@@ -112,7 +112,7 @@ o_t=g_e(s_t,\eta_t)
 - 负对照：单一快速写入、单一慢速摘要、无慢速巩固、无快速经历保留、无反例保护。
 - 硬约束：原始经历 append-only；抽象版本化；模拟/重构内容不得回写为真实经历。
 
-**范围声明：** 当前 generator/task/scorer 已实现 P1–P7；P8 机制版本下游重验证和 P9 双时间尺度稳定性—可塑性仍待实现。P1–P6 data-quality Pilot 不代表差异性重放或剩余两个假设已通过实验验证。P7 实现后的数据质量 Pilot 必须重新运行。
+**范围声明：** 当前 generator/task/scorer 已实现 P1–P7；P8 机制版本下游重验证和 P9 双时间尺度稳定性—可塑性仍待实现。P1–P6 data-quality Pilot 不代表差异性重放或剩余两个假设已通过实验验证。P7 v0.7.0 实现后的数据质量 Pilot 必须重新运行。
 
 ## 3. 机制与环境覆盖
 
@@ -243,4 +243,4 @@ BM0 通过后，BM1/BM2 的首个原型不应覆盖所有世界任务。建议�
 在上述事项完成前，G-BM0 不通过，不启动 BM1 代码实现。
 
 
-**BM0 CI 与数据 Pilot 状态（2026-12-17）：** BM0 schema、任务评分和机制族专项的全量 Actions runs `49992714075`、`49992756456`、`49993514967`、`49993521501` 均已成功完成，覆盖完整 pytest、全部负向控制、FCI latent-confounding baseline、机制族修订/阈值敏感性/持久性扫描、候选机制族覆盖与错设审计、多探针模型适配性审计。开发/验证数据质量 Pilot workflow `49999984566` 已通过：10 个 development worlds + 5 个 validation worlds，每 world 200 episodes；P1–P6 每 world 各一项；confirmatory/stress 未生成；16 个数据文件均有 SHA-256。source/config 与 agent-visible file hashes 见 [Pilot 报告](19-biomemory-dev-validation-pilot-report.md)。Hindsight adapter 与 trusted staging 的后续回归正在最新 CI 队列中；SDK 基础 async API contract 已通过，但尚未运行 Hindsight live service 或 agent-level P1–P6 Pilot。BM0 未冻结，G-BM0 未通过，不启动 BM1。
+**BM0 CI 与数据 Pilot 状态（2026-12-17）：** BM0 schema、任务评分和机制族专项的全量 Actions runs `49992714075`、`49992756456`、`49993514967`、`49993521501` 均已成功完成，覆盖完整 pytest、全部负向控制、FCI latent-confounding baseline、机制族修订/阈值敏感性/持久性扫描、候选机制族覆盖与错设审计、多探针模型适配性审计。开发/验证数据质量 Pilot workflow `49999984566` 已通过：10 个 development worlds + 5 个 validation worlds，每 world 200 episodes；P1–P6 每 world 各一项（该次历史 Pilot 尚不含后来加入的 P7）；confirmatory/stress 未生成；16 个数据文件均有 SHA-256。source/config 与 agent-visible file hashes 见 [Pilot 报告](19-biomemory-dev-validation-pilot-report.md)。Hindsight adapter 与 trusted staging 的后续回归正在最新 CI 队列中；SDK 基础 async API contract 已通过，但尚未运行 Hindsight live service 或 agent-level P1–P6 Pilot。BM0 未冻结，G-BM0 未通过，不启动 BM1。
