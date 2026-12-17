@@ -160,6 +160,8 @@ def generate_world(
 
     rng = random.Random(seed)
     true_mechanism: Mechanism = mechanism or rng.choice(("M1", "M2"))
+    if true_mechanism not in {"M1", "M2"}:
+        raise ValueError("mechanism must be M1 or M2")
     world_id = _opaque_id(rng)
     shift_at = (
         int(cfg.episodes_per_world * cfg.environment_shift_fraction)
@@ -280,7 +282,7 @@ def generate_world(
         # A planner projection is generated from a fixed, deliberately unverified
         # proposal model, never from the evaluator's true mechanism.
         if cfg.simulation_every > 0 and (index + 1) % cfg.simulation_every == 0:
-            proposed_x = -actual_x
+            proposed_x = rng.choice((-1.0, 1.0))
             proposed_y = 0.30 * proposed_x
             simulation_tick = post_action_tick + 1
             agent_events.append(
