@@ -106,3 +106,37 @@ def test_measurement_noise_shift_preserves_latent_mechanism():
     assert all(a.c_true == b.c_true for a, b in zip(clean, noisy))
     assert all(a.c == b.c for a, b in zip(clean[:20], noisy[:20]))
     assert any(a.c != b.c for a, b in zip(clean[20:], noisy[20:]))
+
+
+def test_hidden_confounder_is_not_in_observed_record():
+    from awia.synthetic import generate_hidden_confounding_records
+
+    observational = generate_hidden_confounding_records(
+        seed=42, num_samples=3000, intervene_a=False
+    )
+    randomized_a = generate_hidden_confounding_records(
+        seed=43, num_samples=3000, intervene_a=True
+    )
+    assert not hasattr(observational[0].observation, "latent_u")
+    assert not hasattr(observational[0].observation, "c_true")
+    fit_obs_a = fit_single_parent(
+        [record.observation for record in observational], "A"
+    )
+    fit_do_a = fit_single_parent(
+        [record.observation for record in randomized_a], "A"
+    )
+    assert fit_obs_a.slope > 1.5
+    assert abs(fit_do_a.slope) < 0.1
+
+
+def test_hidden_confounding_makes_known_candidate_model_choose_false_direct_parent():
+    from awia.synthetic import generate_hidden_confounding_records
+
+    observational = generate_hidden_confounding_records(
+        seed=99, num_samples=1000, intervene_a=False
+    )
+    model = MechanismRevisionModel(window=200)
+    for record in observational:
+        model.update(record.observation)
+    # There is no A -> C edge in the generator; A is only a proxy for U.
+    assert model.selected_parent == "A"
