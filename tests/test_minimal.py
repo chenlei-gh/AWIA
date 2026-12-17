@@ -140,3 +140,19 @@ def test_hidden_confounding_makes_known_candidate_model_choose_false_direct_pare
         model.update(record.observation)
     # There is no A -> C edge in the generator; A is only a proxy for U.
     assert model.selected_parent == "A"
+
+
+def test_nonlinear_mechanism_changes_function_but_not_parent():
+    stream = generate_stream(
+        seed=55,
+        before_change=20,
+        after_change=20,
+        noise_std=0.0,
+        intervention_probability=0.5,
+        b_noise_std=0.0,
+        post_change_regime="B_to_C_nonlinear",
+    )
+    assert all(sample.regime == "B_to_C" for sample in stream[:20])
+    assert all(sample.regime == "B_to_C_nonlinear" for sample in stream[20:])
+    for sample in stream[20:]:
+        assert abs(sample.c_true - (sample.b + 2.0 * (sample.b ** 2 - 2.5))) < 1e-10
