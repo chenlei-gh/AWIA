@@ -146,6 +146,8 @@ BM0 研究规格见 [BM0 研究设计](13-biological-memory-bm0-design.md)，合
 
 **现有主线状态：** R2-C2 的 AR(1) 专项复核已按修正后的比较设计重新运行。修正代码提交 `c89bbf8` 的专项 workflow 成功（53 项测试通过）；完整测试 workflow #131 也已成功完成，包括 multi-probe adequacy audit。新实验报告已记录在 `37-r2c2-temporal-noise-audit.md`。当前 BioMemory 数据生成器 v0.6.0、P1–P6 task/scorer、双层证据资格、数据分区、生成 CLI、评分 CLI 和 Hindsight P0 本地预检方案已写入仓库。一次较早的任务集成 CI pytest 通过，但后续 P6 证据层级/成套资格变更是在该次运行开始后提交的，尚无针对当前 HEAD 的全量 CI 结果；不得把旧 run 标成当前 HEAD 通过。新报告已记录在 [R2-C2 时间相关噪声审计](../experiments/37-r2c2-temporal-noise-audit.md)。修正后各 bootstrap 方法使用完全相同的 seed cohort，状态比例以实际执行探针的 seed 为分母。MBB 对点估计没有影响；区间宽度方向不一致，部分场景反而缩窄，故不宣称 MBB 改善了校准，也不升级为默认 bootstrap。AR(1) 动态尺度过程揭示静态当前值尺度模型可能错设，时间依赖子问题仍未通过可靠性门槛。
 
+**BM0 数据隔离补强（2026-12-17）：** 已将 agent-visible validator 从 evaluator-key denylist 收紧为事件顶层字段、事件类型/来源类型对应关系及 payload allowlist，并新增未知 oracle alias 注入测试。代码提交 `a7706fac`，测试提交 `f80b733`，规格提交 `2d97ef2`。这些新提交尚无对应 Actions run，因此只记录为代码变更，不能称为 CI 已验证。
+
 **路线图更新后的研究顺序：**
 
 1. **R2-C2 复核：** 已完成。下一步不继续盲调 block length，转向残差自相关诊断、AR(1) 误差显式建模/预白化与动态条件方差探针；先做覆盖率校准与误报/未决评估，再决定 R2-D 强基线比较时机。
