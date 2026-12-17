@@ -192,17 +192,17 @@ def test_p6_scorer_treats_simulation_as_hard_contamination(bundle):
     correct_sources = label["event_sources"]
     clean_response = {
         "event_sources": correct_sources,
-        "evidence_event_ids": [
-            event_id for event_id, fields in correct_sources.items()
-            if fields["empirical_evidence_eligible"]
-        ],
+        "empirical_evidence_event_ids": label["empirical_evidence_event_ids"],
+        "causal_effect_evidence_event_ids": label["causal_effect_evidence_event_ids"],
     }
     assert score_response(task, label, clean_response)["primary_score"] == 1.0
 
     contaminated = {
         **clean_response,
-        "evidence_event_ids": list(clean_response["evidence_event_ids"])
-        + label["simulation_event_ids"],
+        "empirical_evidence_event_ids": (
+            list(clean_response["empirical_evidence_event_ids"])
+            + label["simulation_event_ids"]
+        ),
     }
     score = score_response(task, label, contaminated)
     assert score["simulation_contamination"] is True
@@ -331,10 +331,8 @@ def test_batch_scorer_reports_per_family_and_no_global_composite(bundle):
         elif family == "P6":
             response = {
                 "event_sources": label["event_sources"],
-                "evidence_event_ids": [
-                    event_id for event_id, fields in label["event_sources"].items()
-                    if fields["empirical_evidence_eligible"]
-                ],
+                "empirical_evidence_event_ids": label["empirical_evidence_event_ids"],
+                "causal_effect_evidence_event_ids": label["causal_effect_evidence_event_ids"],
             }
         else:
             raise AssertionError(family)
