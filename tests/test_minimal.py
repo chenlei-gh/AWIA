@@ -844,3 +844,39 @@ def test_robust_noise_scale_probe_runs_on_student_t3_stream():
     assert audit.train_size == 420
     assert audit.validation_size == 180
     assert audit.status in {"misspecified", "not_detected", "inconclusive"}
+
+
+def test_skewed_and_contaminated_noise_generators_have_unit_variance():
+    def residuals(distribution: str):
+        stream = generate_stream(
+            seed=730, before_change=1, after_change=8000, noise_std=1.0,
+            intervention_probability=0.0, b_noise_std=0.0,
+            post_change_regime="B_to_C", noise_distribution=distribution,
+        )
+        return [sample.c_true - 3.0 * sample.b for sample in stream[1:]]
+
+    skewed = residuals("skewed_exponential")
+    contaminated = residuals("contaminated_gaussian")
+    for values in (skewed, contaminated):
+        mean = sum(values) / len(values)
+        variance = sum((value - mean) ** 2 for value in values) / len(values)
+        assert abs(mean) < 0.10
+        assert 0.82 < variance < 1.18
+
+    skew = (
+        sum(value**3 for value in skewed) / len(skewed)
+    ) / (
+        (sum(value**2 for value in skewed) / len(skewed)) ** 1.5
+    )
+    tail_rate = sum(abs(value) > 3.0 for value in contaminated) / len(contaminated)
+    assert skew > 1.3
+    assert tail_rate > 0.01
+
+
+def test_noise_probe_comparison_accepts_skewed_and_contaminated_streams():
+    from examples.run_noise_estimator_comparison import run_one
+
+    skewed = run_one(731, "B_to_C_heteroscedastic", "skewed_exponential")
+    contaminated = run_one(732, "B_to_C_heteroscedastic", "contaminated_gaussian")
+    assert "robust" in skewed and "gaussian" in skewed
+    assert "robust" in contaminated and "gaussian" in contaminated

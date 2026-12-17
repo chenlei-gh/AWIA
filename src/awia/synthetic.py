@@ -12,7 +12,7 @@ from typing import Literal
 
 
 Regime = Literal["B_to_C", "A_to_C", "B_to_C_scaled", "B_to_C_nonlinear", "B_to_C_cubic", "B_to_C_interaction", "B_to_C_heteroscedastic", "B_and_A_to_C"]
-NoiseDistribution = Literal["gaussian", "laplace", "student_t3"]
+NoiseDistribution = Literal["gaussian", "laplace", "student_t3", "skewed_exponential", "contaminated_gaussian"]
 
 
 @dataclass(frozen=True)
@@ -113,8 +113,14 @@ class SwitchingCausalWorld:
         self.intervention_probability = intervention_probability
         self.intervention_compliance = intervention_compliance
         self.intervention_target_mean = intervention_target_mean
-        if noise_distribution not in {"gaussian", "laplace", "student_t3"}:
-            raise ValueError("noise_distribution must be gaussian, laplace, or student_t3")
+        if noise_distribution not in {
+            "gaussian", "laplace", "student_t3", "skewed_exponential",
+            "contaminated_gaussian",
+        }:
+            raise ValueError(
+                "noise_distribution must be gaussian, laplace, student_t3, "
+                "skewed_exponential, or contaminated_gaussian"
+            )
         self.noise_distribution = noise_distribution
 
     def _draw_noise(self, std_dev: float) -> float:
@@ -132,6 +138,15 @@ class SwitchingCausalWorld:
                 self._rng.expovariate(1.0) - self._rng.expovariate(1.0)
             ) / (2.0**0.5)
             return std_dev * unit_variance_draw
+        if self.noise_distribution == "skewed_exponential":
+            # Exp(1)-1 has mean zero, variance one, and positive skew.
+            return std_dev * (self._rng.expovariate(1.0) - 1.0)
+        if self.noise_distribution == "contaminated_gaussian":
+            # 95% N(0, 0.5^2), 5% N(0, 15.25); mixture variance is one.
+            component_std = (
+                0.5 if self._rng.random() < 0.95 else 15.25**0.5
+            )
+            return self._rng.gauss(0.0, std_dev * component_std)
 
         # Standardized Student-t(3): divide by sqrt(ChiSquare(3)/3)
         # then multiply by sqrt((3-2)/3) to obtain unit variance.

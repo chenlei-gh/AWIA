@@ -40,3 +40,12 @@ Student-t(3) 异方差提升重复出现：稳健方法分别检出 18/30 和 19
 ## 4. 阶段决策
 
 稳健 log-absolute estimator 进入下一轮偏态、污染/混合噪声和时间相关测试，作为优先候选；Gaussian log-square estimator 继续保留为对照。暂不宣布最终默认算法。
+
+
+## 新噪声家族扩展
+
+独立种子复验后，生成器和比较脚本增加两类误差：
+- skewed_exponential：中心化指数噪声（正偏、单位方差）；
+- contaminated_gaussian：95% 小方差核心 + 5% 大方差污染成分，总方差标准化为 1。
+
+专项 CI #8 将用 seeds 60–89 对两种分布的同方差和异方差场景做 Gaussian/robust 配对比较。它们不属于独立种子 30–59 的既有结果，必须单独报告。

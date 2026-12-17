@@ -31,4 +31,4 @@ jobs:
       - name: Run R2-C2 non-Gaussian noise robustness audit
         run: python examples/run_multi_diagnostic_audit.py
       - name: Run paired Gaussian and robust noise estimator independent-seed replication
-        run: python examples/run_noise_estimator_comparison.py --seed-start 30 --num-seeds 30
+        run: python examples/run_noise_estimator_comparison.py --seed-start 60 --num-seeds 30

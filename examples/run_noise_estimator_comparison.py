@@ -86,6 +86,10 @@ if __name__ == "__main__":
         ("Laplace homoskedastic", "B_to_C", "laplace"),
         ("Student-t3 homoskedastic", "B_to_C", "student_t3"),
         ("Student-t3 heteroscedastic", "B_to_C_heteroscedastic", "student_t3"),
+        ("skewed-exponential homoskedastic", "B_to_C", "skewed_exponential"),
+        ("skewed-exponential heteroscedastic", "B_to_C_heteroscedastic", "skewed_exponential"),
+        ("contaminated-Gaussian homoskedastic", "B_to_C", "contaminated_gaussian"),
+        ("contaminated-Gaussian heteroscedastic", "B_to_C_heteroscedastic", "contaminated_gaussian"),
     )
     print("| truth | seeds | gate/run rate | Gaussian misspecified | Gaussian not-detected | Gaussian inconclusive | robust misspecified | robust not-detected | robust inconclusive |")
     print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
