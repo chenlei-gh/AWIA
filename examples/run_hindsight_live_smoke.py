@@ -21,6 +21,7 @@ from awia.hindsight_adapter import (
     fetch_exact_episode_events,
     recall_memories,
     retain_events,
+    retain_events_streaming,
 )
 from awia.biomemory_synthetic import validate_agent_visible
 
@@ -49,16 +50,27 @@ async def _run(args: argparse.Namespace) -> None:
 
     events = _read_events(args.staging_dir / "events.jsonl")
     world_id = events[0]["world_id"]
-    episode_id = events[0]["episode_id"]
+    world_events = [event for event in events if event["world_id"] == world_id]
+    validate_agent_visible(world_events)
+    episode_id = world_events[0]["episode_id"]
     episode_events = [
-        event for event in events
-        if event["world_id"] == world_id and event["episode_id"] == episode_id
+        event for event in world_events if event["episode_id"] == episode_id
     ]
     validate_agent_visible(episode_events)
 
     bank_id = bank_id_for_world(world_id)
     await ensure_world_bank(client, world_id)
-    await retain_events(client, bank_id=bank_id, events=episode_events)
+    if args.streaming:
+        await retain_events_streaming(
+            client,
+            bank_id=bank_id,
+            events=world_events,
+            events_per_batch=args.events_per_batch,
+        )
+        retention_mode = f"streaming:{args.events_per_batch}-events-per-batch"
+    else:
+        await retain_events(client, bank_id=bank_id, events=episode_events)
+        retention_mode = "single-episode"
 
     restored = await fetch_exact_episode_events(
         client,
@@ -85,6 +97,8 @@ async def _run(args: argparse.Namespace) -> None:
         raise RuntimeError("Hindsight raw-fact recall returned no results")
 
     print("Hindsight v1.3.2 live smoke: PASS")
+    print(f"retention_mode={retention_mode}")
+    print(f"world_event_count={len(world_events)}")
     print(f"exact_document_round_trip_events={len(restored)}")
     print(f"raw_fact_recall_results={len(results)}")
     print("evaluator-only data was not available to this process.")
@@ -93,6 +107,12 @@ async def _run(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--staging-dir", type=Path, required=True)
+    parser.add_argument(
+        "--streaming",
+        action="store_true",
+        help="Retain the selected world in chronological event batches (P9 smoke).",
+    )
+    parser.add_argument("--events-per-batch", type=int, default=100)
     args = parser.parse_args()
     allowed = {"events.jsonl", "tasks.jsonl", "staging-manifest.json"}
     present = {path.name for path in args.staging_dir.iterdir()}
