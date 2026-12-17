@@ -32,3 +32,5 @@ jobs:
         run: python examples/run_multi_diagnostic_audit.py
       - name: Run paired Gaussian and robust noise estimator independent-seed replication
         run: python examples/run_noise_estimator_comparison.py --seed-start 60 --num-seeds 30
+      - name: Run AR(1) temporal noise stress test
+        run: python examples/run_temporal_noise_audit.py

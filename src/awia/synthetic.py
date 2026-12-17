@@ -97,6 +97,7 @@ class SwitchingCausalWorld:
         intervention_compliance: float = 1.0,
         intervention_target_mean: float = 0.0,
         noise_distribution: NoiseDistribution = "gaussian",
+        noise_ar1: float = 0.0,
     ) -> None:
         if noise_std < 0 or (b_noise_std is not None and b_noise_std < 0):
             raise ValueError("noise standard deviations must be non-negative")
@@ -122,6 +123,10 @@ class SwitchingCausalWorld:
                 "skewed_exponential, or contaminated_gaussian"
             )
         self.noise_distribution = noise_distribution
+        if not -0.95 <= noise_ar1 <= 0.95:
+            raise ValueError("noise_ar1 must be in [-0.95, 0.95]")
+        self.noise_ar1 = noise_ar1
+        self._previous_mechanism_noise = 0.0
 
     def _draw_noise(self, std_dev: float) -> float:
         """Draw zero-mean noise with the requested standard deviation.
@@ -132,28 +137,42 @@ class SwitchingCausalWorld:
         if std_dev < 0:
             raise ValueError("noise standard deviation must be non-negative")
         if self.noise_distribution == "gaussian":
-            return self._rng.gauss(0.0, std_dev)
-        if self.noise_distribution == "laplace":
+            innovation = self._rng.gauss(0.0, std_dev)
+        elif self.noise_distribution == "laplace":
             unit_variance_draw = (
                 self._rng.expovariate(1.0) - self._rng.expovariate(1.0)
             ) / (2.0**0.5)
-            return std_dev * unit_variance_draw
-        if self.noise_distribution == "skewed_exponential":
+            innovation = std_dev * unit_variance_draw
+        elif self.noise_distribution == "skewed_exponential":
             # Exp(1)-1 has mean zero, variance one, and positive skew.
-            return std_dev * (self._rng.expovariate(1.0) - 1.0)
-        if self.noise_distribution == "contaminated_gaussian":
+            innovation = std_dev * (self._rng.expovariate(1.0) - 1.0)
+        elif self.noise_distribution == "contaminated_gaussian":
             # 95% N(0, 0.5^2), 5% N(0, 15.25); mixture variance is one.
             component_std = (
                 0.5 if self._rng.random() < 0.95 else 15.25**0.5
             )
-            return self._rng.gauss(0.0, std_dev * component_std)
+            innovation = self._rng.gauss(0.0, std_dev * component_std)
+        else:
+            # Standardized Student-t(3): divide by sqrt(ChiSquare(3)/3)
+            # then multiply by sqrt((3-2)/3) to obtain unit variance.
+            gaussian = self._rng.gauss(0.0, 1.0)
+            chi_square = self._rng.gammavariate(1.5, 2.0)
+            standardized = gaussian / (chi_square / 3.0) ** 0.5 / (3.0**0.5)
+            innovation = std_dev * standardized
 
-        # Standardized Student-t(3): divide by sqrt(ChiSquare(3)/3)
-        # then multiply by sqrt((3-2)/3) to obtain unit variance.
-        gaussian = self._rng.gauss(0.0, 1.0)
-        chi_square = self._rng.gammavariate(1.5, 2.0)
-        standardized = gaussian / (chi_square / 3.0) ** 0.5 / (3.0**0.5)
-        return std_dev * standardized
+        # AR(1) correlation applies to the mechanism error only. For a
+        # homoskedastic innovation stream this preserves the stationary
+        # marginal variance; under a time-varying scale it intentionally
+        # introduces dependence on prior mechanism errors.
+        if self.noise_ar1 == 0.0:
+            correlated = innovation
+        else:
+            correlated = (
+                self.noise_ar1 * self._previous_mechanism_noise
+                + (1.0 - self.noise_ar1**2) ** 0.5 * innovation
+            )
+        self._previous_mechanism_noise = correlated
+        return correlated
 
     def _noise(self) -> float:
         return self._draw_noise(self.noise_std)
@@ -239,6 +258,7 @@ def generate_stream(
     intervention_compliance: float = 1.0,
     intervention_target_mean: float = 0.0,
     noise_distribution: NoiseDistribution = "gaussian",
+    noise_ar1: float = 0.0,
 ) -> list[Sample]:
     """Generate a stream with one hidden mechanism-change point."""
     if before_change < 1 or after_change < 1:
@@ -252,6 +272,7 @@ def generate_stream(
         intervention_compliance=intervention_compliance,
         intervention_target_mean=intervention_target_mean,
         noise_distribution=noise_distribution,
+        noise_ar1=noise_ar1,
     )
     if measurement_noise_before < 0 or measurement_noise_after < 0:
         raise ValueError("measurement noise standard deviations must be non-negative")

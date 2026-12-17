@@ -880,3 +880,28 @@ def test_noise_probe_comparison_accepts_skewed_and_contaminated_streams():
     contaminated = run_one(732, "B_to_C_heteroscedastic", "contaminated_gaussian")
     assert "robust" in skewed and "gaussian" in skewed
     assert "robust" in contaminated and "gaussian" in contaminated
+
+
+def test_mechanism_noise_ar1_generates_expected_lag_correlation():
+    stream = generate_stream(
+        seed=740, before_change=1, after_change=6000, noise_std=1.0,
+        intervention_probability=0.0, b_noise_std=0.0,
+        post_change_regime="B_to_C", noise_ar1=0.7,
+    )
+    residuals = [sample.c_true - 3.0 * sample.b for sample in stream[1:]]
+    mean = sum(residuals) / len(residuals)
+    centered = [value - mean for value in residuals]
+    variance = sum(value * value for value in centered) / len(centered)
+    lag_covariance = sum(
+        centered[index] * centered[index - 1]
+        for index in range(1, len(centered))
+    ) / (len(centered) - 1)
+    assert 0.62 < lag_covariance / variance < 0.78
+
+
+def test_mechanism_noise_ar1_rejects_invalid_correlation():
+    import pytest
+    from awia.synthetic import SwitchingCausalWorld
+
+    with pytest.raises(ValueError):
+        SwitchingCausalWorld(seed=741, noise_ar1=0.99)
