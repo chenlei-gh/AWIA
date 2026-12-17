@@ -13,7 +13,7 @@
 6. 模拟内容与真实证据的隔离；
 7. 对 AWIA 因果状态门控的影响。
 
-生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。当前已有 `src/awia/biomemory_synthetic.py`（数据生成，格式版本 0.6.0）与 `src/awia/biomemory_tasks.py`（当前已实现 P1–P6 任务、独立 evaluator labels、分项 scorer；P7–P9 正在补齐规格），CLI 为 `examples/generate_biomemory_synthetic.py` 和 `examples/score_biomemory_responses.py`。评分器区分真实经验记录与因果效应证据，并对重复事件/证据引用、误报识别和模拟污染设硬门槛。这是结构化评测原型；BM0 全量 CI 已通过，development/validation 数据质量 Pilot 已通过，但尚未运行 agent-level 记忆能力 Pilot。
+生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。当前已有 `src/awia/biomemory_synthetic.py`（数据生成，格式版本 0.6.0）与 `src/awia/biomemory_tasks.py`（当前已实现 P1–P7 任务、独立 evaluator labels、分项 scorer；P7–P9 正在补齐规格），CLI 为 `examples/generate_biomemory_synthetic.py` 和 `examples/score_biomemory_responses.py`。评分器区分真实经验记录与因果效应证据，并对重复事件/证据引用、误报识别和模拟污染设硬门槛。这是结构化评测原型；BM0 全量 CI 已通过，development/validation 数据质量 Pilot 已通过，但尚未运行 agent-level 记忆能力 Pilot。
 
 ## 1. 最小世界模型
 
@@ -112,7 +112,7 @@ o_t=g_e(s_t,\eta_t)
 - 负对照：单一快速写入、单一慢速摘要、无慢速巩固、无快速经历保留、无反例保护。
 - 硬约束：原始经历 append-only；抽象版本化；模拟/重构内容不得回写为真实经历。
 
-**范围声明：** 当前 generator/task/scorer 只实现 P1–P6。P7–P9 是 G-BM0 前必须补齐的基准规格与任务/评分扩展；现有 P1–P6 data-quality Pilot 不代表重放、下游重验证或双时间尺度假设已经得到实验验证。
+**范围声明：** 当前 generator/task/scorer 已实现 P1–P7；P8 机制版本下游重验证和 P9 双时间尺度稳定性—可塑性仍待实现。P1–P6 data-quality Pilot 不代表差异性重放或剩余两个假设已通过实验验证。P7 实现后的数据质量 Pilot 必须重新运行。
 
 ## 3. 机制与环境覆盖
 
