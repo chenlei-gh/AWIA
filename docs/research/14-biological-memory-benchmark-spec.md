@@ -218,3 +218,6 @@ BM0 通过后，BM1/BM2 的首个原型不应覆盖所有世界任务。建议�
 
 
 **最新 CI 状态（2026-12-17）：** 代码与测试提交 `6c1ab5d` 的 Actions run `49992130226` 已通过依赖安装、完整 pytest 和 first benchmark smoke test；identifiability sweep 正在运行，后续专项审计尚未完成。因此仅记录单元测试通过，不将 BM0 标记为冻结或 G-BM0 通过。Workflow：[49992130226](https://github.com/chenlei-gh/AWIA/actions/runs/49992130226)。
+
+
+**Task-label contract 补强（2026-12-17）：** evaluator label 的 `task_family` 必须与同一 `task_id` 对应的 agent task `task_type` 一一匹配；新增错配注入测试，并强化 validator 对非对象输入的拒绝。相关提交 `df9dee77`、`167b7a01`、`692b8a58`。最新 commit 的全量 Actions 尚未完成。
