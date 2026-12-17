@@ -245,7 +245,8 @@ BM1 的建议门槛（最终数值应在基准 pilot 后、正式实验前冻结
 - [x] EventTrace / Episode / Prediction / Interpretation / Abstraction / MechanismReference / MemoryVersion / ReplayJob 对象契约初稿；
 - [x] 可证伪假设、基准任务、负对照和成本维度初稿；
 - [x] 外部系统第一轮架构/接口与许可审计（[审计报告](15-biomemory-external-system-audit.md)）；
-- [ ] 固定 release/commit 后的深度代码路径审计与本地复现；
+- [x] 固定四个外部系统的官方 release/tag 与 commit SHA（[审计报告](15-biomemory-external-system-audit.md)）；
+- [ ] 深度代码路径审计、安装运行与本地复现；
 - [x] AWIA-BM Synthetic 数据生成器规格初稿与防泄漏审计设计（[基准规格](14-biological-memory-benchmark-spec.md)）；
 - [x] 指标计算与统计分析计划初稿（[基准规格](14-biological-memory-benchmark-spec.md)）；
 - [ ] 外部基线可复现性/许可/运行成本审查；
@@ -266,7 +267,7 @@ BM1 的建议门槛（最终数值应在基准 pilot 后、正式实验前冻结
 **BM0 当前状态：进行中；理论映射、对象契约、基线矩阵和合成基准/统计协议初稿已完成，尚未通过阶段门。**
 
 下一步按顺序：
-1. 固定 Hindsight、Graphiti、Mem0 OSS、Letta Code 的 release/commit，完成关键代码路径审计；
+1. 对已固定的 Hindsight v1.3.2、Graphiti v1.0.0、Mem0 Python v2.2.1、Letta Code v0.34.103 完成完整代码路径审计、安装运行与本地复现；
 2. 按 [Pilot 计划](16-biological-memory-pilot-plan.md) 运行仅用于可行性/方差估计的 pilot；
 3. 根据 pilot 冻结 confirmatory 场景、seed split、指标阈值和资源预算；
 4. 完成独立评审，作出 G-BM0 决策；
