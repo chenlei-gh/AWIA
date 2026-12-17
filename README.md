@@ -50,6 +50,8 @@ These are working hypotheses and labels, not established contributions.
 - [FCI/PAG latent-confounding baseline](docs/experiments/19-fci-pag-baseline.md)
 - [R1-F PAG and causal-status results](docs/experiments/20-r1f-pag-status-results.md)
 - [R2-A mechanism-cell data model](docs/experiments/21-r2a-mechanism-cell-data-model.md)
+- [R2-B parent/function-family revision](docs/experiments/22-r2b-mechanism-family-revision.md)
+- [R2-A mechanism-cell data model](docs/experiments/21-r2a-mechanism-cell-data-model.md)
 - [Unified R1 attribution matrix and gate review](docs/experiments/18-r1-attribution-matrix.md)
 - [Research decision log](docs/DECISIONS.md)
 - [Bibliography](references/REFERENCES.bib)
@@ -67,6 +69,7 @@ python examples/run_hidden_confounding_control.py
 python examples/run_nonlinear_misspecification_control.py
 python examples/run_environment_compliance_control.py
 python examples/run_fci_latent_confounding_baseline.py
+python examples/run_mechanism_family_revision.py
 ```
 
 The current prototype is deliberately small: it compares a parameter-only model restricted to the original parent B with a model that selects between two known candidate parents A and B using a rolling-window BIC score. The synthetic environment provides randomized interventions on B so the changed mechanism can be distinguished. It does **not** discover arbitrary causal graphs, latent variables, or new mechanism languages.

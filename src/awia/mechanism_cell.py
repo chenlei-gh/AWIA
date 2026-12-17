@@ -91,6 +91,14 @@ class MechanismCandidate:
             raise ValueError("environment scope entries must be non-empty")
         if len(set(self.environment_scope)) != len(self.environment_scope):
             raise ValueError("environment scope entries must be unique")
+        if self.function_family not in {"linear", "quadratic", "polynomial", "nonparametric", "unknown"}:
+            raise ValueError(f"unsupported function family: {self.function_family}")
+        if not self.noise_model.strip():
+            raise ValueError("noise_model must be non-empty")
+        if any(not item.strip() for item in self.environment_scope):
+            raise ValueError("environment scope entries must be non-empty")
+        if len(set(self.environment_scope)) != len(self.environment_scope):
+            raise ValueError("environment scope entries must be unique")
         if self.target in self.parents:
             raise ValueError("target cannot be its own parent")
         if len(set(self.parents)) != len(self.parents):
@@ -125,6 +133,8 @@ class CandidateScore:
             raise ValueError("score candidate and evidence references must be non-empty")
         if self.metric not in {"bic", "negative_log_likelihood", "mse", "rmse"}:
             raise ValueError(f"unsupported score metric: {self.metric}")
+        if self.metric not in {"bic", "negative_log_likelihood", "mse", "rmse"}:
+            raise ValueError(f"unsupported score metric: {self.metric}")
         if not self.evaluation_split.strip():
             raise ValueError("evaluation_split must be non-empty")
         if not math.isfinite(self.value):
@@ -154,6 +164,12 @@ class MechanismCell:
             raise ValueError("cell_id and target must be non-empty")
         if self.revision < 1:
             raise ValueError("cell revision must be positive")
+        if self.assessment.status not in {
+            "identified", "partially_identified", "unidentified", "model_misspecified"
+        }:
+            raise ValueError(f"unsupported causal assessment status: {self.assessment.status}")
+        if not self.assessment.rationale.strip():
+            raise ValueError("causal assessment rationale must be non-empty")
         if self.assessment.status not in {
             "identified", "partially_identified", "unidentified", "model_misspecified"
         }:
