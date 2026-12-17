@@ -153,10 +153,10 @@ class MechanismFamilyRevisionModel:
         self.function_consensus: Family | None = None
         self.parent_revision_count = 0
         self.function_revision_count = 0
+        self._last_non_ambiguous_parent: Parent | None = None
+        self._last_non_ambiguous_function: Family | None = None
 
     def update(self, sample: Sample) -> None:
-        previous_parent = self.parent_consensus
-        previous_function = self.function_consensus
         self.history.append(sample)
         self.history = self.history[-self.window:]
         if len(self.history) < self.min_samples:
@@ -201,12 +201,21 @@ class MechanismFamilyRevisionModel:
             next(iter(supported_families)) if len(supported_families) == 1 else None
         )
 
-        if previous_parent is not None and self.parent_consensus is not None:
-            if previous_parent != self.parent_consensus:
+        # Track the last decisive consensus across temporary ambiguous windows.
+        if self.parent_consensus is not None:
+            if (
+                self._last_non_ambiguous_parent is not None
+                and self._last_non_ambiguous_parent != self.parent_consensus
+            ):
                 self.parent_revision_count += 1
-        if previous_function is not None and self.function_consensus is not None:
-            if previous_function != self.function_consensus:
+            self._last_non_ambiguous_parent = self.parent_consensus
+        if self.function_consensus is not None:
+            if (
+                self._last_non_ambiguous_function is not None
+                and self._last_non_ambiguous_function != self.function_consensus
+            ):
                 self.function_revision_count += 1
+            self._last_non_ambiguous_function = self.function_consensus
 
     def predict(self, sample: Sample) -> float:
         if self.best_fit is None:
