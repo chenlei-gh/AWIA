@@ -646,3 +646,60 @@ def test_candidate_coverage_misspecification_maps_to_causal_status():
         )
     )
     assert result.status == "model_misspecified"
+
+
+def test_interaction_coverage_detects_omitted_product_term():
+    from awia.mechanism_models import audit_interaction_coverage
+
+    stream = generate_stream(
+        seed=501, before_change=100, after_change=100, noise_std=0.05,
+        intervention_probability=0.5, b_noise_std=0.0,
+        post_change_regime="B_to_C_interaction",
+    )
+    audit = audit_interaction_coverage(
+        stream[100:], bootstrap_samples=300, seed=6
+    )
+    assert audit.status == "misspecified"
+    assert audit.relative_improvement_ci_low > 0.10
+
+
+def test_interaction_coverage_does_not_flag_no_interaction_control():
+    from awia.mechanism_models import audit_interaction_coverage
+
+    stream = generate_stream(
+        seed=502, before_change=100, after_change=100, noise_std=0.05,
+        intervention_probability=0.5, b_noise_std=0.0,
+        post_change_regime="B_to_C",
+    )
+    audit = audit_interaction_coverage(
+        stream[100:], bootstrap_samples=300, seed=7
+    )
+    assert audit.status == "not_detected"
+
+
+def test_heteroscedastic_audit_detects_variance_shift():
+    from awia.mechanism_models import audit_heteroscedastic_noise
+
+    stream = generate_stream(
+        seed=503, before_change=100, after_change=100, noise_std=0.05,
+        intervention_probability=0.5, b_noise_std=0.0,
+        post_change_regime="B_to_C_heteroscedastic",
+    )
+    audit = audit_heteroscedastic_noise(
+        stream[100:], "B", bootstrap_samples=300, seed=8
+    )
+    assert audit.status == "misspecified"
+
+
+def test_heteroscedastic_audit_does_not_flag_homoskedastic_control():
+    from awia.mechanism_models import audit_heteroscedastic_noise
+
+    stream = generate_stream(
+        seed=504, before_change=100, after_change=100, noise_std=0.05,
+        intervention_probability=0.5, b_noise_std=0.0,
+        post_change_regime="B_to_C",
+    )
+    audit = audit_heteroscedastic_noise(
+        stream[100:], "B", bootstrap_samples=300, seed=9
+    )
+    assert audit.status == "not_detected"

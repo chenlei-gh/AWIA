@@ -1,0 +1,35 @@
+# R2-C1：多探针模型适配性诊断
+
+## 目标
+
+将 R2-C 的单一 degree-3 probe 扩展为三类独立诊断：
+1. 多项式高阶项：degree-2 baseline vs degree-3 probe；
+2. 交互项：A/B 二次加性基准 vs 增加标准化 A×B 项；
+3. 噪声模型：常数方差 vs 随 |parent| 变化的二次方差模型。
+
+三类诊断分别输出 misspecified、not_detected、inconclusive。噪声诊断针对条件方差，不得被解释为均值因果结构变化。
+
+## 多重探针控制
+
+同一数据集上运行三类探针时，分别使用 confidence_level = 1 - 0.05/3 的 bootstrap 区间。这是 Bonferroni 风格的保守分配；bootstrap 本身的近似误差、验证样本依赖和探针相关性意味着它不是无条件严格的 family-wise error 保证。报告中必须同时给每个探针和 overall status，不能只报一个综合状态。
+
+## 合成场景
+
+每场景 30 seeds：
+- quadratic covered：候选空间包含的二次均值机制；
+- interaction omitted：C 同时依赖 B 和 A×B，当前单父变量候选与无交互诊断未包含交互；
+- heteroscedastic noise：均值 C=3B 不变，但噪声标准差随 |B| 增长；
+- linear homoskedastic control：线性均值、常数噪声负对照。
+
+## 验收指标
+
+- 已知错设机制下相应 probe 的检出率；
+- covered/homoskedastic 控制下各 probe 与 overall 的误报率；
+- unique parent rate 与 inconclusive rate；
+- 诊断状态不得把异方差误标成“父集结构改变”；
+- 所有探针只用训练段估计，在时间留出验证段计算改善；
+- 3 个 probe 的区间采用 97.5% 双侧区间（Bonferroni 分配）。
+
+## 边界
+
+这不是完整的模型适配性证明，也不是一般因果发现。A×B interaction probe 的加性基准显式包含 A 和 B 的主效应，仅用于检验交互项遗漏；噪声模型只检查方差随单个 parent 绝对值变化；未覆盖变量遗漏、任意函数、异方差的所有形式、多重潜变量、反馈和时间自相关。

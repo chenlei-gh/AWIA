@@ -41,3 +41,5 @@ jobs:
         run: python examples/run_mechanism_family_persistence_sweep.py
       - name: Run candidate-family coverage and misspecification audit
         run: python examples/run_candidate_coverage_audit.py
+      - name: Run multi-probe model adequacy audit
+        run: python examples/run_multi_diagnostic_audit.py

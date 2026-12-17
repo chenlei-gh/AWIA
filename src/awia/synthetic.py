@@ -11,7 +11,7 @@ import random
 from typing import Literal
 
 
-Regime = Literal["B_to_C", "A_to_C", "B_to_C_scaled", "B_to_C_nonlinear", "B_to_C_cubic"]
+Regime = Literal["B_to_C", "A_to_C", "B_to_C_scaled", "B_to_C_nonlinear", "B_to_C_cubic", "B_to_C_interaction", "B_to_C_heteroscedastic"]
 
 
 @dataclass(frozen=True)
@@ -68,6 +68,14 @@ class SwitchingCausalWorld:
         B = 2 A + noise_b, unless B is intervened upon.
         C = 0.35 B^3 + 0.5 B + noise_c. The direct parent remains B,
         but the function lies outside the current linear/quadratic candidate grid.
+
+    Regime B_to_C_interaction:
+        B = 2 A + noise_b, unless B is intervened upon.
+        C = 1.5 B + 0.8 A B + noise_c. The mechanism requires an interaction.
+
+    Regime B_to_C_heteroscedastic:
+        B = 2 A + noise_b, unless B is intervened upon.
+        C = 3 B + epsilon, where std(epsilon) grows with |B|.
 
     A randomized intervention on B breaks the observational correlation
     between A and B for that sample. This is necessary because, without
@@ -138,6 +146,13 @@ class SwitchingCausalWorld:
             c_true = b + 2.0 * (b * b - 2.5) + self._noise()
         elif regime == "B_to_C_cubic":
             c_true = 0.35 * (b ** 3) + 0.5 * b + self._noise()
+        elif regime == "B_to_C_interaction":
+            c_true = 1.5 * b + 0.8 * a * b + self._noise()
+        elif regime == "B_to_C_heteroscedastic":
+            hetero_noise = self._rng.gauss(
+                0.0, self.noise_std * (0.25 + 0.6 * abs(b))
+            )
+            c_true = 3.0 * b + hetero_noise
         else:
             raise ValueError(f"Unknown regime: {regime}")
 

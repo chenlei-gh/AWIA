@@ -343,6 +343,7 @@ def audit_polynomial_candidate_coverage(
     train_fraction: float = 0.7,
     minimum_relative_improvement: float = 0.10,
     bootstrap_samples: int = 500,
+    confidence_level: float = 0.95,
     seed: int = 0,
 ) -> FunctionCoverageAudit:
     """Compare declared and diagnostic polynomial families on held-out samples.
@@ -362,6 +363,8 @@ def audit_polynomial_candidate_coverage(
         raise ValueError("minimum_relative_improvement must be in [0, 1)")
     if bootstrap_samples < 100:
         raise ValueError("bootstrap_samples must be at least 100")
+    if not 0.5 < confidence_level < 1.0:
+        raise ValueError("confidence_level must be between 0.5 and 1")
 
     data = list(samples)
     train_size = int(len(data) * train_fraction)
@@ -402,8 +405,9 @@ def audit_polynomial_candidate_coverage(
         mean_gain = sum(paired_improvements[i] for i in indices) / validation_size
         bootstrap_relative.append(mean_gain / max(mean_base, 1e-12))
     bootstrap_relative.sort()
-    ci_low = bootstrap_relative[max(0, int(0.025 * bootstrap_samples))]
-    ci_high = bootstrap_relative[min(bootstrap_samples - 1, int(0.975 * bootstrap_samples))]
+    tail = (1.0 - confidence_level) / 2.0
+    ci_low = bootstrap_relative[max(0, int(tail * bootstrap_samples))]
+    ci_high = bootstrap_relative[min(bootstrap_samples - 1, int((1.0 - tail) * bootstrap_samples))]
 
     if ci_low > minimum_relative_improvement:
         status: CoverageStatus = "misspecified"
@@ -424,4 +428,219 @@ def audit_polynomial_candidate_coverage(
         relative_improvement_ci_low=ci_low,
         relative_improvement_ci_high=ci_high,
         status=status,
+    )
+
+
+@dataclass(frozen=True)
+class InteractionCoverageAudit:
+    train_size: int
+    validation_size: int
+    baseline_validation_mse: float
+    probe_validation_mse: float
+    relative_improvement: float
+    relative_improvement_ci_low: float
+    relative_improvement_ci_high: float
+    status: CoverageStatus
+
+
+def _fit_matrix(rows: Sequence[Sequence[float]], targets: Sequence[float]) -> tuple[float, ...] | None:
+    if not rows or len(rows) != len(targets):
+        return None
+    width = len(rows[0])
+    if any(len(row) != width for row in rows):
+        raise ValueError("design rows must have consistent widths")
+    xtx = [
+        [sum(row[i] * row[j] for row in rows) for j in range(width)]
+        for i in range(width)
+    ]
+    xty = [sum(row[i] * y for row, y in zip(rows, targets)) for i in range(width)]
+    solved = _solve(xtx, xty)
+    return tuple(solved) if solved is not None else None
+
+
+def audit_interaction_coverage(
+    samples: Sequence[Sample],
+    *,
+    train_fraction: float = 0.7,
+    minimum_relative_improvement: float = 0.10,
+    bootstrap_samples: int = 500,
+    confidence_level: float = 0.95,
+    seed: int = 0,
+) -> InteractionCoverageAudit:
+    """Test whether A*B improves a held-out additive two-variable model.
+
+    The baseline includes quadratic main effects for A and B; the probe adds
+    the standardized A*B term. This diagnostic targets interaction omission,
+    not general multi-parent causal discovery.
+    """
+    if not 0.5 <= train_fraction <= 0.9:
+        raise ValueError("train_fraction must be between 0.5 and 0.9")
+    if not 0.0 <= minimum_relative_improvement < 1.0:
+        raise ValueError("minimum_relative_improvement must be in [0, 1)")
+    if bootstrap_samples < 100:
+        raise ValueError("bootstrap_samples must be at least 100")
+    if not 0.5 < confidence_level < 1.0:
+        raise ValueError("confidence_level must be between 0.5 and 1")
+
+    data = list(samples)
+    train_size = int(len(data) * train_fraction)
+    validation_size = len(data) - train_size
+    if train_size < 30 or validation_size < 12:
+        raise ValueError("need at least 30 training and 12 validation samples")
+    train, validation = data[:train_size], data[train_size:]
+
+    mean_a = sum(s.a for s in train) / train_size
+    mean_b = sum(s.b for s in train) / train_size
+    scale_a = math.sqrt(sum((s.a - mean_a) ** 2 for s in train) / train_size)
+    scale_b = math.sqrt(sum((s.b - mean_b) ** 2 for s in train) / train_size)
+    if scale_a < 1e-10 or scale_b < 1e-10:
+        raise ValueError("interaction design has constant input")
+
+    def row(sample: Sample, include_interaction: bool) -> list[float]:
+        a = (sample.a - mean_a) / scale_a
+        b = (sample.b - mean_b) / scale_b
+        features = [1.0, a, a * a, b, b * b]
+        if include_interaction:
+            features.append(a * b)
+        return features
+
+    targets = [s.c for s in train]
+    base_rows = [row(s, False) for s in train]
+    probe_rows = [row(s, True) for s in train]
+    base_fit = _fit_matrix(base_rows, targets)
+    probe_fit = _fit_matrix(probe_rows, targets)
+    if base_fit is None or probe_fit is None:
+        raise ValueError("interaction design matrix is singular")
+
+    base_losses, probe_losses = [], []
+    for sample in validation:
+        base_prediction = sum(c * x for c, x in zip(base_fit, row(sample, False)))
+        probe_prediction = sum(c * x for c, x in zip(probe_fit, row(sample, True)))
+        base_losses.append((sample.c - base_prediction) ** 2)
+        probe_losses.append((sample.c - probe_prediction) ** 2)
+
+    base_mse = sum(base_losses) / validation_size
+    probe_mse = sum(probe_losses) / validation_size
+    relative = (base_mse - probe_mse) / max(base_mse, 1e-12)
+    differences = [a - b for a, b in zip(base_losses, probe_losses)]
+    rng = random.Random(seed)
+    bootstrap = []
+    for _ in range(bootstrap_samples):
+        indices = [rng.randrange(validation_size) for _ in range(validation_size)]
+        base = sum(base_losses[i] for i in indices) / validation_size
+        gain = sum(differences[i] for i in indices) / validation_size
+        bootstrap.append(gain / max(base, 1e-12))
+    bootstrap.sort()
+    tail = (1.0 - confidence_level) / 2.0
+    low = bootstrap[max(0, int(tail * bootstrap_samples))]
+    high = bootstrap[min(bootstrap_samples - 1, int((1.0 - tail) * bootstrap_samples))]
+    if low > minimum_relative_improvement:
+        status: CoverageStatus = "misspecified"
+    elif high < minimum_relative_improvement:
+        status = "not_detected"
+    else:
+        status = "inconclusive"
+    return InteractionCoverageAudit(
+        train_size, validation_size, base_mse, probe_mse, relative, low, high, status
+    )
+
+
+@dataclass(frozen=True)
+class NoiseVarianceAudit:
+    train_size: int
+    validation_size: int
+    constant_variance_validation_nll: float
+    varying_variance_validation_nll: float
+    nll_improvement: float
+    nll_improvement_ci_low: float
+    nll_improvement_ci_high: float
+    status: CoverageStatus
+
+
+def audit_heteroscedastic_noise(
+    samples: Sequence[Sample],
+    parent: Parent,
+    *,
+    mean_degree: int = 2,
+    train_fraction: float = 0.7,
+    minimum_nll_improvement: float = 0.02,
+    bootstrap_samples: int = 500,
+    confidence_level: float = 0.95,
+    seed: int = 0,
+) -> NoiseVarianceAudit:
+    """Test constant versus |parent|-dependent Gaussian residual variance.
+
+    The mean function is fitted first on the training prefix. A quadratic
+    variance probe in standardized |parent| is fitted to training residuals
+    only. Gaussian validation negative log-likelihoods are compared using a
+    paired bootstrap. This is a noise-model diagnostic, not a mean-causal test.
+    """
+    if parent not in {"A", "B"}:
+        raise ValueError("parent must be A or B")
+    if mean_degree < 1:
+        raise ValueError("mean_degree must be positive")
+    if not 0.5 <= train_fraction <= 0.9:
+        raise ValueError("train_fraction must be between 0.5 and 0.9")
+    if minimum_nll_improvement < 0:
+        raise ValueError("minimum_nll_improvement must be non-negative")
+    if bootstrap_samples < 100:
+        raise ValueError("bootstrap_samples must be at least 100")
+    if not 0.5 < confidence_level < 1.0:
+        raise ValueError("confidence_level must be between 0.5 and 1")
+
+    data = list(samples)
+    train_size = int(len(data) * train_fraction)
+    validation_size = len(data) - train_size
+    if train_size < max(4 * (mean_degree + 1), 20) or validation_size < 12:
+        raise ValueError("insufficient training or validation samples")
+    train, validation = data[:train_size], data[train_size:]
+    mean_fit = _fit_standardized_polynomial(train, parent, mean_degree)
+    if mean_fit is None:
+        raise ValueError("mean design matrix is singular")
+
+    _, scale_x, _ = mean_fit
+    xs_train = [abs((getattr(s, parent.lower()) - mean_fit[0]) / scale_x) for s in train]
+    mean_resid = [
+        s.c - _predict_standardized_polynomial(s, parent, mean_fit) for s in train
+    ]
+    squared_resid = [r * r for r in mean_resid]
+    constant_variance = max(sum(squared_resid) / train_size, 1e-8)
+
+    variance_rows = [[1.0, x, x * x] for x in xs_train]
+    variance_fit = _fit_matrix(variance_rows, squared_resid)
+    if variance_fit is None:
+        raise ValueError("variance design matrix is singular")
+
+    base_nll, probe_nll = [], []
+    for sample in validation:
+        residual = sample.c - _predict_standardized_polynomial(sample, parent, mean_fit)
+        x = abs((getattr(sample, parent.lower()) - mean_fit[0]) / scale_x)
+        predicted_variance = max(
+            0.05 * constant_variance,
+            variance_fit[0] + variance_fit[1] * x + variance_fit[2] * x * x,
+        )
+        base_nll.append(0.5 * (math.log(2.0 * math.pi * constant_variance) + residual * residual / constant_variance))
+        probe_nll.append(0.5 * (math.log(2.0 * math.pi * predicted_variance) + residual * residual / predicted_variance))
+
+    base_mean = sum(base_nll) / validation_size
+    probe_mean = sum(probe_nll) / validation_size
+    differences = [a - b for a, b in zip(base_nll, probe_nll)]
+    improvement = base_mean - probe_mean
+    rng = random.Random(seed)
+    bootstrap = []
+    for _ in range(bootstrap_samples):
+        indices = [rng.randrange(validation_size) for _ in range(validation_size)]
+        bootstrap.append(sum(differences[i] for i in indices) / validation_size)
+    bootstrap.sort()
+    tail = (1.0 - confidence_level) / 2.0
+    low = bootstrap[max(0, int(tail * bootstrap_samples))]
+    high = bootstrap[min(bootstrap_samples - 1, int((1.0 - tail) * bootstrap_samples))]
+    if low > minimum_nll_improvement:
+        status: CoverageStatus = "misspecified"
+    elif high < minimum_nll_improvement:
+        status = "not_detected"
+    else:
+        status = "inconclusive"
+    return NoiseVarianceAudit(
+        train_size, validation_size, base_mean, probe_mean, improvement, low, high, status
     )
