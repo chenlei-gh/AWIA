@@ -44,9 +44,9 @@ Vector-HaSH 研究提出基于空间支架的高容量联想和情景记忆模�
 |---|---|---|---|
 | MemGPT / Letta | 工作上下文与外部长期存储的分层管理 | 不把上下文分页包装成新记忆理论 | 经历与结构学习的双通路、可验证重放 |
 | Generative Agents | 自然语言经历流、重要性/近期性/相关性召回、反思形成高层记忆 | 不把摘要、反思和向量检索简单重命名 | 反思是否改善可迁移的世界结构，而非仅改善行为连贯性 |
-| Mem0 | 对话事实提取、增量更新、实体关联和多信号检索；官方 2026 算法报告了 LongMemEval、LoCoMo 等结果 | 不把事实抽取、去重、图关联当作原创 | 结构学习、低频反例保护、模拟证据隔离和因果校准 |
+| Mem0 | v2.2.1 OSS `infer=True` 自动写入采用 ADD-only 抽取/去重/实体关联和语义+BM25+实体检索；`infer=False` 可存原文；update/delete 是独立 API | 不把事实抽取、ADD-only 去重、实体关联和混合召回当作原创；托管平台成绩不可直接归属于 OSS | 结构学习、低频反例保护、模拟证据隔离和因果校准 |
 | Zep / Graphiti | 事件/实体图与双时间语义，支持事实随时间变化和历史查询 | 不把时间图或关系图当作新机制 | 记忆重放是否形成更好的预测和机制抽象 |
-| Hindsight | world facts / experiences / observations / mental models；Retain/Recall/Reflect；语义、BM25、图和时间四路召回；evidence-backed observations | 不把多层记忆、mental models、反思巩固、混合召回当作原创创新 | 实测因果识别校准、主动干预选择、机制有效域传播与模拟证据隔离；见外部审计 |
+| Hindsight | 多层事实/经历/观察/mental models；原文默认可留存；混合召回；observations 证据巩固；based_on 溯源与来源失效 retraction | 不把多层记忆、原文留存、反思巩固、证据撤回、混合召回当作原创创新 | 不是泛化依赖传播，而是机制版本+识别状态+识别条件+有效域的类型化依赖重验证；再测主动干预和模拟隔离 |
 | MemoryAgentBench | 多轮增量场景下测试准确检索、测试时学习、长程理解和选择性遗忘 | 不只测静态问答或单轮召回 | 增加结构迁移、反例学习、因果状态校准和证据污染任务 |
 
 参考：
@@ -57,7 +57,7 @@ Vector-HaSH 研究提出基于空间支架的高容量联想和情景记忆模�
 - [Hindsight (ACL 2026 demo)](https://aclanthology.org/2026.acl-demo.27/)
 - [MemoryAgentBench (ICLR 2026)](https://proceedings.iclr.cc/paper_files/paper/2026/hash/fd1eff9dd295df50a41f2521942fa31d-Abstract.html)
 
-**BM0 结论（2026-12-17 修订）：** Hindsight 已覆盖多层记忆、mental models、反思巩固和混合召回；Letta Code 已覆盖长期经历、可编辑记忆、技能学习和 dreaming。因此不再把这些功能或“模仿人类记忆”本身视为差异化创新。AWIA 的候选差异收窄为机制状态绑定、区分性重放、预测误差驱动巩固、证据有效域传播、主动实验反馈闭环，以及模拟/真实证据隔离。均为待检验假设，不是已证实优势。详见 [外部系统审计](15-biomemory-external-system-audit.md)。
+**BM0 结论（2026-12-17 第二轮源码审计后修订）：** Hindsight 已覆盖多层记忆、mental models、反思巩固、混合召回、原文可选留存，以及基于来源 ID 的派生观察/mental model 证据撤回；Graphiti 已覆盖事实边双时间有效性和矛盾边失效；Mem0 v2.2.1 的 OSS 自动写入是 ADD-only，仍提供显式 update/delete API；Letta Code 已覆盖长期经历、可编辑记忆、技能学习和后台 reflection/dreaming。故不再把这些基础功能或“模仿人类记忆”本身视为差异化创新。AWIA 的候选差异收窄为：识别状态/识别条件约束的机制状态绑定；以区分竞争机制为目标的等预算重放；真实观察/行动/随机干预/模拟轨迹的证据类型隔离；以及带有机制版本、有效域和识别状态语义的下游重验证。均为待检验假设，不是已证实优势。详见 [外部系统审计](15-biomemory-external-system-audit.md)。
 
 ## 3. BioMemory 的对象模型契约
 
