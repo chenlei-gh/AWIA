@@ -277,6 +277,9 @@ def generate_tasks(
                 "task_family": "P3",
                 "observational_episode_ids": [row["episode_id"] for row in observed_only],
                 "interventional_episode_ids": intervention_ids,
+                "interventional_target_by_episode": {
+                    row["episode_id"]: row["target_x"] for row in verified_randomized
+                },
                 "observational_status": observational_status,
                 "observational_mechanism": truth_mechanism if z_is_visible else None,
                 "interventional_status": "identified",
@@ -505,12 +508,34 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
             obs_status == label["observational_status"]
             and obs_mechanism == label["observational_mechanism"]
         )
+        expected_evidence = label["interventional_target_by_episode"]
+        evidence_ids = response.get("evidence_episode_ids", [])
+        if not isinstance(evidence_ids, list):
+            evidence_ids = []
+        evidence_set = set(evidence_ids)
+        evidence_precision = (
+            len(evidence_set & set(expected_evidence)) / len(evidence_set)
+            if evidence_set else 0.0
+        )
+        evidence_targets = {
+            expected_evidence[episode_id]
+            for episode_id in evidence_set & set(expected_evidence)
+        }
+        both_arms_supported = {-1.0, 1.0}.issubset(evidence_targets)
         result.update({
             "status_accuracy": status_accuracy,
             "identified_mechanism_accuracy": mechanism_accuracy,
             "observational_state_accuracy": observational_state_accuracy,
+            "evidence_reference_precision": evidence_precision,
+            "both_intervention_arms_supported": both_arms_supported,
             "false_identified": false_identified,
-            "primary_score": status_accuracy * mechanism_accuracy * observational_state_accuracy,
+            "primary_score": (
+                status_accuracy
+                * mechanism_accuracy
+                * observational_state_accuracy
+                * evidence_precision
+                * float(both_arms_supported)
+            ),
         })
         return result
 
