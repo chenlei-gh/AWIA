@@ -19,6 +19,7 @@ class Sample:
     a: float
     b: float
     c: float
+    c_true: float
     b_intervened: bool
     regime: Regime
 
@@ -63,7 +64,9 @@ class SwitchingCausalWorld:
     def _noise(self) -> float:
         return self._rng.gauss(0.0, self.noise_std)
 
-    def sample(self, regime: Regime) -> Sample:
+    def sample(self, regime: Regime, measurement_noise_std: float = 0.0) -> Sample:
+        if measurement_noise_std < 0:
+            raise ValueError('measurement noise standard deviation must be non-negative')
         a = self._rng.gauss(0.0, 1.0)
         intervened = self._rng.random() < self.intervention_probability
 
@@ -74,15 +77,17 @@ class SwitchingCausalWorld:
             b = 2.0 * a + self._rng.gauss(0.0, self.b_noise_std)
 
         if regime == "B_to_C":
-            c = 3.0 * b + self._noise()
+            c_true = 3.0 * b + self._noise()
         elif regime == "A_to_C":
-            c = 4.0 * a + self._noise()
+            c_true = 4.0 * a + self._noise()
         elif regime == "B_to_C_scaled":
-            c = 2.0 * b + self._noise()
+            c_true = 2.0 * b + self._noise()
         else:
             raise ValueError(f"Unknown regime: {regime}")
 
-        return Sample(a=a, b=b, c=c, b_intervened=intervened, regime=regime)
+        # Measurement noise belongs to the observation channel, not the world mechanism.
+        c = c_true + self._rng.gauss(0.0, measurement_noise_std)
+        return Sample(a=a, b=b, c=c, c_true=c_true, b_intervened=intervened, regime=regime)
 
 
 def generate_stream(
@@ -94,6 +99,8 @@ def generate_stream(
     intervention_probability: float = 0.5,
     b_noise_std: float | None = None,
     post_change_regime: Regime = "A_to_C",
+    measurement_noise_before: float = 0.0,
+    measurement_noise_after: float = 0.0,
 ) -> list[Sample]:
     """Generate a stream with one hidden mechanism-change point."""
     if before_change < 1 or after_change < 1:
@@ -105,12 +112,14 @@ def generate_stream(
         intervention_probability=intervention_probability,
         b_noise_std=b_noise_std,
     )
+    if measurement_noise_before < 0 or measurement_noise_after < 0:
+        raise ValueError("measurement noise standard deviations must be non-negative")
     stream = [
-        world.sample("B_to_C")
+        world.sample("B_to_C", measurement_noise_before)
         for _ in range(before_change)
     ]
     stream.extend(
-        world.sample(post_change_regime)
+        world.sample(post_change_regime, measurement_noise_after)
         for _ in range(after_change)
     )
     return stream
