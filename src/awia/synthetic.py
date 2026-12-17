@@ -45,13 +45,15 @@ class SwitchingCausalWorld:
         seed: int = 0,
         noise_std: float = 0.05,
         intervention_probability: float = 0.5,
+        b_noise_std: float | None = None,
     ) -> None:
-        if noise_std < 0:
-            raise ValueError("noise_std must be non-negative")
+        if noise_std < 0 or (b_noise_std is not None and b_noise_std < 0):
+            raise ValueError("noise standard deviations must be non-negative")
         if not 0.0 <= intervention_probability <= 1.0:
             raise ValueError("intervention_probability must be in [0, 1]")
         self._rng = random.Random(seed)
         self.noise_std = noise_std
+        self.b_noise_std = noise_std if b_noise_std is None else b_noise_std
         self.intervention_probability = intervention_probability
 
     def _noise(self) -> float:
@@ -65,7 +67,7 @@ class SwitchingCausalWorld:
             # Implements a randomized assignment do(B := sampled value).
             b = self._rng.gauss(0.0, 1.0)
         else:
-            b = 2.0 * a + self._noise()
+            b = 2.0 * a + self._rng.gauss(0.0, self.b_noise_std)
 
         if regime == "B_to_C":
             c = 3.0 * b + self._noise()
@@ -84,6 +86,7 @@ def generate_stream(
     after_change: int,
     noise_std: float = 0.05,
     intervention_probability: float = 0.5,
+    b_noise_std: float | None = None,
 ) -> list[Sample]:
     """Generate a stream with one hidden mechanism-change point."""
     if before_change < 1 or after_change < 1:
@@ -93,6 +96,7 @@ def generate_stream(
         seed=seed,
         noise_std=noise_std,
         intervention_probability=intervention_probability,
+        b_noise_std=b_noise_std,
     )
     stream = [
         world.sample("B_to_C")
