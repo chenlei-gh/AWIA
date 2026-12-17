@@ -47,6 +47,7 @@ These are working hypotheses and labels, not established contributions.
 - [Nonlinear mechanism misspecification results](docs/experiments/15-nonlinear-misspecification-results.md)
 - [Environment shift and intervention noncompliance](docs/experiments/16-environment-compliance-control.md)
 - [Environment and noncompliance results](docs/experiments/17-environment-compliance-results.md)
+- [FCI/PAG latent-confounding baseline](docs/experiments/19-fci-pag-baseline.md)
 - [Unified R1 attribution matrix and gate review](docs/experiments/18-r1-attribution-matrix.md)
 - [Research decision log](docs/DECISIONS.md)
 - [Bibliography](references/REFERENCES.bib)
@@ -63,6 +64,7 @@ python examples/run_measurement_noise_control.py
 python examples/run_hidden_confounding_control.py
 python examples/run_nonlinear_misspecification_control.py
 python examples/run_environment_compliance_control.py
+python examples/run_fci_latent_confounding_baseline.py
 ```
 
 The current prototype is deliberately small: it compares a parameter-only model restricted to the original parent B with a model that selects between two known candidate parents A and B using a rolling-window BIC score. The synthetic environment provides randomized interventions on B so the changed mechanism can be distinguished. It does **not** discover arbitrary causal graphs, latent variables, or new mechanism languages.
