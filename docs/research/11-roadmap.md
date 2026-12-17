@@ -117,7 +117,7 @@ G7：至少两个任务族重复出现核心收益；公平预算、统计不确
 
 ## BM — 生物启发记忆研究线（并行主线）
 
-BM0 研究规格见 [BM0 研究设计](13-biological-memory-bm0-design.md)，合成基准见 [AWIA-BM Synthetic 规格](14-biological-memory-benchmark-spec.md)，外部系统审计见 [竞品架构与代码审计](15-biomemory-external-system-audit.md)，可行性实验方案见 [Pilot 计划](16-biomemory-pilot-plan.md)。Hindsight 已覆盖多层记忆、mental models、反思巩固和混合召回；Letta Code 已覆盖长期经历、技能学习和 dreaming。BM 差异化假设已收窄为机制状态绑定、区分性重放、预测误差驱动巩固、证据有效域传播和主动实验反馈。
+BM0 研究规格见 [BM0 研究设计](13-biological-memory-bm0-design.md)，合成基准见 [AWIA-BM Synthetic 规格](14-biological-memory-benchmark-spec.md)，外部系统审计见 [竞品架构与代码审计](15-biomemory-external-system-audit.md)，可行性实验方案见 [Pilot 计划](16-biomemory-pilot-plan.md)。Hindsight 已覆盖多层记忆、原文可选留存、基于来源 ID 的派生知识 retraction、mental models、反思巩固和混合召回；Graphiti 已覆盖事实边双时间有效性与矛盾边失效；Mem0 v2.2.1 OSS 自动写入为 ADD-only 并具备独立 update/delete API；Letta Code 已覆盖长期经历、技能学习和后台 reflection/dreaming。BM 差异假设已收窄为识别状态约束的机制绑定、等预算区分性重放、证据来源类型隔离、机制版本/有效域语义的下游重验证和主动实验反馈。
 
 | 阶段 | 名称 | 核心交付 | 阶段门 |
 |---|---|---|---|
@@ -135,7 +135,7 @@ BM0 研究规格见 [BM0 研究设计](13-biological-memory-bm0-design.md)，合
 4. 记忆可以生成候选、提供上下文和推荐重放对象；它不能单独把相关性变成因果性，也不能绕过 identified / partially_identified / unidentified / model_misspecified 状态门控。
 5. 如果 BM 的单项能力不优于简单 RAG、时间图、现有记忆系统或全上下文基线，保留有效的工程组件，但不宣称生物启发机制带来架构优势。
 
-**当前状态：** BM 是已批准纳入路线图的研究方向。BM0 理论/对象模型、合成基准、第一轮外部系统审计和 Pilot 计划初稿已形成；G-BM0 尚未通过。四个外部系统的官方 release/tag 与 commit SHA 已固定（Hindsight v1.3.2、Mem0 Python v2.2.1、Graphiti v1.0.0、Letta Code v0.34.103），关键入口文件已审查；尚未完成全链路代码审计、安装运行、本地复现和公平比较。没有记忆模块实现或实验优势声明。BM0 规格与 pilot 可继续，BM1 实现必须等待 G-BM0 评审和单独阶段决策。
+**当前状态：** BM 是已批准纳入路线图的研究方向。BM0 理论/对象模型、合成基准、第一轮外部系统审计和 Pilot 计划初稿已形成；G-BM0 尚未通过。四个外部系统的官方 release/tag 与 commit SHA 已固定（Hindsight v1.3.2、Mem0 Python v2.2.1、Graphiti v1.0.0、Letta Code v0.34.103），第二轮已追踪其关键写入/存储/检索/失效或反思路径，详见 [第二轮源码审计](15-biomemory-external-system-audit.md)；尚未完成安装运行、端到端行为复现和公平比较。没有记忆模块实现或实验优势声明。BM0 规格与 pilot 可继续，BM1 实现必须等待 G-BM0 评审和单独阶段决策。
 
 
 ## 统一实验质量门
@@ -149,7 +149,7 @@ BM0 研究规格见 [BM0 研究设计](13-biological-memory-bm0-design.md)，合
 **路线图更新后的研究顺序：**
 
 1. **R2-C2 结果复核：** 核验提交 1a64b2e 对应工作流结果，整理 IID 与 moving-block bootstrap 的 L=5/10/20 对照、区间变化和未决率；保留时间相关数据下的限制。
-2. **BM0 研究设计与审计：** 已完成 BM0 对象/基准初稿、第一轮 Hindsight/Mem0/Graphiti/Letta Code 架构与关键入口审计，并收窄差异化假设。下一步追踪四个固定版本的完整代码路径并运行最小可用基线，再按 [Pilot 计划](16-biomemory-pilot-plan.md) 做小规模可行性实验。此阶段不实现记忆引擎。
+2. **BM0 研究设计与审计：** 已完成 BM0 对象/基准初稿和四个固定 release 的第二轮关键代码路径审计。该轮发现并纠正了 Hindsight 原始文本留存与来源失效 retraction、Graphiti 双时间与矛盾边处理、Mem0 ADD-only 自动写入实现等此前遗漏。下一步仍按优先级先做最小安装/端到端可复现基线，再按 [Pilot 计划](16-biomemory-pilot-plan.md) 做小规模可行性实验。此阶段不实现记忆引擎。
 3. **R2-C2 后续诊断：** 根据复核结果决定是否继续更复杂的遗漏变量与时间依赖诊断，再推进 R2-D 强基线比较。
 4. **BM1–BM4：** 仅在 BM0 阶段门通过并明确实施授权后，逐项验证经历编码、联想检索、重放巩固和记忆基准；不与 R2/R3 的因果识别任务混用指标。
 5. **R3/R4/R5：** 继续主动实验、证据账本/知识有效性和机制表达进化；在 BM5 通过前，记忆仅作为外部研究原型或实验输入，不改变核心机制语义。
