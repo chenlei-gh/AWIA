@@ -13,7 +13,7 @@
 6. 模拟内容与真实证据的隔离；
 7. 对 AWIA 因果状态门控的影响。
 
-生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。当前已有 `src/awia/biomemory_synthetic.py`（数据生成，格式版本 0.7.0）与 `src/awia/biomemory_tasks.py`（当前已实现 P1–P7 任务、独立 evaluator labels、分项 scorer；P8–P9 正在补齐规格），CLI 为 `examples/generate_biomemory_synthetic.py` 和 `examples/score_biomemory_responses.py`。评分器区分真实经验记录与因果效应证据，并对重复事件/证据引用、误报识别和模拟污染设硬门槛。这是结构化评测原型；BM0 全量 CI 已通过，P1–P7 v0.7.0 development/validation 数据质量 Pilot 已通过（[报告](20-biomemory-p1-p7-dev-validation-report.md)），但尚未运行 agent-level 记忆能力 Pilot。
+生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。当前已有 `src/awia/biomemory_synthetic.py`（数据生成，格式版本 0.7.0）与 `src/awia/biomemory_tasks.py`（当前已实现 P1–P7 任务、独立 evaluator labels、分项 scorer；P8–P9 已在 task/scorer v0.3.0 中实现，待完整数据质量回归），CLI 为 `examples/generate_biomemory_synthetic.py` 和 `examples/score_biomemory_responses.py`。评分器区分真实经验记录与因果效应证据，并对重复事件/证据引用、误报识别和模拟污染设硬门槛。这是结构化评测原型；BM0 全量 CI 已通过，P1–P7 v0.7.0 development/validation 数据质量 Pilot 已通过（[报告](20-biomemory-p1-p7-dev-validation-report.md)），但尚未运行 agent-level 记忆能力 Pilot。
 
 ## 1. 最小世界模型
 
