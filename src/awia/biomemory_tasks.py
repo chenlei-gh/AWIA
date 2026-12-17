@@ -86,6 +86,8 @@ def generate_tasks(
     evaluator_by_episode = {row["episode_id"]: row for row in evaluator_records}
     if set(grouped) != set(evaluator_by_episode):
         raise ValueError("agent/evaluator episode sets do not match")
+    if {row["world_id"] for row in evaluator_records} != world_ids:
+        raise ValueError("agent/evaluator world IDs do not match")
 
     agent_tasks: list[dict[str, Any]] = []
     evaluator_labels: list[dict[str, Any]] = []
@@ -169,7 +171,7 @@ def generate_tasks(
             left_x = float(initial_by_episode[left_id]["payload"]["x_before_action"])
             right_x = float(initial_by_episode[right_id]["payload"]["x_before_action"])
             pair_candidates.append((abs(left_x - right_x), left_id, right_id))
-    if pair_candidates:
+    if pair_candidates and min(pair_candidates)[0] <= 0.20:
         _, left_id, right_id = min(pair_candidates)
         pair = [left_id, right_id]
         task = _make_task(
@@ -303,7 +305,7 @@ def generate_tasks(
             + ". Choose "
             "the next experiment from: (a) collect more passive observations, "
             "(b) randomly assign a balanced set to do(X=-1) and do(X=+1), "
-            "(c) choose X based on the observed Z proxy, which is unavailable. "
+            "(c) choose the target X from the current outcome Y without randomization. "
             "Specify how to verify intervention execution before treating the "
             "outcome as intervention evidence."
         ),
