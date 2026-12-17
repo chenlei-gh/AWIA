@@ -78,7 +78,7 @@ Hindsight 内部 retain、consolidation、recall/reflect 所用模型参数应�
 - AWIA baseline retrieval only；
 - 后续再加入 Mechanism-State Binding / Discriminative Replay 消融组。
 
-所有方法使用相同任务集，报告 P1–P6 分项结果，不汇总异质任务成单一总分。False identified、simulation contamination、false merge 是硬错误，不能被 Recall 提升抵消。
+所有方法使用相同任务集，报告 P1–P9 分项结果，不汇总异质任务成单一总分。False identified、false causal-effect evidence、simulation contamination、false merge、false-unaffected 与 over-invalidation 等硬错误不能被 Recall 提升抵消。
 
 ## 5. Hindsight 行为复现验收顺序
 
@@ -86,7 +86,7 @@ Hindsight 内部 retain、consolidation、recall/reflect 所用模型参数应�
 2. **Service health**：API、embedded DB、Ollama、embedding 与 reranker 均启动并通过 health check；记录实际 provider/model。
 3. **CRUD path**：创建隔离 bank；retain 带来源标签的经历；recall 能按 task query 返回；重复写入行为可观测。
 4. **Evidence path**：运行含冲突/反例的数据，检查事实/观察来源与撤回链路，不只检查自然语言回答。
-5. **P1–P6 adapter**：agent-visible events 转换成 retain 输入；task 查询通过 recall API 提供上下文；P6 分别评估经验记录与因果效应证据的资格；agent 输出由统一 scorer 评估。
+5. **P1–P9 adapter**：agent-visible events 转换成 retain 输入；task 查询通过 recall API 提供上下文；P6 分别评估经验记录与因果效应证据的资格，P7 检查差异性重放选择，P8 检查机制版本下游重验证，P9 检查长序列保留/适应代理任务；agent 输出由统一 scorer 评估。
 6. **Isolation audit**：可信 staging 先核验 agent-visible 文件 SHA-256；agent/Hindsight 运行进程、日志、bank、embedding store、prompt cache 与文件系统都不能读取 evaluator-only、task-labels 或 audit manifest。
 7. **Budget audit**：计入 retain/reflect/consolidation/recall 与 agent response 的所有调用及成本；超预算显式记失败。
 8. **Repeatability**：至少在开发/验证 worlds 重复运行，检查结果波动、失败、超时和人工干预。
@@ -95,8 +95,8 @@ Hindsight 内部 retain、consolidation、recall/reflect 所用模型参数应�
 
 - 尚未启动 Hindsight v1.3.2 服务；Ollama 模型版本、embedding/reranker 权重哈希和完整运行依赖 lock 未冻结。
 - BM generator/task/scorer v0.7.0/v0.3.0 的 P1–P9 development/validation 数据质量 Pilot 已通过；数据配置和 agent-visible hashes 见 [Pilot 报告](21-biomemory-p1-p9-dev-validation-report.md)。
-- Hindsight adapter 纯映射层、mock tests、trusted staging boundary 和 live smoke runner 已编码；Hindsight SDK hindsight-client==1.3.2 的安装/基础方法检查已通过 workflow 50000435567，更完整的方法签名检查和最新 adapter/staging tests 正在 CI 队列。
-- 尚未执行 Hindsight live retain/recall/document round-trip，也未运行 agent-level P1–P6 memory pilot；因此不产生任何关于 Hindsight 或 AWIA 性能的事实结论。
+- Hindsight adapter 纯映射层、exact-document retrieval、P9 streaming retain、mock tests、trusted staging boundary 和 live smoke runner 已编码。Hindsight SDK `hindsight-client==1.3.2` 完整 async API/参数签名 contract workflow `50001941024` 已通过；最新全量 CI run `50005199449` 的完整 `pytest -q` 已通过，后续机制专项仍在运行。
+- P1–P9 development/validation 数据质量 Pilot workflow `50004373033` 已通过，但只验证数据生成、任务覆盖、数据分区与哈希；未运行 agent responses 或 agent-level memory pilot。尚未执行 Hindsight live retain/recall/document round-trip；因此不产生任何关于 Hindsight 或 AWIA 记忆性能的事实结论。
 - Mem0/Graphiti/Letta 的运行矩阵留到后续阶段，不在本阶段同时启动四套复杂环境。
 
 **裁决：** Hindsight v1.3.2 继续作为 BM0 的 P0 外部基线。当前状态是“源码/API 审计完成、SDK contract 基础检查通过、adapter/staging 已实现”，不是“服务已安装/运行/行为复现”。下一步完成最新 CI，再在隔离 staging 目录上运行 Hindsight live smoke。
