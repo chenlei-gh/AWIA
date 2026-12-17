@@ -60,7 +60,7 @@ These are working hypotheses and labels, not established contributions.
 - [R2-C1 multi-probe adequacy audit](docs/experiments/29-r2c1-multi-probe-audit.md)
 - [R2-C1 multi-probe results](docs/experiments/30-r2c1-multi-probe-results.md)
 - [R2-C2 omitted-parent probe](docs/experiments/31-r2c2-omitted-parent-probe.md)
-- [R2-A mechanism-cell data model](docs/experiments/21-r2a-mechanism-cell-data-model.md)
+- [R2-C2 omitted-parent results](docs/experiments/32-r2c2-results.md)
 - [Unified R1 attribution matrix and gate review](docs/experiments/18-r1-attribution-matrix.md)
 - [Research decision log](docs/DECISIONS.md)
 - [Bibliography](references/REFERENCES.bib)
@@ -81,8 +81,6 @@ python examples/run_fci_latent_confounding_baseline.py
 python examples/run_mechanism_family_revision.py
 python examples/run_candidate_coverage_audit.py
 python examples/run_multi_diagnostic_audit.py
-python examples/run_candidate_coverage_audit.py
-python examples/run_multi_diagnostic_audit.py
 ```
 
 The current prototype is deliberately small: it compares a parameter-only model restricted to the original parent B with a model that selects between two known candidate parents A and B using a rolling-window BIC score. The synthetic environment provides randomized interventions on B so the changed mechanism can be distinguished. It does **not** discover arbitrary causal graphs, latent variables, or new mechanism languages.
@@ -91,7 +89,7 @@ The current prototype is deliberately small: it compares a parameter-only model 
 
 **R2-C2 — Extend model-adequacy diagnostics beyond the first three probes.**
 
-R2-A mechanism-cell data structures are implemented; R2-B parent/function-family separation has partial support; R2-C has a degree-3 coverage probe; R2-C1 has tested polynomial, interaction, and conditional-noise probes. The current work is limited to controlled low-dimensional synthetic settings. Next: omitted variables, non-Gaussian/heavy-tailed noise, temporal dependence, calibration across environments, and comparison with stronger baselines.
+R2-A mechanism-cell data structures are implemented; R2-B parent/function-family separation has partial support; R2-C1 has controlled polynomial, interaction and conditional-noise probes; R2-C2 has a first omitted-observed-parent probe with 30/30 detection on a controlled additive two-parent mechanism. This is neither latent-confounder discovery nor general causal discovery. Next: more complex omitted-variable structures, non-Gaussian/heavy-tailed noise, temporal dependence, cross-environment calibration and stronger baselines.
 
 Before building a large model, implement a small synthetic nonstationary causal system and compare:
 - fixed-structure online dynamics models;

@@ -41,3 +41,17 @@
 - 不识别潜在共同原因；
 - 不搜索任意多父函数或高阶交互；
 - 仍基于线性高斯合成数据和受控 do(B)。
+
+
+## 专项 CI #4 结果
+
+**Run：** https://github.com/chenlei-gh/AWIA/actions/runs/49960271446  
+**代码提交：** 07d4d989d44e84d1b208f83a20430b83e0ed5ef3  
+**测试：** 42 passed。
+
+- B_and_A_to_C：30/30 额外父变量探针 misspecified；
+- B_to_C：额外父变量 negative-control test 为 not_detected；
+- 噪声 probe 要求 polynomial、additional-parent、interaction 三个均值层 probe 全部 not_detected 后才执行；
+- 完整五场景矩阵见 [R2-C2 结果](32-r2c2-results.md)。
+
+注意：首次 C2 CI #3 因 overall 状态遗漏 additional_parent 失败；已在 07d4d9 修复。上述结果来自修正后专项 CI #4。

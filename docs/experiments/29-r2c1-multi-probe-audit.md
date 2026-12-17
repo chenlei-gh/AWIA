@@ -2,21 +2,23 @@
 
 ## 目标
 
-将 R2-C 的单一 degree-3 probe 扩展为三类独立诊断：
+将 R2-C 的单一 degree-3 probe 扩展为四类诊断：
 1. 多项式高阶项：degree-2 baseline vs degree-3 probe；
 2. 交互项：A/B 二次加性基准 vs 增加标准化 A×B 项；
-3. 噪声模型：常数方差 vs 随 |parent| 变化的对数方差二次模型。
+3. 噪声模型：常数方差 vs 随 |parent| 变化的对数方差二次模型；仅在所有均值探针通过后运行。
+4. 额外父变量：所选单父模型 vs 加入另一个已观测变量的增量项。
 
 三类诊断分别输出 misspecified、not_detected、inconclusive。噪声诊断针对条件方差，不得被解释为均值因果结构变化。
 
 ## 多重探针控制
 
-同一数据集上运行三类探针时，分别使用 confidence_level = 1 - 0.05/3 的 bootstrap 区间。这是 Bonferroni 风格的保守分配；bootstrap 本身的近似误差、验证样本依赖和探针相关性意味着它不是无条件严格的 family-wise error 保证。报告中必须同时给每个探针和 overall status，不能只报一个综合状态。
+同一数据集上运行四类探针时，分别使用 confidence_level = 1 - 0.05/4 的 bootstrap 区间。这是 Bonferroni 风格的保守分配；bootstrap 本身的近似误差、验证样本依赖和探针相关性意味着它不是无条件严格的 family-wise error 保证。报告中必须同时给每个探针和 overall status，不能只报一个综合状态。
 
 ## 合成场景
 
 每场景 30 seeds，变化后审计段 600 样本（70% 训练、30% 验证）：
 - quadratic covered：候选空间包含的二次均值机制；
+- additional parent omitted：C=3B+0.8A+noise，但当前机制候选仅允许一个父变量；
 - interaction omitted：C 同时依赖 B 和 A×B，当前单父变量候选与无交互诊断未包含交互；
 - heteroscedastic noise：均值 C=3B 不变，但噪声标准差随 |B| 增长；
 - linear homoskedastic control：线性均值、常数噪声负对照。
@@ -28,7 +30,7 @@
 - unique parent rate 与 inconclusive rate；
 - 诊断状态不得把异方差误标成“父集结构改变”；
 - 所有探针只用训练段估计，在时间留出验证段计算改善；
-- 3 个 probe 的 confidence_level 设为 1-0.05/3，即约 98.33% 双侧区间（Bonferroni 风格分配）。
+- 4 个 probe 的 confidence_level 设为 1-0.05/4，即约 98.75% 双侧区间（Bonferroni 风格分配）。
 
 ## 边界
 
@@ -65,15 +67,10 @@ CI #111 的单元测试通过，但多探针脚本将 `before_change` 从 100 �
 这不是独立于均值模型的统计保证，而是避免把已知的均值错设错误归因到噪声方差。新增测试分别覆盖 interaction 遗漏后跳过 noise 与异方差场景通过均值探针后执行 noise。
 
 
-## 最终有效专项结果
-
-有效结果以专项 CI #2 为准：<https://github.com/chenlei-gh/AWIA/actions/runs/49959260278>。四场景矩阵和边界见 [R2-C1 结果报告](30-r2c1-multi-probe-results.md)。
-
-多探针脚本严格使用 `stream[600:]`，并断言所有样本属于预期的 post-change regime。噪声探针只在 polynomial 与 interaction 均为 not_detected 时执行。#111 的污染数据结果已作废，不能引用。
 
 
-## 最终有效专项结果
+## R2-C1 / R2-C2 最终诊断顺序
 
-有效结果以专项 CI #2 为准：<https://github.com/chenlei-gh/AWIA/actions/runs/49959260278>。四场景矩阵和边界见 [R2-C1 结果报告](30-r2c1-multi-probe-results.md)。
+四个 probe 使用 confidence_level=1-0.05/4。噪声方差探针仅在以下三个均值层探针均为 not_detected 时运行：polynomial、additional parent、interaction。否则噪声状态记录为 not_run，不解释为同方差或异方差。
 
-多探针脚本严格使用 `stream[600:]`，并断言所有样本属于预期 post-change regime。噪声探针只在 polynomial 与 interaction 均为 not_detected 时执行。CI #111 的污染数据结果已作废。
+R2-C1 的三探针结果见 [实验 30](30-r2c1-multi-probe-results.md)；加入 additional-parent probe 后的五场景结果见 [实验 32](32-r2c2-results.md)。R2-C2 当前只检验另一个已观测变量的线性增量项，不构成潜变量发现或一般多父机制搜索。
