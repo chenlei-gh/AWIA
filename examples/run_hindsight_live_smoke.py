@@ -69,7 +69,7 @@ def _validate_staged_tasks(path: Path, world_id: str) -> None:
         raise ValueError("staged tasks do not contain exactly one P1-P9 task per world")
 
 
-async def _run(args: argparse.Namespace) -> None:
+async def _run(args: argparse.Namespace, safe_manifest: dict[str, Any]) -> None:
     base_url = os.environ.get("HINDSIGHT_BASE_URL")
     if not base_url:
         raise SystemExit("HINDSIGHT_BASE_URL is required")
@@ -166,7 +166,7 @@ def main() -> None:
         actual = hashlib.sha256((args.staging_dir / name).read_bytes()).hexdigest()
         if actual != digest:
             raise SystemExit(f"staged file SHA-256 mismatch: {name}")
-    asyncio.run(_run(args))
+    asyncio.run(_run(args, safe_manifest))
 
 
 if __name__ == "__main__":
