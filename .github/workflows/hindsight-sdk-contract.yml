@@ -9,6 +9,10 @@ on:
       - "examples/check_hindsight_sdk_contract.py"
       - "src/awia/hindsight_adapter.py"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
