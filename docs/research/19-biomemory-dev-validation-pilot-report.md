@@ -1,7 +1,9 @@
 # AWIA-BM development/validation data-quality pilot report
 
 Date: 2026-12-17  
-Status: **PASS — data generation and partition checks only**  
+Status: **PASS — data generation and partition checks only**
+
+Historical note: this is the v0.6.0 P1–P6 pilot report. It is superseded by the [v0.7.0 P1–P7 pilot report](20-biomemory-p1-p7-dev-validation-report.md); retained for audit history.  
 Workflow: [49999984566](https://github.com/chenlei-gh/AWIA/actions/runs/49999984566)  
 Run source commit: `affc22da41632af012ae976db1cb10d1e6bf1755`
 
