@@ -32,6 +32,7 @@ These are working hypotheses and labels, not established contributions.
 - [ATG assessment and bridge questions](docs/theory/03-arithmetic-tensor-geometry.md)
 - [Prototype design and usage](docs/experiments/PROTOTYPE.md)
 - [Benchmark plan](docs/experiments/04-experiment-plan.md)
+- [Initial validation record](docs/experiments/05-initial-validation.md)
 - [Research decision log](docs/DECISIONS.md)
 - [Bibliography](references/REFERENCES.bib)
 
