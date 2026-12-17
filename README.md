@@ -34,6 +34,7 @@ These are working hypotheses and labels, not established contributions.
 - [BioMemory synthetic benchmark specification](docs/research/14-biological-memory-benchmark-spec.md)
 - [BioMemory external systems audit](docs/research/15-biomemory-external-system-audit.md)
 - [BioMemory pilot plan](docs/research/16-biomemory-pilot-plan.md)
+- [BioMemory synthetic generator and data-isolation guide](benchmarks/biomemory_synthetic/README.md)
 - [Final deliverables and acceptance criteria](docs/research/12-final-deliverables.md)
 - [Prior-art and literature map](docs/research/01-prior-art.md)
 - [Mathematical formulation](docs/theory/02-mathematical-formulation.md)
