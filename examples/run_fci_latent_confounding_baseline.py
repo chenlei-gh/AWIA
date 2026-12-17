@@ -1,0 +1,132 @@
+"""Run causal-learn FCI on observational and randomized do(A) regimes."""
+
+from __future__ import annotations
+
+import statistics
+
+import numpy as np
+from causallearn.graph.Endpoint import Endpoint
+from causallearn.search.ConstraintBased.FCI import fci
+
+from awia.synthetic import generate_hidden_confounding_records
+
+
+def edge_between(graph, left: str, right: str):
+    for edge in graph.get_graph_edges():
+        names = {
+            edge.get_node1().get_name(),
+            edge.get_node2().get_name(),
+        }
+        if names == {left, right}:
+            return edge
+    return None
+
+
+def endpoint_at(edge, node_name: str):
+    if edge.get_node1().get_name() == node_name:
+        return edge.get_endpoint1()
+    if edge.get_node2().get_name() == node_name:
+        return edge.get_endpoint2()
+    raise ValueError(f"{node_name} is not incident to the edge")
+
+
+def run_one(seed: int) -> dict[str, bool | int]:
+    observational = generate_hidden_confounding_records(
+        seed=seed,
+        num_samples=1000,
+        intervene_a=False,
+        u_to_a=1.0,
+        u_to_c=2.0,
+        a_noise_std=0.25,
+        c_noise_std=0.05,
+    )
+    randomized_a = generate_hidden_confounding_records(
+        seed=seed + 10_000,
+        num_samples=1000,
+        intervene_a=True,
+        u_to_a=1.0,
+        u_to_c=2.0,
+        a_noise_std=0.25,
+        c_noise_std=0.05,
+    )
+
+    obs_data = np.asarray(
+        [[r.observation.a, r.observation.b, r.observation.c] for r in observational],
+        dtype=float,
+    )
+    do_a_data = np.asarray(
+        [[r.observation.a, r.observation.b, r.observation.c] for r in randomized_a],
+        dtype=float,
+    )
+    obs_graph, _ = fci(
+        obs_data,
+        independence_test_method="fisherz",
+        alpha=0.01,
+        depth=-1,
+        max_path_length=-1,
+        verbose=False,
+        show_progress=False,
+        node_names=["A", "B", "C"],
+    )
+    do_a_graph, _ = fci(
+        do_a_data,
+        independence_test_method="fisherz",
+        alpha=0.01,
+        depth=-1,
+        max_path_length=-1,
+        verbose=False,
+        show_progress=False,
+        node_names=["A", "B", "C"],
+    )
+
+    ac = edge_between(obs_graph, "A", "C")
+    ab = edge_between(obs_graph, "A", "B")
+    bc = edge_between(obs_graph, "B", "C")
+    do_a_ac = edge_between(do_a_graph, "A", "C")
+
+    circle_circle = (
+        ac is not None
+        and endpoint_at(ac, "A") == Endpoint.CIRCLE
+        and endpoint_at(ac, "C") == Endpoint.CIRCLE
+    )
+    directed_a_to_c = (
+        ac is not None
+        and endpoint_at(ac, "A") == Endpoint.TAIL
+        and endpoint_at(ac, "C") == Endpoint.ARROW
+    )
+    possible_latent = (
+        ac is not None
+        and "nl" not in {prop.name for prop in ac.properties}
+    )
+    return {
+        "seed": seed,
+        "observational_ac_edge": ac is not None,
+        "observational_ac_circle_circle": circle_circle,
+        "observational_ac_directed_a_to_c": directed_a_to_c,
+        "observational_ac_possible_latent": possible_latent,
+        "observational_ab_edge": ab is not None,
+        "observational_bc_edge": bc is not None,
+        "do_a_ac_edge": do_a_ac is not None,
+    }
+
+
+if __name__ == "__main__":
+    rows = [run_one(seed) for seed in range(30)]
+    rate = lambda key: sum(bool(row[key]) for row in rows) / len(rows)
+    print("| seeds | observational A-C adjacency | observational A o-o C | observational possible-latent flag | A-B adjacency | B-C adjacency | do(A) A-C adjacency absent |")
+    print("|---:|---:|---:|---:|---:|---:|---:|")
+    print(
+        f"| {len(rows)} | {rate('observational_ac_edge'):.2f} | "
+        f"{rate('observational_ac_circle_circle'):.2f} | "
+        f"{rate('observational_ac_possible_latent'):.2f} | "
+        f"{rate('observational_ab_edge'):.2f} | "
+        f"{rate('observational_bc_edge'):.2f} | "
+        f"{1.0 - rate('do_a_ac_edge'):.2f} |"
+    )
+
+    if rate("observational_ac_edge") < 0.9:
+        raise SystemExit("FCI failed to recover the strong A-C adjacency in the observational condition")
+    if rate("observational_ac_directed_a_to_c") > 0.1:
+        raise SystemExit("FCI over-oriented A -> C in a two-variable confounding ambiguity")
+    if 1.0 - rate("do_a_ac_edge") < 0.9:
+        raise SystemExit("FCI did not remove A-C adjacency in the randomized do(A) condition")
