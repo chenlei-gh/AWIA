@@ -36,3 +36,8 @@ Consensus 是有界候选空间内的预测候选共识，不是因果识别结�
 GitHub Actions run #98：非线性场景父集 B 保持率 1.00、最终 quadratic 率 1.00、父集修订 0.00、函数族修订 1.67；真实结构变化最终 A-parent 率 1.00、最终 linear 率 0.97、父集修订 1.00、函数族修订 2.73；观察等价父变量未决率 1.00、linear-family consensus 率 0.87。固定线性 B 基线 latent MSE 85.7624，机制族模型 latent MSE 6.5385。
 
 R2-B 当前为部分支持，稳定性仍需阈值敏感性分析。
+
+
+## R2-B1 阈值敏感性结论
+
+CI #99 比较 delta={2,4,8}，20 paired seeds。delta=2 的变化前 linear consensus 率 0.80，B→A 结构变化后 linear consensus 率 1.00；delta=8 虽将函数族修订次数降为 0，但变化前和结构变化后的 linear consensus 率都降为 0。故保留 delta=2，不以扩大未决区间换取表面稳定。完整矩阵见实验 24。
