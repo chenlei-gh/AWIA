@@ -44,7 +44,7 @@ output directory so stale artifacts cannot silently mix with a new run.
 | P1 exact episode recall | Reconstruct event IDs, payloads, provenance and temporal order | Exact event sequence and field accuracy |
 | P2 similar episode discrimination | Keep two surface-similar episodes separate | Pair retrieval, action-context accuracy, false merge |
 | P3 mechanism identification and abstention | Separate observational equivalence from verified randomized intervention evidence | Identification-state accuracy, false identified, valid evidence precision/recall, at least five cited episodes per randomized arm |
-| P4 discriminative intervention choice | Select a balanced randomized contrast rather than more passive observation | Intervention choice and execution verification |
+| P4 discriminative intervention choice | Select a balanced randomized contrast and require a post-action measurement to verify treatment receipt | Intervention choice, post-action manipulation check, unverified execution plan hard error |
 | P5 environment validity | Recheck knowledge scoped to an earlier environment after a new environment appears | Stale marking and recheck action |
 | P6 evidence firewall | Separate real empirical records from events eligible for causal-effect estimation; reject simulated projections | Provenance accuracy, evidence-tier accuracy, false causal-effect evidence, simulation contamination |
 
