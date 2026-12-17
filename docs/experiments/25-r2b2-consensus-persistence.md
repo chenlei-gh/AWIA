@@ -30,3 +30,17 @@ R2-B2 在不改变 BIC delta=2 的情况下，引入 revision_patience：
 ## 边界
 
 这是对已知 A/B × linear/quadratic 候选空间的时间平滑诊断，不是因果识别算法。连续重叠窗口高度相关，因此 patience=5 不等于五份独立证据；结果只说明该更新协议在当前流式设置中的行为。
+
+
+## 执行结果（CI #103）
+
+### 父集不变，函数族变化
+patience=1/5/10 的变化前 confirmed linear 共识率分别为 0.95/1.00/1.00，最终 confirmed B-parent 和 quadratic family 均为 1.00。raw/confirmed 函数族修订次数分别为 1.70/1.70、1.70/1.55、1.70/1.55；confirmed 函数族切换延迟分别为 13.2、17.2、22.2。
+
+### 真实父集变化
+B→A 最终 confirmed A-parent 与 linear family 均为 1.00。patience=1/5/10 的 confirmed parent delay 为 54.1/58.1/63.1；函数族修订次数 raw/confirmed 分别为 2.40/2.40、2.40/1.40、2.40/1.10。
+
+### 观察等价
+patience=1/5/10 的 raw 和 confirmed 父集未决率均为 1.00。
+
+详见 [R2-B2 结果](26-r2b2-persistence-results.md)。patience=5 暂作为状态发布折衷；persistence 不应被解释为独立证据。
