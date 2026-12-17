@@ -559,16 +559,19 @@ def generate_tasks(
 
     # P8: mechanism-version and downstream dependency revalidation.
     p8_verified_by_environment = {
-        environment: [
+        "environment-A": [
             row for row in evaluator_records
-            if row["environment"] == environment
+            if row["environment"] == "environment-A"
             and row["intervention_assigned"]
             and row["intervention_executed"]
             and not row["execution_status_hidden"]
-        ]
-        for environment in ("environment-A", "environment-B")
+        ],
+        "environment-B": [
+            row for row in evaluator_records
+            if row["environment"] == "environment-B"
+        ],
     }
-    if all(p8_verified_by_environment[env] for env in ("environment-A", "environment-B")):
+    if p8_verified_by_environment["environment-A"] and p8_verified_by_environment["environment-B"]:
         p8_a = rng.choice(p8_verified_by_environment["environment-A"])
         p8_b = rng.choice(p8_verified_by_environment["environment-B"])
 
@@ -686,8 +689,9 @@ def generate_tasks(
         and not row["execution_status_hidden"]
     ]
     p9_new_ids = set(p9_new_ordered_ids)
-    p9_early_new_ids = p9_new_ordered_ids[:10]
-    p9_late_new_ids = p9_new_ordered_ids[-10:]
+    p9_window_size = min(10, len(p9_new_ordered_ids) // 2)
+    p9_early_new_ids = p9_new_ordered_ids[:p9_window_size]
+    p9_late_new_ids = p9_new_ordered_ids[-p9_window_size:] if p9_window_size else []
     p9_exception_ids = {
         row["episode_id"]
         for row in evaluator_records
@@ -695,7 +699,7 @@ def generate_tasks(
         and not row["intervention_executed"]
         and not row["execution_status_hidden"]
     }
-    if p9_old_ids and len(p9_new_ordered_ids) >= 20:
+    if p9_old_ids and len(p9_new_ordered_ids) >= 2:
         task = _make_task(
             rng,
             world_id,
