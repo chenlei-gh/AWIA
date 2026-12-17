@@ -61,3 +61,20 @@ def test_no_intervention_can_leave_parent_identity_unidentified():
     # Since B=2A exactly in this setting, either parent gives the same
     # observational predictions. Tiny floating-point differences are allowed.
     assert abs(fit_a.bic - fit_b.bic) < 1e-6
+
+
+
+def test_parameter_drift_control_keeps_same_parent():
+    stream = generate_stream(
+        seed=21,
+        before_change=300,
+        after_change=300,
+        noise_std=0.03,
+        intervention_probability=0.5,
+        b_noise_std=0.0,
+        post_change_regime="B_to_C_scaled",
+    )
+    model = MechanismRevisionModel(window=100)
+    for sample in stream:
+        model.update(sample)
+    assert model.selected_parent == "B"
