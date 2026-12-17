@@ -139,6 +139,7 @@ Causal-effect evidence:
 ## 7. Adapter 的验证门
 
 编码后必须新增 mock + live integration tests：
+0. 在可信 staging/evaluator 边界校验 audit manifest 中每个 agent-visible 文件的 SHA-256；校验后只将 agent-visible/events 与 agent-visible/tasks 目录挂载给 agent/Hindsight。evaluator-only、task-labels 和 audit manifest 不得挂载、复制进 bank、索引或 prompt；hash manifest 本身也只留在可信侧；
 1. 同 event 重复 retain 同一 document_id 不产生重复 document；
 2. 不同 event 使用不同 document_id，不同 event metadata 不串写；
 3. metadata 在 Recall result 中返回，且值均为字符串；
