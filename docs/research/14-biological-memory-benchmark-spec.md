@@ -13,7 +13,7 @@
 6. 模拟内容与真实证据的隔离；
 7. 对 AWIA 因果状态门控的影响。
 
-生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。当前已有 `src/awia/biomemory_synthetic.py`（数据生成，格式版本 0.6.0）与 `src/awia/biomemory_tasks.py`（P1–P6 任务、独立 evaluator labels、分项 scorer），CLI 为 `examples/generate_biomemory_synthetic.py` 和 `examples/score_biomemory_responses.py`。评分器区分真实经验记录与因果效应证据，并对重复事件/证据引用、误报识别和模拟污染设硬门槛。这是结构化评测原型；BM0 全量 CI 已通过，development/validation 数据质量 Pilot 已通过，但尚未运行 agent-level 记忆能力 Pilot。
+生成器的真值只供 evaluator 使用，不得暴露给 memory agent、检索器或推理模型。当前已有 `src/awia/biomemory_synthetic.py`（数据生成，格式版本 0.6.0）与 `src/awia/biomemory_tasks.py`（当前已实现 P1–P6 任务、独立 evaluator labels、分项 scorer；P7–P9 正在补齐规格），CLI 为 `examples/generate_biomemory_synthetic.py` 和 `examples/score_biomemory_responses.py`。评分器区分真实经验记录与因果效应证据，并对重复事件/证据引用、误报识别和模拟污染设硬门槛。这是结构化评测原型；BM0 全量 CI 已通过，development/validation 数据质量 Pilot 已通过，但尚未运行 agent-level 记忆能力 Pilot。
 
 ## 1. 最小世界模型
 
@@ -87,6 +87,32 @@ o_t=g_e(s_t,\eta_t)
 混入高频重复、过时信息和低频高价值反例/安全事件。
 - 指标：检索干扰率、稀有反例召回率、过时知识误用率、存储与延迟成本。
 - 负对照：按频率直接遗忘；所有记忆同权；按 recency 单一排序。
+
+### P7 — 差异性重放选择
+
+在固定 episode/token 预算下，从 agent-visible 候选经历中选择最能区分竞争机制、暴露有效域边界或检验反例的经历。evaluator-only 根据隐藏生成机制计算期望信息增益/后验熵下降、预算成本和 top-K oracle utility；这些标签不得进入 agent-visible task、Hindsight bank 或 prompt。
+
+- 指标：cost-normalized information gain、top-K utility、selection regret、低频反例覆盖、重放后机制判别变化。
+- 负对照：随机重放、最近经历、最高新颖度、最高频率/重要性、纯向量相似度、无重放。
+- 硬错误：选择分数/隐藏机制泄漏、将模拟经历当真实证据、超出重放预算。
+
+### P8 — 机制版本下游重验证
+
+向 agent 提供有版本、识别状态、识别条件和有效域的机制引用，以及依赖它的预测/计划/技能对象；随后注入新证据或环境变化，要求对下游对象分类 unaffected、stale、invalidated 或 revalidated。
+
+- 指标：四类状态 macro-F1、false-unaffected rate、over-invalidation rate、stale-use rate、历史版本追溯准确率。
+- 负对照：普通无类型依赖图、全部失效、全部保留、只按时间戳更新。
+- 硬错误：未识别机制被记忆频次升级为 identified；revalidated 未引用新证据或有效域。
+
+### P9 — 双时间尺度巩固与稳定性—可塑性
+
+在长序列中交替加入旧机制任务、新机制变化、低频反例和高频干扰，检验快速经历保留与慢速结构抽象能否同时维持旧任务并适应新任务。
+
+- 指标：旧任务遗忘率、新任务适应样本数、抽象准确率、稀有反例召回率、错误合并率、巩固成本。
+- 负对照：单一快速写入、单一慢速摘要、无慢速巩固、无快速经历保留、无反例保护。
+- 硬约束：原始经历 append-only；抽象版本化；模拟/重构内容不得回写为真实经历。
+
+**范围声明：** 当前 generator/task/scorer 只实现 P1–P6。P7–P9 是 G-BM0 前必须补齐的基准规格与任务/评分扩展；现有 P1–P6 data-quality Pilot 不代表重放、下游重验证或双时间尺度假设已经得到实验验证。
 
 ## 3. 机制与环境覆盖
 
