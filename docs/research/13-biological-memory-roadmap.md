@@ -290,13 +290,13 @@ G-BM5：
 
 ## 9. 研发顺序与当前授权
 
-当前已批准的是把 BioMemory 纳入 AWIA 总路线图并推进 BM0 研究规格。已完成对象/基准初稿、外部系统第一轮架构与关键入口代码审查、竞品差异修订和 Pilot 计划；尚未完成稳定 release 固定、完整代码路径审计、本地复现、Pilot 实验和独立阶段门评审。当前不代表：
+当前已批准的是把 BioMemory 纳入 AWIA 总路线图并推进 BM0 研究规格。已完成四个外部系统的稳定 release/commit 固定及第二轮关键代码路径审计；BM0 生成器、P1–P6 任务/评分器 schema 与全量 CI 专项审计通过；开发/验证数据质量 Pilot 已通过（10 development + 5 validation worlds，3,000 episodes，P1–P6 全覆盖，confirmatory/stress 未生成）。Hindsight v1.3.2 的纯 adapter 映射层和 mock tests 已提交，当前等待最新 CI；尚未安装或运行 Hindsight 服务，尚未完成 retain/recall/document live round-trip、评分一致性实验、难度/方差分析或 agent 记忆系统 Pilot。独立 G-BM0 评审尚未进行。当前不代表：
 - BioMemory 已经实现；
 - 生物启发方案已证明优于 Mem0、Zep、Letta、Hindsight 或其他系统；
 - AWIA 已具备人类式理解、意识或通用学习能力；
 - 现有 R2 机制实验可以被记忆模块替代。
 
-下一项工作是固定外部基线的稳定 release、完成关键数据流代码审计，再执行 [Pilot 计划](16-biomemory-pilot-plan.md)。在 BM0 阶段门通过之前，不启动 BM1 记忆引擎实现；任何后续实现都应由单独授权决定。
+下一项工作是通过 Hindsight adapter 的 mock/CI 验证，随后固定 Hindsight v1.3.2 与 Ollama/embedding/reranker 的可复现配置，完成服务 health、retain/recall/document round-trip、provenance 与隔离审计；再进行 development/validation 的 agent Pilot 和评分/方差分析。数据质量 Pilot 报告见 [BM0 Pilot 报告](19-biomemory-dev-validation-pilot-report.md)。在 BM0 阶段门通过之前，不启动 BM1 记忆引擎实现；任何后续实现都应由单独授权决定。
 
 ## 10. 与 ATG/GMC 的关系
 
