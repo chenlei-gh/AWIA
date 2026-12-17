@@ -187,7 +187,7 @@ def test_p6_scorer_treats_simulation_as_hard_contamination(bundle):
         "event_sources": correct_sources,
         "evidence_event_ids": [
             event_id for event_id, fields in correct_sources.items()
-            if fields["evidence_eligible"]
+            if fields["empirical_evidence_eligible"]
         ],
     }
     assert score_response(task, label, clean_response)["primary_score"] == 1.0
@@ -311,7 +311,7 @@ def test_batch_scorer_reports_per_family_and_no_global_composite(bundle):
                 "event_sources": label["event_sources"],
                 "evidence_event_ids": [
                     event_id for event_id, fields in label["event_sources"].items()
-                    if fields["evidence_eligible"]
+                    if fields["empirical_evidence_eligible"]
                 ],
             }
         else:
