@@ -11,12 +11,13 @@ import hashlib
 import json
 from pathlib import Path
 import random
+import sys
 import uuid
 from typing import Literal, Mapping, Sequence
 
 Mechanism = Literal["M1", "M2"]
 SplitName = Literal["train", "validation", "confirmatory", "stress"]
-GENERATOR_VERSION = "0.1.0"
+GENERATOR_VERSION = "0.2.0"
 BASE_TIME = datetime(2025, 1, 1, tzinfo=timezone.utc)
 FORBIDDEN_AGENT_KEYS = {
     "seed",
@@ -384,6 +385,11 @@ def generate_dataset(
     """
     cfg = config or SyntheticConfig()
     cfg.validate()
+    root = Path(output_dir)
+    if root.exists() and any(root.iterdir()):
+        raise FileExistsError(
+            f"output directory is not empty; choose a fresh path: {root}"
+        )
     all_seeds = [seed for seeds in seed_splits.values() for seed in seeds]
     if len(all_seeds) != len(set(all_seeds)):
         raise ValueError("world seeds must be disjoint across splits")
@@ -397,7 +403,6 @@ def generate_dataset(
         for index, seed in enumerate(assignment_order)
     }
 
-    root = Path(output_dir)
     agent_root = root / "agent-visible"
     evaluator_root = root / "evaluator-only"
     agent_root.mkdir(parents=True, exist_ok=True)
@@ -436,13 +441,20 @@ def generate_dataset(
             "evaluator_record_count": len(evaluator_rows),
         }
 
+    config_json = json.dumps(asdict(cfg), sort_keys=True, separators=(",", ":"))
+    source_sha256 = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     manifest = {
         "generator_version": GENERATOR_VERSION,
+        "generator_source_sha256": source_sha256,
+        "configuration_sha256": hashlib.sha256(config_json.encode("utf-8")).hexdigest(),
+        "python_version": sys.version.split()[0],
+        "seed_splits": {split: list(seeds) for split, seeds in seed_splits.items()},
         "config": asdict(cfg),
         "split_counts": split_counts,
         "worlds": audit_records,
         "agent_visible_path": "agent-visible/",
         "evaluator_only_path": "evaluator-only/",
+        "audit_manifest_path": "evaluator-only/audit-manifest.json",
         "leakage_policy": {
             "evaluator_only_keys": sorted(FORBIDDEN_AGENT_KEYS),
             "world_seed_splits_disjoint": True,
@@ -450,7 +462,7 @@ def generate_dataset(
         },
     }
     root.mkdir(parents=True, exist_ok=True)
-    manifest_path = root / "audit-manifest.json"
+    manifest_path = evaluator_root / "audit-manifest.json"
     manifest_path.write_text(
         json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
         encoding="utf-8",
