@@ -1,4 +1,4 @@
-"""R2-C1: multiple functional-form and noise-model diagnostics."""
+"""R2-C2: multi-probe adequacy audit across Gaussian and non-Gaussian noise."""
 from __future__ import annotations
 import statistics
 from awia.mechanism_models import (
@@ -10,15 +10,16 @@ from awia.mechanism_models import (
 )
 from awia.synthetic import generate_stream
 
-# Three probe families share a Bonferroni-adjusted confidence allocation.
+# Four probe families share a Bonferroni-adjusted confidence allocation.
 CONFIDENCE = 1.0 - 0.05 / 4.0
 SEEDS = range(30)
 
 
-def audit_stream(seed: int, regime: str):
+def audit_stream(seed: int, regime: str, noise_distribution: str = "gaussian"):
     stream = generate_stream(
         seed=seed, before_change=600, after_change=600, noise_std=0.05,
         intervention_probability=0.5, b_noise_std=0.0, post_change_regime=regime,
+        noise_distribution=noise_distribution,
     )
     # Keep the audit strictly inside the post-change regime. The pre-change
     # segment is deliberately excluded from training and validation.
@@ -92,16 +93,19 @@ def rate(rows, key, value):
 
 if __name__ == "__main__":
     scenarios = (
-        ("quadratic covered", "B_to_C_nonlinear"),
-        ("additional parent omitted", "B_and_A_to_C"),
-        ("interaction omitted", "B_to_C_interaction"),
-        ("heteroscedastic noise", "B_to_C_heteroscedastic"),
-        ("linear homoskedastic control", "B_to_C"),
+        ("quadratic covered", "B_to_C_nonlinear", "gaussian"),
+        ("additional parent omitted", "B_and_A_to_C", "gaussian"),
+        ("interaction omitted", "B_to_C_interaction", "gaussian"),
+        ("heteroscedastic noise", "B_to_C_heteroscedastic", "gaussian"),
+        ("linear homoskedastic control", "B_to_C", "gaussian"),
+        ("Laplace homoskedastic", "B_to_C", "laplace"),
+        ("Student-t3 homoskedastic", "B_to_C", "student_t3"),
+        ("Student-t3 heteroscedastic", "B_to_C_heteroscedastic", "student_t3"),
     )
     print("| truth | seeds | unique parent rate | polynomial misspecified | additional parent misspecified | interaction misspecified | noise probe run | noise misspecified | overall misspecified | overall inconclusive |")
     print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
-    for label, regime in scenarios:
-        rows = [audit_stream(seed, regime) for seed in SEEDS]
+    for label, regime, noise_distribution in scenarios:
+        rows = [audit_stream(seed, regime, noise_distribution) for seed in SEEDS]
         print(
             f"| {label} | {len(rows)} | {rate(rows, 'parent_unique', True):.2f} | "
             f"{rate(rows, 'polynomial', 'misspecified'):.2f} | "

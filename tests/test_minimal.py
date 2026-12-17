@@ -765,3 +765,53 @@ def test_multi_probe_defers_noise_after_an_additional_parent_is_found():
     assert result["noise_ran"] is False
     assert result["noise"] == "not_run"
     assert result["overall"] == "misspecified"
+
+
+def test_noise_distribution_generators_are_seeded_and_distinct():
+    def residuals(distribution: str):
+        stream = generate_stream(
+            seed=710, before_change=1, after_change=5000, noise_std=1.0,
+            intervention_probability=0.0, b_noise_std=0.0,
+            post_change_regime="B_to_C", noise_distribution=distribution,
+        )
+        return [sample.c_true - 3.0 * sample.b for sample in stream[1:]]
+
+    laplace_first = residuals("laplace")
+    laplace_second = residuals("laplace")
+    gaussian = residuals("gaussian")
+    assert laplace_first == laplace_second
+    assert abs(sum(laplace_first) / len(laplace_first)) < 0.08
+    assert abs(sum(gaussian) / len(gaussian)) < 0.08
+    laplace_kurtosis = (
+        sum(value**4 for value in laplace_first) / len(laplace_first)
+    ) / (
+        (sum(value**2 for value in laplace_first) / len(laplace_first)) ** 2
+    )
+    gaussian_kurtosis = (
+        sum(value**4 for value in gaussian) / len(gaussian)
+    ) / (
+        (sum(value**2 for value in gaussian) / len(gaussian)) ** 2
+    )
+    assert laplace_kurtosis > gaussian_kurtosis + 0.8
+
+
+def test_student_t3_noise_is_standardized_and_heavy_tailed():
+    stream = generate_stream(
+        seed=711, before_change=1, after_change=6000, noise_std=1.0,
+        intervention_probability=0.0, b_noise_std=0.0,
+        post_change_regime="B_to_C", noise_distribution="student_t3",
+    )
+    residuals = [sample.c_true - 3.0 * sample.b for sample in stream[1:]]
+    mean = sum(residuals) / len(residuals)
+    variance = sum((value - mean) ** 2 for value in residuals) / len(residuals)
+    assert abs(mean) < 0.12
+    assert 0.75 < variance < 1.35
+
+
+def test_multi_probe_accepts_non_gaussian_noise_scenarios():
+    from examples.run_multi_diagnostic_audit import audit_stream
+
+    laplace = audit_stream(712, "B_to_C", noise_distribution="laplace")
+    student_t = audit_stream(713, "B_to_C", noise_distribution="student_t3")
+    assert laplace["parent_unique"] is True
+    assert student_t["parent_unique"] is True

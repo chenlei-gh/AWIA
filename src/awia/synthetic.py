@@ -12,6 +12,7 @@ from typing import Literal
 
 
 Regime = Literal["B_to_C", "A_to_C", "B_to_C_scaled", "B_to_C_nonlinear", "B_to_C_cubic", "B_to_C_interaction", "B_to_C_heteroscedastic", "B_and_A_to_C"]
+NoiseDistribution = Literal["gaussian", "laplace", "student_t3"]
 
 
 @dataclass(frozen=True)
@@ -95,6 +96,7 @@ class SwitchingCausalWorld:
         b_noise_std: float | None = None,
         intervention_compliance: float = 1.0,
         intervention_target_mean: float = 0.0,
+        noise_distribution: NoiseDistribution = "gaussian",
     ) -> None:
         if noise_std < 0 or (b_noise_std is not None and b_noise_std < 0):
             raise ValueError("noise standard deviations must be non-negative")
@@ -111,9 +113,35 @@ class SwitchingCausalWorld:
         self.intervention_probability = intervention_probability
         self.intervention_compliance = intervention_compliance
         self.intervention_target_mean = intervention_target_mean
+        if noise_distribution not in {"gaussian", "laplace", "student_t3"}:
+            raise ValueError("noise_distribution must be gaussian, laplace, or student_t3")
+        self.noise_distribution = noise_distribution
+
+    def _draw_noise(self, std_dev: float) -> float:
+        """Draw zero-mean noise with the requested standard deviation.
+
+        student_t3 has three degrees of freedom and is scaled to unit variance;
+        its fourth moment is infinite, making it a useful heavy-tail stress test.
+        """
+        if std_dev < 0:
+            raise ValueError("noise standard deviation must be non-negative")
+        if self.noise_distribution == "gaussian":
+            return self._rng.gauss(0.0, std_dev)
+        if self.noise_distribution == "laplace":
+            unit_variance_draw = (
+                self._rng.expovariate(1.0) - self._rng.expovariate(1.0)
+            ) / (2.0**0.5)
+            return std_dev * unit_variance_draw
+
+        # Standardized Student-t(3): divide by sqrt(ChiSquare(3)/3)
+        # then multiply by sqrt((3-2)/3) to obtain unit variance.
+        gaussian = self._rng.gauss(0.0, 1.0)
+        chi_square = self._rng.gammavariate(1.5, 2.0)
+        standardized = gaussian / (chi_square / 3.0) ** 0.5 / (3.0**0.5)
+        return std_dev * standardized
 
     def _noise(self) -> float:
-        return self._rng.gauss(0.0, self.noise_std)
+        return self._draw_noise(self.noise_std)
 
     def sample(
         self,
@@ -153,8 +181,8 @@ class SwitchingCausalWorld:
         elif regime == "B_to_C_interaction":
             c_true = 1.5 * b + 0.8 * a * b + self._noise()
         elif regime == "B_to_C_heteroscedastic":
-            hetero_noise = self._rng.gauss(
-                0.0, self.noise_std * (0.25 + 0.6 * abs(b))
+            hetero_noise = self._draw_noise(
+                self.noise_std * (0.25 + 0.6 * abs(b))
             )
             c_true = 3.0 * b + hetero_noise
         elif regime == "B_and_A_to_C":
@@ -195,6 +223,7 @@ def generate_stream(
     a_mean_after: float = 0.0,
     intervention_compliance: float = 1.0,
     intervention_target_mean: float = 0.0,
+    noise_distribution: NoiseDistribution = "gaussian",
 ) -> list[Sample]:
     """Generate a stream with one hidden mechanism-change point."""
     if before_change < 1 or after_change < 1:
@@ -207,6 +236,7 @@ def generate_stream(
         b_noise_std=b_noise_std,
         intervention_compliance=intervention_compliance,
         intervention_target_mean=intervention_target_mean,
+        noise_distribution=noise_distribution,
     )
     if measurement_noise_before < 0 or measurement_noise_after < 0:
         raise ValueError("measurement noise standard deviations must be non-negative")
