@@ -17,3 +17,5 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[dev]"
       - run: python -m pytest -q
+      - name: Run first benchmark smoke test
+        run: python examples/run_first_benchmark.py
