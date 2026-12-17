@@ -28,7 +28,7 @@
 - unique parent rate 与 inconclusive rate；
 - 诊断状态不得把异方差误标成“父集结构改变”；
 - 所有探针只用训练段估计，在时间留出验证段计算改善；
-- 3 个 probe 的区间采用 97.5% 双侧区间（Bonferroni 分配）。
+- 3 个 probe 的 confidence_level 设为 1-0.05/3，即约 98.33% 双侧区间（Bonferroni 风格分配）。
 
 ## 边界
 
@@ -63,3 +63,10 @@ CI #111 的单元测试通过，但多探针脚本将 `before_change` 从 100 �
 4. overall 仍保留均值探针发现的 misspecified；如果没有明确 misspecification 但有未决探针，则 overall 为 inconclusive。
 
 这不是独立于均值模型的统计保证，而是避免把已知的均值错设错误归因到噪声方差。新增测试分别覆盖 interaction 遗漏后跳过 noise 与异方差场景通过均值探针后执行 noise。
+
+
+## 最终有效专项结果
+
+有效结果以专项 CI #2 为准：<https://github.com/chenlei-gh/AWIA/actions/runs/49959260278>。四场景矩阵和边界见 [R2-C1 结果报告](30-r2c1-multi-probe-results.md)。
+
+多探针脚本严格使用 `stream[600:]`，并断言所有样本属于预期的 post-change regime。噪声探针只在 polynomial 与 interaction 均为 not_detected 时执行。#111 的污染数据结果已作废，不能引用。
