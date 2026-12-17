@@ -9,6 +9,10 @@ on:
       - "src/awia/biomemory_synthetic.py"
       - "src/awia/biomemory_tasks.py"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
