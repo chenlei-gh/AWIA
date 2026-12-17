@@ -77,24 +77,34 @@ async def _run(args: argparse.Namespace, safe_manifest: dict[str, Any]) -> None:
     ]
     validate_agent_visible(episode_events)
 
-    bank_id = bank_id_for_world(world_id)
-    await ensure_world_bank(client, world_id)
+    bank_namespace = safe_manifest.get("bank_namespace")
+    try:
+        uuid.UUID(bank_namespace)
+    except (ValueError, AttributeError, TypeError) as exc:
+        raise ValueError("staging manifest has an invalid bank_namespace") from exc
+    bank_id = bank_id_for_world(world_id, bank_namespace)
+    await ensure_world_bank(client, world_id, bank_namespace=bank_namespace)
     if args.streaming:
         await retain_events_streaming(
             client,
             bank_id=bank_id,
             events=world_events,
             events_per_batch=args.events_per_batch,
+            bank_namespace=bank_namespace,
         )
         retention_mode = f"streaming:{args.events_per_batch}-events-per-batch"
     else:
-        await retain_events(client, bank_id=bank_id, events=episode_events)
+        await retain_events(
+            client, bank_id=bank_id, events=episode_events,
+            bank_namespace=bank_namespace,
+        )
         retention_mode = "single-episode"
 
     restored = await fetch_exact_episode_events(
         client,
         bank_id=bank_id,
         episode_id=episode_id,
+        bank_namespace=bank_namespace,
     )
     expected = sorted(
         episode_events,
