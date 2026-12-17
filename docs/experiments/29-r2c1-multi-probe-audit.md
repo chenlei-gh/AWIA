@@ -70,3 +70,10 @@ CI #111 的单元测试通过，但多探针脚本将 `before_change` 从 100 �
 有效结果以专项 CI #2 为准：<https://github.com/chenlei-gh/AWIA/actions/runs/49959260278>。四场景矩阵和边界见 [R2-C1 结果报告](30-r2c1-multi-probe-results.md)。
 
 多探针脚本严格使用 `stream[600:]`，并断言所有样本属于预期的 post-change regime。噪声探针只在 polynomial 与 interaction 均为 not_detected 时执行。#111 的污染数据结果已作废，不能引用。
+
+
+## 最终有效专项结果
+
+有效结果以专项 CI #2 为准：<https://github.com/chenlei-gh/AWIA/actions/runs/49959260278>。四场景矩阵和边界见 [R2-C1 结果报告](30-r2c1-multi-probe-results.md)。
+
+多探针脚本严格使用 `stream[600:]`，并断言所有样本属于预期 post-change regime。噪声探针只在 polynomial 与 interaction 均为 not_detected 时执行。CI #111 的污染数据结果已作废。
