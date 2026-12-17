@@ -8,11 +8,11 @@ mechanism-learning runtime.
 
 From the repository root:
 
-\`\`\`bash
+```bash
 python -m pip install -e ".[dev]"
 python examples/generate_biomemory_synthetic.py \
   --output-dir artifacts/biomemory-synthetic-pilot
-\`\`\`
+```
 
 Defaults produce 30 independent worlds: 10 train, 5 validation, 10
 confirmatory, and 5 stress worlds; each world has 200 episodes. The generator
@@ -22,14 +22,15 @@ manifest.
 
 Output layout:
 
-- \`agent-visible/<split>.jsonl\`: event stream available to a memory system.
-- \`evaluator-only/<split>.jsonl\`: per-episode mechanism, latent variables,
+- `agent-visible/<split>.jsonl`: event stream available to a memory system.
+- `evaluator-only/<split>.jsonl`: per-episode mechanism, latent variables,
   intervention truth, and other scoring truth.
-- \`audit-manifest.json\`: seeds, split membership, configuration, mechanism
-  assignment, counts, and leakage policy.
+- `evaluator-only/audit-manifest.json`: seeds, split membership, configuration,
+  mechanism assignment, source/configuration hashes, counts, and leakage policy.
 
-**Never mount \`evaluator-only/\` or \`audit-manifest.json\` into the agent's
-runtime or retrieval index.** The two JSONL areas are separate by design.
+**Never mount `evaluator-only/` into the agent's runtime or retrieval index.**
+Mount only `agent-visible/`. The generator refuses to write into a non-empty
+output directory so stale artifacts cannot silently mix with a new run.
 
 ## Mechanism construction
 
@@ -42,15 +43,16 @@ Under a compliant randomized \(do(X)\), the direct effect is \(\beta\) in M1
 and zero in M2.
 
 The generator separately records assignment, actual execution, and observed
-execution status. Rare forced non-compliance cases make the assignment-versus-
-treatment distinction testable. Some execution statuses are withheld from the
+execution status. Rare non-compliance cases are scheduled only after a randomized assignment;
+assignment itself remains randomized. Independent X/Y measurement noise means
+an agent cannot infer hidden execution status by exact target-value matching. Some execution statuses are withheld from the
 agent and remain available only to the evaluator.
 
 Environment B begins at the configured change point. By default it applies a
-parameter shift; \`--structural-shift\` switches M1/M2 structure instead.
+parameter shift; `--structural-shift` switches M1/M2 structure instead.
 Counterfactual projections are generated from a fixed unverified planner
-proposal, are tagged \`source_type=simulation\`, and explicitly carry
-\`evidence_eligible=false\`. They are not generated from the hidden true
+proposal, are tagged `source_type=simulation`, and explicitly carry
+`evidence_eligible=false`. They are not generated from the hidden true
 mechanism.
 
 ## Current limitations
