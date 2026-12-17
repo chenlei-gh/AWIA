@@ -1,0 +1,101 @@
+# BM0 外部基线可复现性与本地运行预检
+
+版本 0.1｜审计日期 2026-12-17  
+状态：Hindsight P0 官方部署路径已审查；未在本地安装或运行，无行为复现结果。
+
+## 1. 基线优先级
+
+第一轮正式外部复现优先选择 **Hindsight v1.3.2**。原因是其公开实现与 AWIA-BM 当前研究假设重叠最大：经历/世界事实/观察/mental models、证据来源、反思巩固、混合检索和派生知识撤回。先对最强近邻做公平比较，避免先花成本复现弱基线。
+
+其他候选留待后续：
+- Mem0 Python SDK v2.2.1：事实提取、ADD-only 写入、实体关联和混合检索。
+- Graphiti v1.0.0：需要 Neo4j 图存储及 LLM/embedding 配置。
+- Letta Code v0.34.103：是完整 agent runtime；需固定 agent harness、工具、prompt、模型和文件系统状态，不能只拿 memory 子功能与纯 API 记忆库直接比。
+
+## 2. Hindsight v1.3.2 本地运行预检
+
+| 项目 | 固定依据 / 结果 |
+|---|---|
+| Release | v1.3.2 |
+| Source commit | a37f1f3bc7541195ffbb1492b34d957198475698 |
+| API package | hindsight-api-slim==1.3.2；Python >=3.11 |
+| Apple Silicon 预检包 | hindsight-all==1.3.2 |
+| Database | 默认 embedded pg0；官方将其定位为开发数据库 |
+| LLM | 支持 Ollama，可使用 OpenAI-compatible base URL；具体 model/tag/digest 尚未冻结 |
+| Embeddings | 本地 SentenceTransformers；v1.3.2 配置默认 BAAI/bge-small-en-v1.5 |
+| Reranker | 本地 SentenceTransformers；v1.3.2 配置默认 hindsight-ai/hs-rerank-1 |
+| First-run downloads | embedding 与 reranker 首次启动要下载权重；全量安装包含本地 ML/ONNX/embedded DB 依赖 |
+| Execution status | 仅完成源码和官方安装文档审查；未安装、未启动、未跑任务 |
+
+官方 v1.3.2 安装矩阵将 macOS Apple Silicon/arm64 列为支持 bare-metal pip 与 embedded DB 的平台。第一轮小规模预检建议使用 Python 3.11+ 虚拟环境、hindsight-all==1.3.2、本机 Ollama 和 pg0。候选环境变量如下：
+
+~~~bash
+python3 -m venv .venv-hindsight-1.3.2
+source .venv-hindsight-1.3.2/bin/activate
+python -m pip install --upgrade pip
+python -m pip install "hindsight-all==1.3.2"
+
+export HINDSIGHT_API_LLM_PROVIDER=ollama
+export HINDSIGHT_API_LLM_BASE_URL=http://localhost:11434/v1
+export HINDSIGHT_API_LLM_MODEL="<冻结的 Ollama model tag>"
+
+export HINDSIGHT_API_EMBEDDINGS_PROVIDER=local
+export HINDSIGHT_API_EMBEDDINGS_LOCAL_MODEL=BAAI/bge-small-en-v1.5
+export HINDSIGHT_API_RERANKER_PROVIDER=local
+export HINDSIGHT_API_RERANKER_LOCAL_MODEL=hindsight-ai/hs-rerank-1
+
+# 未设置 HINDSIGHT_API_DATABASE_URL 时使用 pg0。
+hindsight-api --host 127.0.0.1 --port 8888
+~~~
+
+以上只是候选配置，**尚未在本地执行**。正式 Pilot 前必须固定 Ollama 版本、模型 manifest digest、量化、上下文长度、temperature、生成参数和请求日志。Hindsight retain/reflect 本身会调用 LLM，必须把其内部调用与外部 agent 回答调用全部计入 token、延迟、内存和成本。
+
+hindsight-all 的包版本固定不等于所有传递依赖固定。正式复现要在安装后归档 pip freeze --all 或完整 lockfile，并记录 OS、架构、Python、Ollama 版本和模型文件哈希。Hindsight API 默认 store_document_text=true；不要把包含 evaluator-only 真值的文件或 manifest 交给 Hindsight bank。
+
+## 3. 为什么不使用 Docker CPU 示例作为正式对照
+
+固定 release 的官方 docker/docker-compose/local-llm 示例使用 llama.cpp sidecar 和 embedded pg0，第一次下载约 3.5 GB Gemma 4 E2B GGUF。其 README 将 CPU 运行定位为 smoke test，报告约 2–3 tokens/s，并说明 retain pipeline 需要多次 LLM 调用，可能超过默认 timeout，真实运行建议使用 GPU。
+
+该文档明确 Docker Desktop on macOS 无法把宿主机 GPU 透传给 Linux 容器；Apple Silicon 的 Metal 路径应在宿主机原生运行 llama-server，Hindsight 可留在 Docker。由于 Hindsight 原生支持 Ollama，第一轮可先使用宿主机 Ollama + Hindsight 原生 Python 进程 + pg0，避免容器网络与 Metal 透传问题。Docker CPU Compose 只适合启动/HTTP smoke test，不作为性能或质量对照。
+
+## 4. AWIA-BM 统一实验条件
+
+所有方法都必须使用同一套已冻结配置：
+1. generator/task/scorer commit 与 config hash；
+2. agent model、model digest、system prompt、temperature、最大输出长度和上下文预算；
+3. 每 world 的 event 数、task 顺序与 agent-visible 文件；
+4. 每任务 memory budget、写入/召回 token 预算、最大检索条数；
+5. 运行设备、并发度、超时/重试、总调用数、token 与总耗时；
+6. train/validation/confirmatory/stress seed 分割。
+
+Hindsight 内部 retain、consolidation、recall/reflect 所用模型参数应尽可能与 agent 模型版本一致；若架构要求使用不同模型，应作为独立实验因素记录，不能把模型差异误当作记忆架构差异。
+
+基线组至少保留：
+- no-memory/full-context；
+- BM25 + vector hybrid raw-event retrieval；
+- Hindsight v1.3.2；
+- AWIA baseline retrieval only；
+- 后续再加入 Mechanism-State Binding / Discriminative Replay 消融组。
+
+所有方法使用相同任务集，报告 P1–P6 分项结果，不汇总异质任务成单一总分。False identified、simulation contamination、false merge 是硬错误，不能被 Recall 提升抵消。
+
+## 5. Hindsight 行为复现验收顺序
+
+1. **Install reproducibility**：固定 source、Python/依赖 lock、模型版本与硬件信息；空环境重装成功。
+2. **Service health**：API、embedded DB、Ollama、embedding 与 reranker 均启动并通过 health check；记录实际 provider/model。
+3. **CRUD path**：创建隔离 bank；retain 带来源标签的经历；recall 能按 task query 返回；重复写入行为可观测。
+4. **Evidence path**：运行含冲突/反例的数据，检查事实/观察来源与撤回链路，不只检查自然语言回答。
+5. **P1–P6 adapter**：agent-visible events 转换成 retain 输入；task 查询通过 recall API 提供上下文；agent 输出由统一 scorer 评估。
+6. **Isolation audit**：进程、日志、bank、embedding store、prompt cache 与文件系统都不能读取 evaluator-only。
+7. **Budget audit**：计入 retain/reflect/consolidation/recall 与 agent response 的所有调用及成本；超预算显式记失败。
+8. **Repeatability**：至少在开发/验证 worlds 重复运行，检查结果波动、失败、超时和人工干预。
+
+## 6. 当前阻断项与裁决
+
+- 尚未本地安装 Hindsight v1.3.2；Ollama 模型版本、embedding/reranker 权重哈希和依赖 lock 未冻结。
+- BM 生成器与 P1–P6 scorer 尚在全量 CI 回归，冻结 benchmark 前不能开始正式比较。
+- 尚未编写 Hindsight adapter；不能假设 retain/recall 默认遵循 AWIA source_type、execution status 与 simulation evidence firewall。
+- 尚未运行 Pilot；不产生任何关于 Hindsight 或 AWIA 性能的事实结论。
+- Mem0/Graphiti/Letta 的运行矩阵留到后续阶段，不在本阶段同时启动四套复杂环境。
+
+**裁决：** Hindsight v1.3.2 具备可行的 Apple Silicon 本地预检路径，应作为 BM0 的 P0 外部基线。当前状态是“源码与安装路径可复现性审查完成”，不是“基线已安装/运行/复现”。下一步先冻结 generator/scorer 与 CI，再编写 adapter 并做服务健康检查。
