@@ -27,7 +27,7 @@ Pilot 不用于证明 BioMemory 优于 Hindsight、Mem0 或其他系统，也不
 
 ## 2. 事件流生成
 
-每个 episode 包含初始观测、环境上下文、动作/干预分配及执行状态、中间观测、延迟结果、当时预测，以及 evaluator-only 的真实机制和潜在变量。当前生成器格式 v0.4.0 已产生初始观测、动作、干预后观测和延迟结果事件；X/Y 可见值加入独立测量噪声，降低通过精确目标值匹配反推执行状态的泄漏；真实处理值、潜在 Z 和无噪 outcome 只在 evaluator 文件。P6 对每个事件分别标注 empirical-evidence eligibility 与 causal-effect-evidence eligibility，并产生两个独立的 evidence ID 列表。
+每个 episode 包含初始观测、环境上下文、动作/干预分配及执行状态、中间观测、延迟结果、当时预测，以及 evaluator-only 的真实机制和潜在变量。当前生成器格式 v0.5.0 已产生初始观测、动作、干预后观测和延迟结果事件；X/Y 可见值加入独立测量噪声，降低通过精确目标值匹配反推执行状态的泄漏；真实处理值、潜在 Z 和无噪 outcome 只在 evaluator 文件。P6 对每个事件分别标注 empirical-evidence eligibility 与 causal-effect-evidence eligibility，并产生两个独立的 evidence ID 列表。
 
 事件流插入：
 - 词面相似但关键条件不同的干扰经历；
