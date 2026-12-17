@@ -409,3 +409,20 @@ def test_agent_visible_validator_rejects_duplicate_event_ids():
     duplicated[1] = {**duplicated[1], "event_id": duplicated[0]["event_id"]}
     with pytest.raises(ValueError, match="duplicate event_id"):
         validate_agent_visible(duplicated)
+
+
+
+def test_agent_visible_validator_rejects_mixed_world_ids():
+    world = generate_world(
+        seed=180,
+        config=SyntheticConfig(episodes_per_world=20, simulation_every=0),
+        mechanism="M1",
+    )
+    episode_id = world.agent_events[0]["episode_id"]
+    tampered = [
+        {**event, "world_id": "00000000-0000-4000-8000-000000000001"}
+        if event["episode_id"] == episode_id else event
+        for event in world.agent_events
+    ]
+    with pytest.raises(ValueError, match="exactly one world"):
+        validate_agent_visible(tampered)
