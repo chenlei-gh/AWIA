@@ -152,8 +152,18 @@ Causal-effect evidence:
 
 ## 8. 当前状态
 
-API 字段、metadata 写入/回传路径、tag filter、observation scopes、exact document retrieval 已完成固定版本静态审查。当前尚未：
-- 编码 adapter；
+API 字段、metadata 写入/回传路径、tag filter、observation scopes、exact document retrieval 已完成固定版本静态审查。已新增 `src/awia/hindsight_adapter.py`：
+- 只接受经 `validate_agent_visible` 校验的单 world event stream；
+- 一 event 一稳定 document_id，content 保留规范 JSON 原文；
+- metadata 全部转成字符串，action event 的 environment tag/metadata 从同 episode 的 agent-visible initial_observation 继承；
+- 使用 observation_scopes=shared；
+- 区分 raw-fact-only（all_strict、world/experience）与 full recall（all、world/experience/observation），均要求 source facts/chunks；
+- 仅生成 candidate-only causal evidence chain，要求 action + post-action check + delayed outcome，并检查执行状态、同 episode/world/environment 与时间顺序；
+- observation source validation 对缺失来源、截断、simulation 和跨 episode/environment fail closed。
+
+新增 `tests/test_hindsight_adapter.py` 覆盖映射、稳定 ID、模拟证据隔离、双干预臂有效候选、Recall 模式和 mock `aretain_batch` 调用。一次早期测试暴露 action event 本身不携带 environment 字段，导致 P3 environment tag 缺失；已修正为从同 episode 的初始观测继承，并增加回归断言。最新 CI 正在验证修订版本。
+
+当前尚未：
 - 在本地安装 Hindsight v1.3.2；
 - 配置并固定 Ollama / embedding / reranker 的模型 digest；
 - 运行服务 health / retain / recall / document API 集成测试；
