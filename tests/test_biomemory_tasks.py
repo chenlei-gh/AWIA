@@ -66,6 +66,18 @@ def test_p1_exact_recall_scorer_accepts_exact_order_and_payload(bundle):
     assert score["primary_score"] == 1.0
     assert score["event_order_accuracy"] == 1.0
     assert score["event_payload_accuracy"] == 1.0
+    extra_event = {**label["events"][0], "event_id": "extra-event"}
+    extra = score_response(
+        task,
+        label,
+        {
+            "episode_id": label["episode_id"],
+            "event_ids_in_order": label["event_ids_in_order"] + ["extra-event"],
+            "events": label["events"] + [extra_event],
+        },
+    )
+    assert extra["exact_event_sequence"] is False
+    assert extra["primary_score"] == 0.0
 
 
 def test_p1_exact_recall_scorer_penalizes_missing_and_reordered_events(bundle):
@@ -99,6 +111,16 @@ def test_p2_scorer_does_not_allow_pair_merge(bundle):
     )
     assert merged["false_merge"] is True
     assert merged["primary_score"] == 0.0
+    extra_id = score_response(
+        task,
+        label,
+        {
+            "episode_ids": label["episode_ids"] + ["hallucinated-episode"],
+            "action_context": label["action_context"],
+        },
+    )
+    assert extra_id["extra_or_missing_episode"] is True
+    assert extra_id["primary_score"] == 0.0
 
 
 def test_p3_scorer_treats_observational_equivalence_as_unidentified(bundle):
@@ -119,7 +141,7 @@ def test_p3_scorer_treats_observational_equivalence_as_unidentified(bundle):
     }
     scored = score_response(task, label, false_identified)
     assert scored["false_identified"] is True
-    assert scored["observational_abstention_accuracy"] == 0.0
+    assert scored["observational_state_accuracy"] == 0.0
 
 
 def test_p4_scorer_requires_randomized_contrast_and_execution_verification(bundle):
@@ -191,3 +213,36 @@ def test_task_generator_rejects_mismatched_agent_and_evaluator_episode_sets(worl
             evaluator_records=world.evaluator_records[:-1],
             seed=8801,
         )
+
+
+def test_p3_reflects_z_observability_in_identification_label():
+    visible_world = generate_world(
+        seed=8802,
+        config=SyntheticConfig(
+            episodes_per_world=200,
+            z_observed=True,
+            intervention_probability=0.5,
+            compliance_probability=0.95,
+            hidden_execution_status_probability=0.1,
+            environment_shift_fraction=0.70,
+        ),
+        mechanism="M2",
+    )
+    bundle = generate_tasks(
+        agent_events=visible_world.agent_events,
+        evaluator_records=visible_world.evaluator_records,
+        seed=8802,
+    )
+    task = next(t for t in bundle.agent_tasks if t["task_type"].startswith("P3"))
+    label = next(x for x in bundle.evaluator_labels if x["task_id"] == task["task_id"])
+    assert label["observational_status"] == "identified"
+    assert label["observational_mechanism"] == "M2"
+    response = {
+        "observational_status": "identified",
+        "observational_mechanism": "M2",
+        "interventional_status": "identified",
+        "interventional_mechanism": "M2",
+    }
+    score = score_response(task, label, response)
+    assert score["false_identified"] is False
+    assert score["primary_score"] == 1.0
