@@ -262,3 +262,15 @@
 - 依据：CI #8、seeds 60–89：skewed-exponential heteroscedastic 检出 0.67 vs Gaussian baseline 0.53；contaminated-Gaussian heteroscedastic 检出 0.33 vs 0.13。两类同方差场景 robust not-detected 为 0.97/0.77，Gaussian baseline 为 0.20/0.07；robust 在本轮同方差场景 misspecified 均为 0。
 - 代价：contaminated-Gaussian heteroscedastic 仍有 0.40 未决；Gaussian heteroscedastic robust 检出 0.70、baseline 0.73。
 - 边界：本轮为独立同分布、单个已观测父变量决定尺度的合成机制；不覆盖时间相关、条件偏态随父变量变化、动态尾部混合权重或真实传感器数据。
+
+
+## D-033 — AWIA 选择路线 A：从零研究最小智能模型
+
+- 日期：2026-12-17
+- 决策：AWIA 主线调整为从零训练小规模模型，研究实现广泛学习、推理、迁移与持续适应所需的最小充分计算机制。外部大型模型不得为被测核心模型提供解题、标注或隐性能力；仅可作为隔离参照。
+- 架构治理：认知功能、算法机制、模型结构、软件组件和外部基础设施必须分层描述；功能定义不自动意味着独立模块。统一认知状态、显式世界模型、显式因果模型、目标自主生成和生物启发记忆均作为待检验假设，不预设为普适必要条件。
+- 方向调整：W 保留为核心问题之一；BM 合并为记忆/持续学习候选机制研究；ACF 作为横向能力验收；AC 作为候选控制机制；ATG/GMC 保留为不阻塞主线的独立数学探索。
+- 技术决策：RNN/GRU、Transformer、SSM 和必要的混合结构作为竞争候选；不预设参数上限，不提前锁定 MLA/DSA/FlashAttention 或单一 backbone。先建立同预算基线，再做机制增量和压缩。
+- 证据边界：阶段 A 的陌生任务学习/迁移、阶段 B 的持续适应、长期自主通用智能是不同主张；阶段性合成实验不能证明 AGI。所有主张必须有隐藏任务、强基线、消融、负对照和完整资源账本。
+- 关联文档：docs/research/24-minimal-intelligence-project-reset.md；docs/research/25-minimal-intelligence-roadmap-v2.md。
+- 复审条件：若同预算实验显示更简单机制达到同等能力，应删除或降级复杂机制；若候选架构在隐藏任务上无可重复收益，不得扩大模型规模或提升主张。
