@@ -354,3 +354,71 @@ def test_mechanism_cell_distinguishes_assignment_from_received_evidence():
         evidence=(assignment, received),
     )
     assert cell.evidence[0].kind != cell.evidence[1].kind
+
+
+def test_mechanism_cell_rejects_unknown_evidence_and_candidate_references():
+    import pytest
+    from awia.mechanism_cell import EvidenceRef, MechanismCandidate, MechanismCell
+
+    with pytest.raises(ValueError):
+        EvidenceRef("bad-kind", "guess", "unit://source")
+    candidate = MechanismCandidate(
+        candidate_id="candidate",
+        target="C",
+        parents=("B",),
+        function_family="linear",
+        evidence_ids=("missing-evidence",),
+    )
+    with pytest.raises(ValueError):
+        MechanismCell(cell_id="cell", target="C", candidates=(candidate,))
+
+
+def test_mechanism_cell_rejects_mixed_score_scales_and_splits():
+    import pytest
+    from awia.mechanism_cell import CandidateScore, EvidenceRef, MechanismCandidate, MechanismCell
+
+    evidence = (
+        EvidenceRef("e1", "observation", "unit://e1"),
+        EvidenceRef("e2", "model_diagnostic", "unit://e2"),
+    )
+    candidates = (
+        MechanismCandidate("a", "C", ("A",), "linear"),
+        MechanismCandidate("b", "C", ("B",), "linear"),
+    )
+    mixed_metric = MechanismCell(
+        cell_id="mixed-metric",
+        target="C",
+        candidates=candidates,
+        evidence=evidence,
+        scores=(
+            CandidateScore("a", "bic", 10.0, "e1", "validation"),
+            CandidateScore("b", "mse", 0.1, "e2", "validation"),
+        ),
+    )
+    with pytest.raises(ValueError):
+        _ = mixed_metric.predictive_winner
+
+    mixed_split = MechanismCell(
+        cell_id="mixed-split",
+        target="C",
+        candidates=candidates,
+        evidence=evidence,
+        scores=(
+            CandidateScore("a", "bic", 10.0, "e1", "validation"),
+            CandidateScore("b", "bic", 9.0, "e2", "test"),
+        ),
+    )
+    with pytest.raises(ValueError):
+        _ = mixed_split.predictive_winner
+
+
+def test_mechanism_cell_rejects_duplicate_candidate_ids_and_mismatched_targets():
+    import pytest
+    from awia.mechanism_cell import MechanismCandidate, MechanismCell
+
+    duplicate = MechanismCandidate("same", "C", ("A",), "linear")
+    with pytest.raises(ValueError):
+        MechanismCell(cell_id="dup", target="C", candidates=(duplicate, duplicate))
+    wrong_target = MechanismCandidate("wrong", "D", ("A",), "linear")
+    with pytest.raises(ValueError):
+        MechanismCell(cell_id="target", target="C", candidates=(wrong_target,))
