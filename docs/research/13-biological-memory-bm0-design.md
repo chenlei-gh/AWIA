@@ -46,7 +46,7 @@ Vector-HaSH 研究提出基于空间支架的高容量联想和情景记忆模�
 | Generative Agents | 自然语言经历流、重要性/近期性/相关性召回、反思形成高层记忆 | 不把摘要、反思和向量检索简单重命名 | 反思是否改善可迁移的世界结构，而非仅改善行为连贯性 |
 | Mem0 | 对话事实提取、增量更新、实体关联和多信号检索；官方 2026 算法报告了 LongMemEval、LoCoMo 等结果 | 不把事实抽取、去重、图关联当作原创 | 结构学习、低频反例保护、模拟证据隔离和因果校准 |
 | Zep / Graphiti | 事件/实体图与双时间语义，支持事实随时间变化和历史查询 | 不把时间图或关系图当作新机制 | 记忆重放是否形成更好的预测和机制抽象 |
-| Hindsight | 世界事实、经历、观察、观点分层；retain/recall/reflect 操作 | 不把事实与观点分离、时间图、反思流程当作独有创新 | 快速/慢速学习、差异重放和因果识别门控的联合收益 |
+| Hindsight | world facts / experiences / observations / mental models；Retain/Recall/Reflect；语义、BM25、图和时间四路召回；evidence-backed observations | 不把多层记忆、mental models、反思巩固、混合召回当作原创创新 | 实测因果识别校准、主动干预选择、机制有效域传播与模拟证据隔离；见外部审计 |
 | MemoryAgentBench | 多轮增量场景下测试准确检索、测试时学习、长程理解和选择性遗忘 | 不只测静态问答或单轮召回 | 增加结构迁移、反例学习、因果状态校准和证据污染任务 |
 
 参考：
@@ -57,7 +57,7 @@ Vector-HaSH 研究提出基于空间支架的高容量联想和情景记忆模�
 - [Hindsight (ACL 2026 demo)](https://aclanthology.org/2026.acl-demo.27/)
 - [MemoryAgentBench (ICLR 2026)](https://proceedings.iclr.cc/paper_files/paper/2026/hash/fd1eff9dd295df50a41f2521942fa31d-Abstract.html)
 
-**BM0 结论：** 目前没有理由声称现有系统完全没有经历、关联、反思、时间更新或选择性遗忘能力。潜在研究差异必须集中在：经历保真 + 双时间尺度结构学习 + 证据约束重放 + 迁移/机制学习收益的端到端组合，并通过消融证明各部分必要。
+**BM0 结论（2026-12-17 修订）：** Hindsight 已覆盖多层记忆、mental models、反思巩固和混合召回；Letta Code 已覆盖长期经历、可编辑记忆、技能学习和 dreaming。因此不再把这些功能或“模仿人类记忆”本身视为差异化创新。AWIA 的候选差异收窄为机制状态绑定、区分性重放、预测误差驱动巩固、证据有效域传播、主动实验反馈闭环，以及模拟/真实证据隔离。均为待检验假设，不是已证实优势。详见 [外部系统审计](15-biomemory-external-system-audit.md)。
 
 ## 3. BioMemory 的对象模型契约
 
@@ -244,7 +244,8 @@ BM1 的建议门槛（最终数值应在基准 pilot 后、正式实验前冻结
 - [x] 现有系统与最近邻功能矩阵初稿；
 - [x] EventTrace / Episode / Prediction / Interpretation / Abstraction / MechanismReference / MemoryVersion / ReplayJob 对象契约初稿；
 - [x] 可证伪假设、基准任务、负对照和成本维度初稿；
-- [ ] 文献矩阵逐项核对原论文与公开实现；
+- [x] 外部系统第一轮架构/接口与许可审计（[审计报告](15-biomemory-external-system-audit.md)）；
+- [ ] 固定 release/commit 后的深度代码路径审计与本地复现；
 - [x] AWIA-BM Synthetic 数据生成器规格初稿与防泄漏审计设计（[基准规格](14-biological-memory-benchmark-spec.md)）；
 - [x] 指标计算与统计分析计划初稿（[基准规格](14-biological-memory-benchmark-spec.md)）；
 - [ ] 外部基线可复现性/许可/运行成本审查；
@@ -265,9 +266,9 @@ BM1 的建议门槛（最终数值应在基准 pilot 后、正式实验前冻结
 **BM0 当前状态：进行中；理论映射、对象契约、基线矩阵和合成基准/统计协议初稿已完成，尚未通过阶段门。**
 
 下一步按顺序：
-1. 逐篇核对论文与可用代码，记录功能边界、版本、许可和可复现性；
-2. 对 AWIA-BM Synthetic 做 pilot，仅估计方差/难度，不用于最终优势声明；
-3. 根据 pilot 冻结最小世界场景、seed split、指标阈值和资源预算；
+1. 固定 Hindsight、Graphiti、Mem0 OSS、Letta Code 的 release/commit，完成关键代码路径审计；
+2. 按 [Pilot 计划](16-biological-memory-pilot-plan.md) 运行仅用于可行性/方差估计的 pilot；
+3. 根据 pilot 冻结 confirmatory 场景、seed split、指标阈值和资源预算；
 4. 完成独立评审，作出 G-BM0 决策；
 5. 只有 G-BM0 通过并另行批准后，才提出 BM1 最小原型设计。
 
