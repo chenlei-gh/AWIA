@@ -36,6 +36,7 @@ def test_staging_copies_only_verified_agent_visible_files(tmp_path):
     assert summary["evaluator_only_copied"] is False
     assert summary["audit_manifest_copied"] is False
     assert "seed_splits" not in summary
+    assert "split" not in summary
     assert not (stage / "evaluator-only").exists()
     assert not (stage / "audit-manifest.json").exists()
 
@@ -75,6 +76,7 @@ def test_staging_manifest_does_not_expose_evaluator_hashes(tmp_path):
         (root / "evaluator-only" / "audit-manifest.json").read_text(encoding="utf-8")
     )
     assert set(safe["staged_files_sha256"]) == {"events.jsonl", "tasks.jsonl"}
+    assert "split" not in safe
     evaluator_hashes = {
         key: value
         for key, value in trusted["dataset_files_sha256"].items()
