@@ -21,6 +21,27 @@
 
 本轮关键文件：Hindsight README.md；Mem0 mem0/memory/main.py；Graphiti graphiti_core/graphiti.py；Letta Code src/agent/prompts/letta.md。注意这些是滚动 main 分支快照，不是稳定 release。正式实验仍须优先选择稳定 tag 并固定其 commit；若没有合适 tag，才以这些 SHA 作为临时可复现版本。
 
+## 0.2 稳定版本固定（2026-12-17）
+
+本轮进一步确认了各项目官方 release/tag，并固定源码 commit。后续复现优先使用以下版本，而不是浮动 main：
+
+| 项目 | 版本/tag | commit SHA | 说明 |
+|---|---|---|---|
+| Hindsight | v1.3.2 | a37f1f3bc7541195ffbb1492b34d957198475698 | 官方最新 release；MIT |
+| Mem0 Python SDK | v2.2.1 | 94c3fe9f238f3dbf29c9ce98643bd71eb13077cd | 官方 Python SDK release；Apache-2.0 |
+| Graphiti | v1.0.0 | 7a8efd5b27a24be9f9e9201568b7d3a09a67a6bf | 官方 1.0 release；Apache-2.0 |
+| Letta Code | v0.34.103 | 86cedd7f68e9d6e2d7ec4cf448e38f08ac8afce1 | 官方 release；Apache-2.0 |
+
+已在上述 release commit 读取：
+- Hindsight v1.3.2：README.md；
+- Mem0 v2.2.1：mem0/memory/main.py、pyproject.toml；
+- Graphiti v1.0.0：graphiti_core/graphiti.py、pyproject.toml；
+- Letta Code v0.34.103：README.md、src/agent/prompts/letta.md。
+
+**版本元数据注意：** Graphiti v1.0.0 release 的 pyproject.toml 在该 tag 下仍声明 package version 1.0.0rc1。正式安装比较时应检查 PyPI 分发包版本与源码 tag 是否一致，不可只依据 Git tag 推断安装包元数据。
+
+以上完成了稳定版本与关键文件固定，但不代表四个系统已成功安装或通过端到端运行测试。下一阶段必须在同一 AWIA 环境、同一模型/embedding、同一预算下运行基线。
+
 ## 1. 核心结论
 
 **重大修正：此前 BM0 对 Hindsight 的定位低估了其能力。**
@@ -143,7 +164,7 @@ Hindsight 已明确提供 world facts、experiences、observations、mental mode
 
 ## 7. 未完成项
 
-- 尚未固定各项目 release/tag + commit SHA；
+- [x] 已固定四个项目官方 release/tag 与 commit SHA；
 - 尚未安装运行外部系统；
 - 尚未复现其 benchmark；
 - 尚未完成 Hindsight provenance/causal claims 的全链路代码审计；
@@ -154,4 +175,4 @@ Hindsight 已明确提供 world facts、experiences、observations、mental mode
 
 第一轮架构/接口审计与关键入口代码快照审查已完成，并固定了四个仓库 HEAD commit。Hindsight 升级为 P0 最强近邻。AWIA 的差异化目标从“生物式记忆架构”收窄为“记忆驱动的可验证世界机制学习与主动因果实验”。
 
-**状态：关键入口代码已审查；完整数据流/存储模型追踪、稳定 release 复现和公平比较未完成。G-BM0 不通过。**
+**状态：四个稳定 release 已固定，关键入口文件已读取；完整数据流/存储模型追踪、安装运行、端到端测试和公平比较未完成。G-BM0 不通过。**
