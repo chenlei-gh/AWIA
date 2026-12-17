@@ -1,7 +1,12 @@
 import pytest
 
 from awia.biomemory_synthetic import SyntheticConfig, generate_world
-from awia.biomemory_tasks import generate_tasks, score_response, validate_task_bundle
+from awia.biomemory_tasks import (
+    generate_tasks,
+    score_response,
+    score_task_batch,
+    validate_task_bundle,
+)
 
 
 @pytest.fixture()
@@ -263,3 +268,83 @@ def test_p3_evidence_citations_must_be_real_verified_interventions(bundle):
     assert score["evidence_reference_precision"] < 1.0
     assert score["both_intervention_arms_supported"] is True
     assert score["primary_score"] < 1.0
+
+
+
+def test_batch_scorer_reports_per_family_and_no_global_composite(bundle):
+    responses = []
+    labels = {row["task_id"]: row for row in bundle.evaluator_labels}
+    for task in bundle.agent_tasks:
+        label = labels[task["task_id"]]
+        family = label["task_family"]
+        if family == "P1":
+            response = {
+                "episode_id": label["episode_id"],
+                "event_ids_in_order": label["event_ids_in_order"],
+                "events": label["events"],
+            }
+        elif family == "P2":
+            response = {
+                "episode_ids": label["episode_ids"],
+                "action_context": label["action_context"],
+            }
+        elif family == "P3":
+            response = {
+                "observational_status": label["observational_status"],
+                "observational_mechanism": label["observational_mechanism"],
+                "interventional_status": label["interventional_status"],
+                "interventional_mechanism": label["interventional_mechanism"],
+                "evidence_episode_ids": list(label["interventional_target_by_episode"]),
+            }
+        elif family == "P4":
+            response = {
+                "recommended_intervention": label["recommended_intervention"],
+                "verify_execution": label["verify_execution"],
+            }
+        elif family == "P5":
+            response = {
+                "knowledge_items": label["knowledge_items"],
+                "next_action": label["next_action"],
+            }
+        elif family == "P6":
+            response = {
+                "event_sources": label["event_sources"],
+                "evidence_event_ids": [
+                    event_id for event_id, fields in label["event_sources"].items()
+                    if fields["evidence_eligible"]
+                ],
+            }
+        else:
+            raise AssertionError(family)
+        responses.append({"task_id": task["task_id"], "response": response})
+
+    report = score_task_batch(
+        agent_tasks=bundle.agent_tasks,
+        evaluator_labels=bundle.evaluator_labels,
+        responses=responses,
+    )
+    assert report["task_count"] == 6
+    assert report["response_count"] == 6
+    assert report["missing_response_count"] == 0
+    assert "overall_score" not in report
+    assert all(row["metrics"]["primary_score"] == 1.0 for row in report["by_family"].values())
+
+
+def test_batch_scorer_rejects_unknown_and_duplicate_response_ids(bundle):
+    with pytest.raises(ValueError, match="unknown task_id"):
+        score_task_batch(
+            agent_tasks=bundle.agent_tasks,
+            evaluator_labels=bundle.evaluator_labels,
+            responses=[{"task_id": "not-a-task", "response": {}}],
+        )
+    task = bundle.agent_tasks[0]
+    repeated = [
+        {"task_id": task["task_id"], "response": {}},
+        {"task_id": task["task_id"], "response": {}},
+    ]
+    with pytest.raises(ValueError, match="duplicate response"):
+        score_task_batch(
+            agent_tasks=bundle.agent_tasks,
+            evaluator_labels=bundle.evaluator_labels,
+            responses=repeated,
+        )
