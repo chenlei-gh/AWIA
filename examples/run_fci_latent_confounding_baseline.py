@@ -7,6 +7,7 @@ import statistics
 import numpy as np
 from causallearn.graph.Endpoint import Endpoint
 from causallearn.search.ConstraintBased.FCI import fci
+from causallearn.utils.cit import CIT
 
 from awia.synthetic import generate_hidden_confounding_records
 
@@ -58,6 +59,11 @@ def run_one(seed: int) -> dict[str, bool | int]:
         [[r.observation.a, r.observation.b, r.observation.c] for r in randomized_a],
         dtype=float,
     )
+    if seed == 0:
+        corr = np.corrcoef(obs_data.T)
+        ci_test = CIT(obs_data, method="fisherz")
+        print("FCI diagnostic: correlation matrix=", np.round(corr, 4).tolist())
+        print("FCI diagnostic: Fisher-Z p(A,C)=", float(ci_test(0, 2, [])))
     obs_graph, _ = fci(
         obs_data,
         independence_test_method="fisherz",
@@ -79,6 +85,10 @@ def run_one(seed: int) -> dict[str, bool | int]:
         node_names=["A", "B", "C"],
     )
 
+    if seed == 0:
+        print("FCI diagnostic: node names=", [node.get_name() for node in obs_graph.get_nodes()])
+        print("FCI diagnostic: graph edges=", [str(edge) for edge in obs_graph.get_graph_edges()])
+        print("FCI diagnostic: raw graph matrix=", np.asarray(obs_graph.graph).tolist())
     ac = edge_between(obs_graph, "A", "C")
     ab = edge_between(obs_graph, "A", "B")
     bc = edge_between(obs_graph, "B", "C")
