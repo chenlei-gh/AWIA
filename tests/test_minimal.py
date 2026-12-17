@@ -686,7 +686,7 @@ def test_heteroscedastic_audit_detects_variance_shift():
         post_change_regime="B_to_C_heteroscedastic",
     )
     audit = audit_heteroscedastic_noise(
-        stream[100:], "B", bootstrap_samples=300, confidence_level=1.0 - 0.05 / 3.0, seed=8
+        stream[100:], "B", bootstrap_samples=300, confidence_level=1.0 - 0.05 / 4.0, seed=8
     )
     assert audit.status == "misspecified"
 
@@ -700,7 +700,7 @@ def test_heteroscedastic_audit_does_not_flag_homoskedastic_control():
         post_change_regime="B_to_C",
     )
     audit = audit_heteroscedastic_noise(
-        stream[100:], "B", bootstrap_samples=300, confidence_level=1.0 - 0.05 / 3.0, seed=9
+        stream[100:], "B", bootstrap_samples=300, confidence_level=1.0 - 0.05 / 4.0, seed=9
     )
     assert audit.status == "not_detected"
 
@@ -723,3 +723,45 @@ def test_multi_probe_audit_runs_noise_probe_when_mean_probes_pass():
     assert result["interaction"] == "not_detected"
     assert result["noise_ran"] is True
     assert result["noise"] == "misspecified"
+
+
+def test_additional_parent_probe_detects_unmodeled_direct_parent():
+    from awia.mechanism_models import audit_additional_parent_coverage
+
+    stream = generate_stream(
+        seed=601, before_change=100, after_change=600, noise_std=0.05,
+        intervention_probability=0.5, b_noise_std=0.0,
+        post_change_regime="B_and_A_to_C",
+    )
+    audit = audit_additional_parent_coverage(
+        stream[100:], "B", bootstrap_samples=300,
+        confidence_level=1.0 - 0.05 / 4.0, seed=10,
+    )
+    assert audit.added_parent == "A"
+    assert audit.status == "misspecified"
+    assert audit.relative_improvement_ci_low > 0.10
+
+
+def test_additional_parent_probe_does_not_flag_single_parent_control():
+    from awia.mechanism_models import audit_additional_parent_coverage
+
+    stream = generate_stream(
+        seed=602, before_change=100, after_change=600, noise_std=0.05,
+        intervention_probability=0.5, b_noise_std=0.0,
+        post_change_regime="B_to_C",
+    )
+    audit = audit_additional_parent_coverage(
+        stream[100:], "B", bootstrap_samples=300,
+        confidence_level=1.0 - 0.05 / 4.0, seed=11,
+    )
+    assert audit.status == "not_detected"
+
+
+def test_multi_probe_defers_noise_after_an_additional_parent_is_found():
+    from examples.run_multi_diagnostic_audit import audit_stream
+
+    result = audit_stream(601, "B_and_A_to_C")
+    assert result["additional_parent"] == "misspecified"
+    assert result["noise_ran"] is False
+    assert result["noise"] == "not_run"
+    assert result["overall"] == "misspecified"

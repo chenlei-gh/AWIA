@@ -11,7 +11,7 @@ import random
 from typing import Literal
 
 
-Regime = Literal["B_to_C", "A_to_C", "B_to_C_scaled", "B_to_C_nonlinear", "B_to_C_cubic", "B_to_C_interaction", "B_to_C_heteroscedastic"]
+Regime = Literal["B_to_C", "A_to_C", "B_to_C_scaled", "B_to_C_nonlinear", "B_to_C_cubic", "B_to_C_interaction", "B_to_C_heteroscedastic", "B_and_A_to_C"]
 
 
 @dataclass(frozen=True)
@@ -76,6 +76,10 @@ class SwitchingCausalWorld:
     Regime B_to_C_heteroscedastic:
         B = 2 A + noise_b, unless B is intervened upon.
         C = 3 B + epsilon, where std(epsilon) grows with |B|.
+
+    Regime B_and_A_to_C:
+        B = 2 A + noise_b, unless B is intervened upon.
+        C = 3 B + 0.8 A + noise_c. Both observed variables are direct parents.
 
     A randomized intervention on B breaks the observational correlation
     between A and B for that sample. This is necessary because, without
@@ -153,6 +157,8 @@ class SwitchingCausalWorld:
                 0.0, self.noise_std * (0.25 + 0.6 * abs(b))
             )
             c_true = 3.0 * b + hetero_noise
+        elif regime == "B_and_A_to_C":
+            c_true = 3.0 * b + 0.8 * a + self._noise()
         else:
             raise ValueError(f"Unknown regime: {regime}")
 

@@ -660,3 +660,145 @@ def audit_heteroscedastic_noise(
     return NoiseVarianceAudit(
         train_size, validation_size, base_mean, probe_mean, improvement, low, high, status
     )
+
+
+@dataclass(frozen=True)
+class AdditionalParentAudit:
+    selected_parent: Parent
+    added_parent: Parent
+    train_size: int
+    validation_size: int
+    baseline_validation_mse: float
+    probe_validation_mse: float
+    relative_improvement: float
+    relative_improvement_ci_low: float
+    relative_improvement_ci_high: float
+    status: CoverageStatus
+
+
+def audit_additional_parent_coverage(
+    samples: Sequence[Sample],
+    selected_parent: Parent,
+    *,
+    baseline_degree: int = 2,
+    train_fraction: float = 0.7,
+    minimum_relative_improvement: float = 0.10,
+    bootstrap_samples: int = 500,
+    confidence_level: float = 0.95,
+    seed: int = 0,
+) -> AdditionalParentAudit:
+    """Test whether the unselected observed variable adds held-out mean signal.
+
+    Baseline: polynomial function of the model-selected single parent.
+    Probe: the same baseline plus a linear term for the other observed parent.
+    This targets an omitted direct parent effect, not latent-confounder
+    discovery and not a complete multi-parent search.
+    """
+    if selected_parent not in {"A", "B"}:
+        raise ValueError("selected_parent must be A or B")
+    if baseline_degree < 1:
+        raise ValueError("baseline_degree must be positive")
+    if not 0.5 <= train_fraction <= 0.9:
+        raise ValueError("train_fraction must be between 0.5 and 0.9")
+    if not 0.0 <= minimum_relative_improvement < 1.0:
+        raise ValueError("minimum_relative_improvement must be in [0, 1)")
+    if bootstrap_samples < 100:
+        raise ValueError("bootstrap_samples must be at least 100")
+    if not 0.5 < confidence_level < 1.0:
+        raise ValueError("confidence_level must be between 0.5 and 1")
+
+    added_parent: Parent = "B" if selected_parent == "A" else "A"
+    data = list(samples)
+    train_size = int(len(data) * train_fraction)
+    validation_size = len(data) - train_size
+    if train_size < max(4 * (baseline_degree + 1), 20) or validation_size < 12:
+        raise ValueError("insufficient training or validation samples")
+    train, validation = data[:train_size], data[train_size:]
+
+    selected_train = [float(getattr(s, selected_parent.lower())) for s in train]
+    added_train = [float(getattr(s, added_parent.lower())) for s in train]
+    mean_selected = sum(selected_train) / train_size
+    scale_selected = math.sqrt(
+        sum((x - mean_selected) ** 2 for x in selected_train) / train_size
+    )
+    mean_added = sum(added_train) / train_size
+    scale_added = math.sqrt(
+        sum((x - mean_added) ** 2 for x in added_train) / train_size
+    )
+    if scale_selected < 1e-10 or scale_added < 1e-10:
+        raise ValueError("parent-coverage design has a constant input")
+
+    def design_row(sample: Sample, include_added: bool) -> list[float]:
+        selected = (
+            float(getattr(sample, selected_parent.lower())) - mean_selected
+        ) / scale_selected
+        features = [selected**power for power in range(baseline_degree + 1)]
+        if include_added:
+            added = (
+                float(getattr(sample, added_parent.lower())) - mean_added
+            ) / scale_added
+            features.append(added)
+        return features
+
+    baseline_fit = _fit_matrix(
+        [design_row(s, False) for s in train],
+        [float(s.c) for s in train],
+    )
+    probe_fit = _fit_matrix(
+        [design_row(s, True) for s in train],
+        [float(s.c) for s in train],
+    )
+    if baseline_fit is None or probe_fit is None:
+        raise ValueError("parent-coverage design matrix is singular")
+
+    baseline_losses, probe_losses = [], []
+    for sample in validation:
+        base_prediction = sum(
+            coef * feature
+            for coef, feature in zip(baseline_fit, design_row(sample, False))
+        )
+        probe_prediction = sum(
+            coef * feature
+            for coef, feature in zip(probe_fit, design_row(sample, True))
+        )
+        baseline_losses.append((sample.c - base_prediction) ** 2)
+        probe_losses.append((sample.c - probe_prediction) ** 2)
+
+    baseline_mse = sum(baseline_losses) / validation_size
+    probe_mse = sum(probe_losses) / validation_size
+    relative = (baseline_mse - probe_mse) / max(baseline_mse, 1e-12)
+    differences = [
+        base - probe for base, probe in zip(baseline_losses, probe_losses)
+    ]
+    rng = random.Random(seed)
+    bootstrap = []
+    for _ in range(bootstrap_samples):
+        indices = [rng.randrange(validation_size) for _ in range(validation_size)]
+        base = sum(baseline_losses[i] for i in indices) / validation_size
+        gain = sum(differences[i] for i in indices) / validation_size
+        bootstrap.append(gain / max(base, 1e-12))
+    bootstrap.sort()
+    tail = (1.0 - confidence_level) / 2.0
+    low = bootstrap[max(0, int(tail * bootstrap_samples))]
+    high = bootstrap[
+        min(bootstrap_samples - 1, int((1.0 - tail) * bootstrap_samples))
+    ]
+    if low > minimum_relative_improvement:
+        status: CoverageStatus = "misspecified"
+    elif high < minimum_relative_improvement:
+        status = "not_detected"
+    else:
+        status = "inconclusive"
+
+    return AdditionalParentAudit(
+        selected_parent=selected_parent,
+        added_parent=added_parent,
+        train_size=train_size,
+        validation_size=validation_size,
+        baseline_validation_mse=baseline_mse,
+        probe_validation_mse=probe_mse,
+        relative_improvement=relative,
+        relative_improvement_ci_low=low,
+        relative_improvement_ci_high=high,
+        status=status,
+    )

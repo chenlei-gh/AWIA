@@ -59,6 +59,7 @@ These are working hypotheses and labels, not established contributions.
 - [R2-C coverage audit results](docs/experiments/28-r2c-coverage-results.md)
 - [R2-C1 multi-probe adequacy audit](docs/experiments/29-r2c1-multi-probe-audit.md)
 - [R2-C1 multi-probe results](docs/experiments/30-r2c1-multi-probe-results.md)
+- [R2-C2 omitted-parent probe](docs/experiments/31-r2c2-omitted-parent-probe.md)
 - [R2-A mechanism-cell data model](docs/experiments/21-r2a-mechanism-cell-data-model.md)
 - [Unified R1 attribution matrix and gate review](docs/experiments/18-r1-attribution-matrix.md)
 - [Research decision log](docs/DECISIONS.md)

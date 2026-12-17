@@ -1,4 +1,4 @@
-name: r2c1-multi-probe-audit
+name: r2c2-multi-probe-audit
 
 on:
   push:
@@ -28,5 +28,5 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[dev,causal]"
       - run: python -m pytest -q
-      - name: Run R2-C1 multi-probe audit
+      - name: Run R2-C2 multi-probe audit
         run: python examples/run_multi_diagnostic_audit.py
