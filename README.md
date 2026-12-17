@@ -46,6 +46,7 @@ These are working hypotheses and labels, not established contributions.
 - [Nonlinear mechanism misspecification control](docs/experiments/14-nonlinear-misspecification-control.md)
 - [Nonlinear mechanism misspecification results](docs/experiments/15-nonlinear-misspecification-results.md)
 - [Environment shift and intervention noncompliance](docs/experiments/16-environment-compliance-control.md)
+- [Environment and noncompliance results](docs/experiments/17-environment-compliance-results.md)
 - [Research decision log](docs/DECISIONS.md)
 - [Bibliography](references/REFERENCES.bib)
 
