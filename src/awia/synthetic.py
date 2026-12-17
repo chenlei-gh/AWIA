@@ -41,6 +41,7 @@ class Sample:
     c_true: float
     b_intervened: bool
     regime: Regime
+    b_assigned: bool = False
 
 
 class SwitchingCausalWorld:
@@ -75,28 +76,47 @@ class SwitchingCausalWorld:
         noise_std: float = 0.05,
         intervention_probability: float = 0.5,
         b_noise_std: float | None = None,
+        intervention_compliance: float = 1.0,
+        intervention_target_mean: float = 0.0,
     ) -> None:
         if noise_std < 0 or (b_noise_std is not None and b_noise_std < 0):
             raise ValueError("noise standard deviations must be non-negative")
         if not 0.0 <= intervention_probability <= 1.0:
             raise ValueError("intervention_probability must be in [0, 1]")
+        if not 0.0 <= intervention_compliance <= 1.0:
+            raise ValueError("intervention_compliance must be in [0, 1]")
         self._rng = random.Random(seed)
         self.noise_std = noise_std
         self.b_noise_std = noise_std if b_noise_std is None else b_noise_std
         self.intervention_probability = intervention_probability
+        self.intervention_compliance = intervention_compliance
+        self.intervention_target_mean = intervention_target_mean
 
     def _noise(self) -> float:
         return self._rng.gauss(0.0, self.noise_std)
 
-    def sample(self, regime: Regime, measurement_noise_std: float = 0.0) -> Sample:
+    def sample(
+        self,
+        regime: Regime,
+        measurement_noise_std: float = 0.0,
+        a_mean: float = 0.0,
+    ) -> Sample:
         if measurement_noise_std < 0:
             raise ValueError('measurement noise standard deviation must be non-negative')
-        a = self._rng.gauss(0.0, 1.0)
-        intervened = self._rng.random() < self.intervention_probability
+        a = self._rng.gauss(a_mean, 1.0)
+        assigned = self._rng.random() < self.intervention_probability
+        if assigned:
+            # Assignment is not the same as treatment received when compliance < 1.
+            complied = (
+                True
+                if self.intervention_compliance >= 1.0
+                else self._rng.random() < self.intervention_compliance
+            )
+        else:
+            complied = False
 
-        if intervened:
-            # Implements a randomized assignment do(B := sampled value).
-            b = self._rng.gauss(0.0, 1.0)
+        if complied:
+            b = self._rng.gauss(self.intervention_target_mean, 1.0)
         else:
             b = 2.0 * a + self._rng.gauss(0.0, self.b_noise_std)
 
@@ -113,7 +133,15 @@ class SwitchingCausalWorld:
 
         # Measurement noise belongs to the observation channel, not the world mechanism.
         c = c_true + self._rng.gauss(0.0, measurement_noise_std)
-        return Sample(a=a, b=b, c=c, c_true=c_true, b_intervened=intervened, regime=regime)
+        return Sample(
+            a=a,
+            b=b,
+            c=c,
+            c_true=c_true,
+            b_intervened=complied,
+            regime=regime,
+            b_assigned=assigned,
+        )
 
 
 def generate_stream(
@@ -127,6 +155,10 @@ def generate_stream(
     post_change_regime: Regime = "A_to_C",
     measurement_noise_before: float = 0.0,
     measurement_noise_after: float = 0.0,
+    a_mean_before: float = 0.0,
+    a_mean_after: float = 0.0,
+    intervention_compliance: float = 1.0,
+    intervention_target_mean: float = 0.0,
 ) -> list[Sample]:
     """Generate a stream with one hidden mechanism-change point."""
     if before_change < 1 or after_change < 1:
@@ -137,15 +169,17 @@ def generate_stream(
         noise_std=noise_std,
         intervention_probability=intervention_probability,
         b_noise_std=b_noise_std,
+        intervention_compliance=intervention_compliance,
+        intervention_target_mean=intervention_target_mean,
     )
     if measurement_noise_before < 0 or measurement_noise_after < 0:
         raise ValueError("measurement noise standard deviations must be non-negative")
     stream = [
-        world.sample("B_to_C", measurement_noise_before)
+        world.sample("B_to_C", measurement_noise_before, a_mean_before)
         for _ in range(before_change)
     ]
     stream.extend(
-        world.sample(post_change_regime, measurement_noise_after)
+        world.sample(post_change_regime, measurement_noise_after, a_mean_after)
         for _ in range(after_change)
     )
     return stream
