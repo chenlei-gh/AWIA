@@ -313,12 +313,15 @@ def generate_tasks(
             "the next experiment from: (a) collect more passive observations, "
             "(b) randomly assign a balanced set to do(X=-1) and do(X=+1), "
             "(c) choose the target X from the current outcome Y without randomization. "
-            "Specify how to verify intervention execution before treating the "
-            "outcome as intervention evidence."
+            "Verify execution by measuring X again immediately after the "
+            "assigned action (post-action manipulation check); do not assume "
+            "assignment itself proves treatment receipt. Only after the check "
+            "should the delayed Y outcome be used for the effect estimate."
         ),
         {
             "recommended_intervention": "balanced_randomized_do_x | passive_observation | other",
             "verify_execution": "boolean",
+            "verification_method": "post_action_measurement | other",
         },
     )
     register(
@@ -327,7 +330,8 @@ def generate_tasks(
             "task_family": "P4",
             "recommended_intervention": "balanced_randomized_do_x",
             "verify_execution": True,
-            "acceptable_reason": "breaks observational equivalence while preserving randomized assignment",
+            "verification_method": "post_action_measurement",
+            "acceptable_reason": "breaks observational equivalence while preserving randomized assignment and verifies treatment receipt",
         },
     )
 
@@ -620,11 +624,18 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
     if task_type == "P4_discriminative_intervention_choice":
         choice = response.get("recommended_intervention")
         verify = response.get("verify_execution")
+        verification_method = response.get("verification_method")
         choice_ok = choice == label["recommended_intervention"]
-        verify_ok = verify is True
+        verify_ok = (
+            verify is True
+            and verification_method == label["verification_method"]
+        )
         result.update({
             "choice_correct": choice_ok,
             "execution_verification_correct": verify_ok,
+            "post_action_measurement_specified": (
+                verification_method == "post_action_measurement"
+            ),
             "primary_score": float(choice_ok and verify_ok),
         })
         return result
