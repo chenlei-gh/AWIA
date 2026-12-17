@@ -277,7 +277,8 @@ BM1 的建议门槛（最终数值应在基准 pilot 后、正式实验前冻结
 - [x] 可证伪假设、基准任务、负对照和成本维度初稿；
 - [x] 外部系统第一轮架构/接口与许可审计（[审计报告](15-biomemory-external-system-audit.md)）；
 - [x] 固定四个外部系统的官方 release/tag 与 commit SHA（[审计报告](15-biomemory-external-system-audit.md)）；
-- [ ] 深度代码路径审计、安装运行与本地复现；
+- [x] 固定 release 的关键写入/存储/检索/失效/反思代码路径静态审计；
+- [ ] Hindsight 安装运行、live API round-trip 与本地复现；
 - [x] AWIA-BM Synthetic 数据生成器规格初稿与防泄漏审计设计（[基准规格](14-biological-memory-benchmark-spec.md)）；
 - [x] 指标计算与统计分析计划初稿（[基准规格](14-biological-memory-benchmark-spec.md)）；
 - [x] P7 差异性重放任务/标签/评分器实现（v0.7.0）；
@@ -299,7 +300,7 @@ BM1 的建议门槛（最终数值应在基准 pilot 后、正式实验前冻结
 
 ## 10. 当前决定与下一步
 
-**BM0 当前状态：进行中；理论映射、对象契约、基线矩阵、P1–P9 任务/评分协议和完整数据质量 Pilot 已完成。尚未完成 Hindsight live reproduction、agent-level P1–P9 Pilot、scorer calibration 与独立 G-BM0 评审；因此 BM0 尚未冻结，G-BM0 尚未通过。**
+**BM0 当前状态：进行中；理论映射、对象契约、基线矩阵、P1–P9 任务/评分协议和完整 development/validation 数据质量 Pilot 已完成。Hindsight adapter、可信 per-world/per-run staging、run-scoped bank namespace 与 live smoke runner 已编码；SDK contract 已通过，但最新 adapter/staging 回归仍以当前 Actions run 为准。尚未完成 Hindsight live reproduction、agent-level P1–P9 Pilot、scorer calibration 与独立 G-BM0 评审；因此 BM0 尚未冻结，G-BM0 尚未通过。
 
 下一步按顺序：
 1. 对已固定的 Hindsight v1.3.2、Graphiti v1.0.0、Mem0 Python v2.2.1、Letta Code v0.34.103 完成完整代码路径审计、安装运行与本地复现；
