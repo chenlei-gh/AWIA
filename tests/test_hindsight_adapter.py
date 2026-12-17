@@ -373,3 +373,26 @@ def test_retain_events_calls_hindsight_batch_api_without_sdk_import():
     assert result["success"] is True
     assert client.call["bank_id"] == bank_id_for_world(world.agent_events[0]["world_id"])
     assert client.call["items"] == build_retain_items(world.agent_events)
+
+
+def test_causal_candidate_rejects_initial_observation_after_intervention():
+    world = _world(simulation_every=0)
+    candidates = causal_effect_evidence_candidates(world.agent_events)
+    assert candidates
+    target_episode = candidates[0]["episode_id"]
+    events = json.loads(json.dumps(world.agent_events))
+    initial = next(
+        event for event in events
+        if event["episode_id"] == target_episode
+        and event["event_type"] == "initial_observation"
+    )
+    post = next(
+        event for event in events
+        if event["episode_id"] == target_episode
+        and event["event_type"] == "post_action_observation"
+    )
+    initial["timestamp"] = post["timestamp"]
+    events.sort(key=lambda event: (event["timestamp"], event["event_id"]))
+
+    revised = causal_effect_evidence_candidates(events)
+    assert target_episode not in {row["episode_id"] for row in revised}
