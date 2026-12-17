@@ -48,6 +48,7 @@ These are working hypotheses and labels, not established contributions.
 - [Environment shift and intervention noncompliance](docs/experiments/16-environment-compliance-control.md)
 - [Environment and noncompliance results](docs/experiments/17-environment-compliance-results.md)
 - [FCI/PAG latent-confounding baseline](docs/experiments/19-fci-pag-baseline.md)
+- [R1-F PAG and causal-status results](docs/experiments/20-r1f-pag-status-results.md)
 - [Unified R1 attribution matrix and gate review](docs/experiments/18-r1-attribution-matrix.md)
 - [Research decision log](docs/DECISIONS.md)
 - [Bibliography](references/REFERENCES.bib)

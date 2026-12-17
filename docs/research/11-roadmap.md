@@ -35,6 +35,8 @@ G1：在可识别条件下恢复受限真值；在不可识别/隐藏混杂设�
 
 ## R1-F — 因果状态保护层（新增门槛）
 
+**当前进展：** 已实现证据门控状态层（identified / partially_identified / unidentified / model_misspecified）；FCI/PAG 对照在 30 个 seeds 上保留观察数据的 A o-o C，并在 do(A) 数据中删除 A-C 邻接；PAG 结果映射为 partially_identified，单纯 BIC 证据映射为 unidentified。正在把同一状态层接入有效干预正对照及非线性错设负对照。相关 CI：run #87。
+
 R1-E 统一矩阵显示 G1 不通过：当前模型在隐藏混杂下 30/30 次错误选择直接父变量，在非线性机制错设下 20% 错误选 A 且平均切换 14.27 次。进入 R2 前必须先完成最小补救：将预测拟合与因果识别状态分离；支持 partially_identified、unidentified、model_misspecified；父集与函数族分别建模；比较 FCI/PAG；重新运行整个 R1 矩阵。通过条件见 [R1 统一矩阵报告](../experiments/18-r1-attribution-matrix.md)。
 
 **R1-F 未通过前，不进入 R2 的完整机制细胞实现。**

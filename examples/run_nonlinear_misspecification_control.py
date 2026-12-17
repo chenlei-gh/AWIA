@@ -6,6 +6,7 @@ import statistics
 
 from awia.models import MechanismRevisionModel, ParameterOnlyModel
 from awia.synthetic import Sample, generate_stream
+from awia.causal_status import CausalClaimEvidence, assess_causal_claim
 
 
 def _solve_3x3(matrix: list[list[float]], rhs: list[float]) -> list[float]:
@@ -81,6 +82,14 @@ def run_one(seed: int) -> dict[str, float | int | bool]:
     quadratic_b = fit_quadratic_parent(revision.history, "B")
     # A positive A-minus-B BIC difference means the quadratic B model wins.
     quadratic_b_advantage = quadratic_a[3] - quadratic_b[3]
+    function_family_rejected = quadratic_b_advantage > 10.0
+    causal_assessment = assess_causal_claim(
+        CausalClaimEvidence(
+            model_adequacy="unknown",
+            candidate_space_exhaustive=True,
+            function_space_validated=(False if function_family_rejected else None),
+        )
+    )
     return {
         "seed": seed,
         "fixed_mse": statistics.mean(fixed_errors),
@@ -89,6 +98,7 @@ def run_one(seed: int) -> dict[str, float | int | bool]:
         "revision_count": revision.revision_count,
         "quadratic_B_wins": quadratic_b_advantage > 0.0,
         "quadratic_B_advantage": quadratic_b_advantage,
+        "causal_status_is_misspecified": causal_assessment.status == "model_misspecified",
     }
 
 
@@ -103,5 +113,6 @@ if __name__ == "__main__":
         f"{sum(bool(r['final_false_A_parent']) for r in rows) / len(rows):.2f} | "
         f"{statistics.mean(int(r['revision_count']) for r in rows):.2f} | "
         f"{sum(bool(r['quadratic_B_wins']) for r in rows) / len(rows):.2f} | "
-        f"{statistics.mean(float(r['quadratic_B_advantage']) for r in rows):.2f} |"
+        f"{statistics.mean(float(r['quadratic_B_advantage']) for r in rows):.2f} | "
+        f"{sum(bool(r['causal_status_is_misspecified']) for r in rows) / len(rows):.2f} |"
     )
