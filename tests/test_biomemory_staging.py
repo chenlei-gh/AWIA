@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from awia.biomemory_staging import stage_agent_visible_dataset
+from awia.biomemory_staging import stage_agent_visible_dataset, validate_single_world_bundle
 from awia.biomemory_synthetic import SyntheticConfig, generate_dataset
 
 
@@ -121,3 +121,32 @@ def test_staging_manifest_does_not_expose_evaluator_hashes(tmp_path):
     }
     serialized = json.dumps(safe)
     assert all(value not in serialized for value in evaluator_hashes.values())
+
+
+
+def test_single_world_bundle_validator_rejects_incomplete_or_cross_world_tasks(tmp_path):
+    manifest, root = _dataset(tmp_path)
+    world_id = manifest["worlds"][0]["world_id"]
+    stage = tmp_path / "agent-staging"
+    stage_agent_visible_dataset(
+        dataset_dir=root,
+        output_dir=stage,
+        split="train",
+    )
+    events = [
+        json.loads(line)
+        for line in (stage / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    tasks = [
+        json.loads(line)
+        for line in (stage / "tasks.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    validate_single_world_bundle(events, tasks, world_id)
+
+    with pytest.raises(ValueError, match="exactly one P1-P9"):
+        validate_single_world_bundle(events, tasks[:-1], world_id)
+
+    mixed_tasks = [dict(row) for row in tasks]
+    mixed_tasks[0]["world_id"] = manifest["worlds"][0]["world_id"] + "-other"
+    with pytest.raises(ValueError, match="another world_id"):
+        validate_single_world_bundle(events, mixed_tasks, world_id)
