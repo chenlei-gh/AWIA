@@ -492,7 +492,10 @@ def test_mechanism_family_model_keeps_parent_when_only_function_changes():
         post_change_regime="B_to_C_nonlinear",
     )
     model = MechanismFamilyRevisionModel(window=100, min_samples=20)
-    for sample in stream:
+    for sample in stream[:500]:
+        model.update(sample)
+    assert model.function_consensus == "linear"
+    for sample in stream[500:]:
         model.update(sample)
     assert model.parent_consensus == "B"
     assert model.function_consensus == "quadratic"
