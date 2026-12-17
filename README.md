@@ -34,6 +34,7 @@ These are working hypotheses and labels, not established contributions.
 - [Benchmark plan](docs/experiments/04-experiment-plan.md)
 - [Initial validation record](docs/experiments/05-initial-validation.md)
 - [Intervention identifiability sweep](docs/experiments/06-identifiability-sweep.md)
+- [Identifiability sweep results](docs/experiments/07-identifiability-sweep-results.md)
 - [Research decision log](docs/DECISIONS.md)
 - [Bibliography](references/REFERENCES.bib)
 
