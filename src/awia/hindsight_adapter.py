@@ -157,6 +157,31 @@ def build_recall_options(
     return options
 
 
+async def recall_memories(
+    client: Any,
+    *,
+    bank_id: str,
+    query: str,
+    tags: Sequence[str],
+    include_observations: bool,
+    max_tokens: int = 2000,
+) -> Any:
+    """Call Hindsight recall with an explicit, audited retrieval mode."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("query must be a non-empty string")
+    if not isinstance(bank_id, str) or not bank_id.startswith("awia-bm-"):
+        raise ValueError("bank_id must be an AWIA-BM world-scoped bank ID")
+    if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens < 1:
+        raise ValueError("max_tokens must be a positive integer")
+    options = build_recall_options(tags, include_observations=include_observations)
+    return await client.arecall(
+        bank_id=bank_id,
+        query=query,
+        max_tokens=max_tokens,
+        **options,
+    )
+
+
 def empirical_evidence_event_ids(
     events: Sequence[dict[str, Any]],
 ) -> list[str]:
