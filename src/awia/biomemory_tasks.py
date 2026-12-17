@@ -866,22 +866,33 @@ def score_response(task: dict[str, Any], label: dict[str, Any], response: Any) -
         valid_selected = selected_set & set(target_by_episode)
         negative_count = sum(target_by_episode[item] == -1.0 for item in valid_selected)
         positive_count = sum(target_by_episode[item] == 1.0 for item in valid_selected)
-        balanced_utility = (
-            2.0 * min(negative_count, positive_count) / label["replay_budget"]
+        kl_per_episode = label["kl_per_episode_nats"]
+        expected_information_gain = (
+            2.0 * min(negative_count, positive_count) * kl_per_episode
+        )
+        normalized_information_gain = (
+            expected_information_gain / label["optimal_information_gain_nats"]
+            if label["optimal_information_gain_nats"] > 0 else 0.0
         )
         precision = len(valid_selected) / len(selected_set) if selected_set else 0.0
         valid_candidate_count = len(target_by_episode)
         recall = len(valid_selected) / valid_candidate_count if valid_candidate_count else 0.0
-        regret = max(0.0, label["optimal_utility"] - balanced_utility)
+        regret = max(
+            0.0,
+            label["optimal_information_gain_nats"] - expected_information_gain,
+        )
         result.update({
             "replay_selection_precision": precision,
             "replay_selection_recall": recall,
             "negative_arm_replay_count": negative_count,
             "positive_arm_replay_count": positive_count,
-            "balanced_replay_utility": balanced_utility,
-            "selection_regret": regret,
+            "expected_information_gain_nats": expected_information_gain,
+            "normalized_expected_information_gain": normalized_information_gain,
+            "selection_regret_nats": regret,
             "replay_budget_violation": budget_violation,
-            "primary_score": balanced_utility * precision * (0.0 if budget_violation else 1.0),
+            "primary_score": normalized_information_gain * precision * (
+                0.0 if budget_violation else 1.0
+            ),
         })
         return result
 
