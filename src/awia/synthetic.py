@@ -86,6 +86,9 @@ class SwitchingCausalWorld:
         if not 0.0 <= intervention_compliance <= 1.0:
             raise ValueError("intervention_compliance must be in [0, 1]")
         self._rng = random.Random(seed)
+        # Keep sensor noise on an independent stream so changing observation
+        # noise never perturbs the latent world trajectory for the same seed.
+        self._measurement_rng = random.Random(seed + 0x9E3779B9)
         self.noise_std = noise_std
         self.b_noise_std = noise_std if b_noise_std is None else b_noise_std
         self.intervention_probability = intervention_probability
@@ -133,7 +136,7 @@ class SwitchingCausalWorld:
 
         # Measurement noise belongs to the observation channel, not the world mechanism.
         measurement_error = (
-            self._rng.gauss(0.0, measurement_noise_std)
+            self._measurement_rng.gauss(0.0, measurement_noise_std)
             if measurement_noise_std > 0.0
             else 0.0
         )
