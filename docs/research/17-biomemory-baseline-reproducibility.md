@@ -19,7 +19,7 @@
 | Release | v1.3.2 |
 | Source commit | a37f1f3bc7541195ffbb1492b34d957198475698 |
 | API package | hindsight-api-slim==1.3.2；Python >=3.11 |
-| Python SDK | hindsight-client==1.3.2；Python >=3.10；PyPI sdist SHA-256: `af717dbc857f4725af181bdbb958993803f328c72c22d148f346cc71f9ce733b`；发布来源 commit `a37f1f3bc7541195ffbb1492b34d957198475698` |
+| Python SDK | hindsight-client==1.3.2；Python >=3.10；PyPI sdist SHA-256: `af717dbc857f4725af181bdbb958993803f328c72c22d148f346cc71f9ce733b`；wheel SHA-256: `3dd9c7215f98072679a161247c3e798c3770fda12500997673b423659d3591e3`；发布来源 commit `a37f1f3bc7541195ffbb1492b34d957198475698` |
 | Apple Silicon 预检包 | hindsight-all==1.3.2 |
 | Database | 默认 embedded pg0；官方将其定位为开发数据库 |
 | LLM | 支持 Ollama，可使用 OpenAI-compatible base URL；具体 model/tag/digest 尚未冻结 |
