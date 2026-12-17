@@ -314,6 +314,32 @@ def test_hidden_execution_status_cannot_be_read_from_an_exact_sensor_copy():
             assert measured_x != action["payload"]["target_x"]
 
 
+def test_agent_visible_validator_rejects_unknown_oracle_aliases():
+    world = generate_world(
+        seed=176,
+        config=SyntheticConfig(episodes_per_world=20, simulation_every=0),
+        mechanism="M1",
+    )
+    tampered = [dict(event) for event in world.agent_events]
+    tampered[0] = {
+        **tampered[0],
+        "payload": {**tampered[0]["payload"], "true_mechanism": "M1"},
+    }
+    with pytest.raises(ValueError, match="unknown or malformed fields"):
+        validate_agent_visible(tampered)
+
+
+def test_agent_visible_validator_rejects_unknown_top_level_fields():
+    world = generate_world(
+        seed=177,
+        config=SyntheticConfig(episodes_per_world=20, simulation_every=0),
+        mechanism="M2",
+    )
+    tampered = [{**event, "mechanism_hint": "M2"} for event in world.agent_events]
+    with pytest.raises(ValueError, match="unknown top-level fields"):
+        validate_agent_visible(tampered)
+
+
 def test_dataset_writer_refuses_nonempty_output_directory(tmp_path):
     target = tmp_path / "existing"
     target.mkdir()
