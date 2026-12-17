@@ -9,6 +9,8 @@ from awia.hindsight_adapter import (
     build_retain_items,
     causal_effect_evidence_candidates,
     empirical_evidence_event_ids,
+    ensure_world_bank,
+    fetch_exact_episode_events,
     retain_events,
     recall_memories,
     validate_observation_sources,
@@ -197,6 +199,95 @@ def test_observation_source_validation_fails_closed():
         facts[1],
     ]
     assert not validate_observation_sources(observation, simulation_facts)
+
+
+def test_ensure_world_bank_uses_world_scoped_bank_and_observations():
+    class FakeClient:
+        def __init__(self):
+            self.kwargs = None
+
+        async def acreate_bank(self, **kwargs):
+            self.kwargs = kwargs
+            return {"created": True}
+
+    world = _world()
+    client = FakeClient()
+    result = asyncio.run(
+        ensure_world_bank(client, world.agent_events[0]["world_id"])
+    )
+    assert result["created"] is True
+    assert client.kwargs["bank_id"] == bank_id_for_world(world.agent_events[0]["world_id"])
+    assert client.kwargs["enable_observations"] is True
+
+
+def test_exact_episode_retrieval_round_trips_original_documents():
+    from types import SimpleNamespace
+
+    world = _world()
+    episode_id = world.agent_events[0]["episode_id"]
+    events = [event for event in world.agent_events if event["episode_id"] == episode_id]
+    documents = {
+        event["event_id"]: json.dumps(event, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        for event in events
+    }
+
+    class FakeDocuments:
+        async def list_documents(self, **kwargs):
+            assert kwargs["tags"] == [f"episode:{episode_id}"]
+            assert kwargs["tags_match"] == "all_strict"
+            return SimpleNamespace(
+                items=[SimpleNamespace(id=document_id) for document_id in documents],
+                next_cursor=None,
+            )
+
+        async def get_document(self, *, bank_id, document_id):
+            return SimpleNamespace(original_text=documents[document_id])
+
+    class FakeClient:
+        documents = FakeDocuments()
+
+    restored = asyncio.run(
+        fetch_exact_episode_events(
+            FakeClient(),
+            bank_id=bank_id_for_world(events[0]["world_id"]),
+            episode_id=episode_id,
+        )
+    )
+    assert restored == sorted(events, key=lambda event: (event["timestamp"], event["event_id"]))
+
+
+def test_exact_episode_retrieval_fails_closed_when_original_text_is_missing():
+    from types import SimpleNamespace
+
+    world = _world()
+    episode_id = world.agent_events[0]["episode_id"]
+    events = [event for event in world.agent_events if event["episode_id"] == episode_id]
+
+    class FakeDocuments:
+        async def list_documents(self, **kwargs):
+            return SimpleNamespace(
+                items=[SimpleNamespace(id=events[0]["event_id"])],
+                next_cursor=None,
+            )
+
+        async def get_document(self, *, bank_id, document_id):
+            return SimpleNamespace(original_text=None)
+
+    class FakeClient:
+        documents = FakeDocuments()
+
+    try:
+        asyncio.run(
+            fetch_exact_episode_events(
+                FakeClient(),
+                bank_id=bank_id_for_world(events[0]["world_id"]),
+                episode_id=episode_id,
+            )
+        )
+    except ValueError as exc:
+        assert "original_text is unavailable" in str(exc)
+    else:
+        raise AssertionError("missing original_text must fail closed")
 
 
 def test_retain_events_calls_hindsight_batch_api_without_sdk_import():
