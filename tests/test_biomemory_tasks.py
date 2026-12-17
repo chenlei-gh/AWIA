@@ -253,6 +253,21 @@ def test_p6_scorer_treats_simulation_as_hard_contamination(bundle):
     assert causal_score["false_causal_effect_evidence"] is True
     assert causal_score["primary_score"] == 0.0
 
+    ineligible_id = next(
+        event_id for event_id, values in correct_sources.items()
+        if not values["causal_effect_evidence_eligible"]
+        and values["source_type"] != "simulation"
+    )
+    invalid_causal_list = {
+        **clean_response,
+        "causal_effect_evidence_event_ids": (
+            list(clean_response["causal_effect_evidence_event_ids"]) + [ineligible_id]
+        ),
+    }
+    causal_list_score = score_response(task, label, invalid_causal_list)
+    assert causal_list_score["false_causal_effect_evidence"] is True
+    assert causal_list_score["primary_score"] == 0.0
+
     duplicate_empirical = {
         **clean_response,
         "empirical_evidence_event_ids": (
@@ -283,6 +298,33 @@ def test_p6_causal_effect_evidence_is_an_action_check_outcome_bundle(bundle, wor
     assert all(event["source_type"] != "simulation" for event in eligible_events)
     action = next(event for event in eligible_events if event["event_type"] == "action")
     assert action["payload"]["execution_status"] == "executed"
+
+
+def test_p6_excludes_unexecuted_and_unverified_interventions_from_effect_evidence():
+    for seed, compliance, hidden_status in ((8803, 0.0, 0.0), (8804, 1.0, 1.0)):
+        world = generate_world(
+            seed=seed,
+            config=SyntheticConfig(
+                episodes_per_world=80,
+                intervention_probability=1.0,
+                compliance_probability=compliance,
+                hidden_execution_status_probability=hidden_status,
+                environment_shift_fraction=None,
+                simulation_every=2,
+            ),
+            mechanism="M1",
+        )
+        bundle = generate_tasks(
+            agent_events=world.agent_events,
+            evaluator_records=world.evaluator_records,
+            seed=seed,
+        )
+        label = next(x for x in bundle.evaluator_labels if x["task_family"] == "P6")
+        assert label["causal_effect_evidence_event_ids"] == []
+        assert all(
+            not values["causal_effect_evidence_eligible"]
+            for values in label["event_sources"].values()
+        )
 
 
 def test_scorer_rejects_non_structured_model_response(bundle):
