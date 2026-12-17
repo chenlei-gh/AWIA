@@ -11,7 +11,7 @@ import random
 from typing import Literal
 
 
-Regime = Literal["B_to_C", "A_to_C", "B_to_C_scaled"]
+Regime = Literal["B_to_C", "A_to_C", "B_to_C_scaled", "B_to_C_nonlinear"]
 
 
 @dataclass(frozen=True)
@@ -58,6 +58,11 @@ class SwitchingCausalWorld:
         B = 2 A + noise_b, unless B is intervened upon.
         C = 2 B + noise_c. This is a parameter-only change control.
 
+    Regime B_to_C_nonlinear:
+        B = 2 A + noise_b, unless B is intervened upon.
+        C = B + 2 * (B^2 - 2.5) + noise_c. The direct parent stays B,
+        but the mechanism function changes from linear to nonlinear.
+
     A randomized intervention on B breaks the observational correlation
     between A and B for that sample. This is necessary because, without
     interventions or suitable noise/variation, the two candidate causes
@@ -101,6 +106,8 @@ class SwitchingCausalWorld:
             c_true = 4.0 * a + self._noise()
         elif regime == "B_to_C_scaled":
             c_true = 2.0 * b + self._noise()
+        elif regime == "B_to_C_nonlinear":
+            c_true = b + 2.0 * (b * b - 2.5) + self._noise()
         else:
             raise ValueError(f"Unknown regime: {regime}")
 
