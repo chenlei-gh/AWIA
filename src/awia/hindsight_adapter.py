@@ -332,16 +332,21 @@ def causal_effect_evidence_candidates(
 
 
 def validate_observation_sources(
-    observation: Mapping[str, Any],
-    source_facts: Sequence[Mapping[str, Any]],
+    observation: Any,
+    source_facts: Sequence[Any] | Mapping[str, Any],
     *,
+    source_facts_truncated: bool | None,
     expected_episode_id: str | None = None,
     expected_environment: str | None = None,
 ) -> bool:
     """Fail closed unless every observation source is present and eligible."""
-    if observation.get("source_facts_truncated") is True:
+    if source_facts_truncated is not False:
         return False
-    source_ids = observation.get("source_fact_ids")
+    source_ids = (
+        observation.get("source_fact_ids")
+        if isinstance(observation, Mapping)
+        else getattr(observation, "source_fact_ids", None)
+    )
     if (
         not isinstance(source_ids, list)
         or not source_ids
@@ -349,16 +354,19 @@ def validate_observation_sources(
         or len(source_ids) != len(set(source_ids))
     ):
         return False
-    by_id = {
-        fact.get("id"): fact
-        for fact in source_facts
-        if isinstance(fact, Mapping) and isinstance(fact.get("id"), str)
-    }
+
+    facts = source_facts.values() if isinstance(source_facts, Mapping) else source_facts
+    by_id: dict[str, Any] = {}
+    for fact in facts:
+        fact_id = fact.get("id") if isinstance(fact, Mapping) else getattr(fact, "id", None)
+        if isinstance(fact_id, str):
+            by_id[fact_id] = fact
     if any(source_id not in by_id for source_id in source_ids):
         return False
 
     for source_id in source_ids:
-        metadata = by_id[source_id].get("metadata")
+        fact = by_id[source_id]
+        metadata = fact.get("metadata") if isinstance(fact, Mapping) else getattr(fact, "metadata", None)
         if not isinstance(metadata, Mapping):
             return False
         if metadata.get("source_type") not in {"real_observation", "real_action"}:
