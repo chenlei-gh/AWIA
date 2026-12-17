@@ -118,6 +118,29 @@ async def retain_events(
     return await client.aretain_batch(bank_id=bank_id, items=items)
 
 
+def build_recall_options(
+    tags: Sequence[str],
+    *,
+    include_observations: bool,
+) -> dict[str, Any]:
+    """Build the two audited recall modes without silently dropping shared observations."""
+    normalized_tags = sorted(set(tags))
+    if not normalized_tags or any(not isinstance(tag, str) or not tag for tag in normalized_tags):
+        raise ValueError("recall requires a non-empty list of non-empty tags")
+    options: dict[str, Any] = {
+        "tags": normalized_tags,
+        "tags_match": "all" if include_observations else "all_strict",
+        "include_chunks": True,
+        "include_source_facts": True,
+        "types": (
+            ["world", "experience", "observation"]
+            if include_observations
+            else ["world", "experience"]
+        ),
+    }
+    return options
+
+
 def empirical_evidence_event_ids(
     events: Sequence[dict[str, Any]],
 ) -> list[str]:
@@ -163,7 +186,7 @@ def causal_effect_evidence_candidates(
         if not (
             action["world_id"] == post["world_id"] == outcome["world_id"]
             and action["episode_id"] == post["episode_id"] == outcome["episode_id"]
-            and post["timestamp"] <= outcome["timestamp"]
+            and action["timestamp"] <= post["timestamp"] <= outcome["timestamp"]
         ):
             continue
         environments = {
