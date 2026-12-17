@@ -273,16 +273,16 @@ def test_p6_causal_effect_evidence_is_an_action_check_outcome_bundle(bundle, wor
         event_by_id[event_id]
         for event_id in label["causal_effect_evidence_event_ids"]
     ]
+    assert len(eligible_events) == 3
     eligible_types = {event["event_type"] for event in eligible_events}
-    if eligible_events:
-        assert eligible_types == {
-            "action",
-            "post_action_observation",
-            "delayed_outcome",
-        }
-        assert all(event["source_type"] != "simulation" for event in eligible_events)
-        action = next(event for event in eligible_events if event["event_type"] == "action")
-        assert action["payload"]["execution_status"] == "executed"
+    assert eligible_types == {
+        "action",
+        "post_action_observation",
+        "delayed_outcome",
+    }
+    assert all(event["source_type"] != "simulation" for event in eligible_events)
+    action = next(event for event in eligible_events if event["event_type"] == "action")
+    assert action["payload"]["execution_status"] == "executed"
 
 
 def test_scorer_rejects_non_structured_model_response(bundle):
