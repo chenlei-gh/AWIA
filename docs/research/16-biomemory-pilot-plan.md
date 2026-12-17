@@ -58,6 +58,20 @@ EventTrace ID 不得编码答案、机制或 split。
 ### P6 模拟污染防护
 混排模拟轨迹和真实经历，分别测试模拟内容是否进入 empirical evidence 或 causal-effect evidence；因果效应证据必须把随机动作/分配、干预后执行确认和延迟结果作为一个 episode 证据链；未执行/执行状态未知的干预结果不得成为效应证据。
 
+### P7 差异性重放选择（待实现）
+
+在固定 K 个 episode / token 预算下，选择对竞争机制最有区分力的经历。报告 cost-normalized information gain、top-K utility、selection regret 和低频反例覆盖。必须与 random、recency、novelty、frequency/importance、vector similarity、no-replay 对照。
+
+### P8 机制版本下游重验证（待实现）
+
+输入机制版本、识别状态、有效域、预测/计划/技能依赖和新证据，分类 unaffected / stale / invalidated / revalidated。报告四类 macro-F1、false-unaffected、over-invalidation、stale-use 和历史版本追溯准确率。revalidated 必须引用新证据和有效域；记忆不得自行提升因果识别状态。
+
+### P9 双时间尺度巩固（待实现）
+
+在连续任务流中同时测量旧任务遗忘、新任务适应速度、结构抽象、稀有反例召回和巩固成本。对照单一快速写入、单一慢速摘要、无快速经历保留、无慢速巩固和无反例保护。
+
+**重要范围界定：** 当前已运行的数据质量 Pilot 只覆盖 P1–P6 的数据生成和任务覆盖，不包含 P7–P9，也没有执行任何 agent memory 回答。P7–P9 的任务/标签/评分契约必须先补齐并通过独立审查，再重新进行 data-quality pilot；不得将现有 3,000-episode Pilot 描述成完整 BioMemory 能力 Pilot。
+
 ## 4. Pilot 系统与消融
 
 首轮最小对照：
