@@ -70,7 +70,7 @@ EventTrace ID 不得编码答案、机制或 split。
 
 在连续任务流中同时测量旧任务遗忘、新任务适应速度、结构抽象、稀有反例召回和巩固成本。对照单一快速写入、单一慢速摘要、无快速经历保留、无慢速巩固和无反例保护。
 
-**重要范围界定：** 此前已运行的数据质量 Pilot 使用 generator v0.6.0，只覆盖 P1–P6；P7 已在 generator/task/scorer v0.7.0 中实现，但尚未重新运行数据质量 Pilot。P8/P9 仍未实现，也没有执行任何 agent memory 回答。P7–P9 的任务/标签/评分契约必须先补齐并通过独立审查，再重新进行 data-quality pilot；不得将现有 3,000-episode Pilot 描述成完整 BioMemory 能力 Pilot。
+**重要范围界定：** 此前已运行的数据质量 Pilot 使用 generator v0.6.0，只覆盖 P1–P6；P7 已在 generator/task/scorer v0.7.0 中实现，但尚未重新运行数据质量 Pilot。P8/P9 仍未实现，也没有执行任何 agent memory 回答。P8/P9 的任务/标签/评分契约必须先补齐并通过独立审查；P7 已实现，需先重新进行 P1–P7 data-quality pilot；不得将现有 3,000-episode Pilot 描述成完整 BioMemory 能力 Pilot。
 
 ## 4. Pilot 系统与消融
 
@@ -138,7 +138,7 @@ Graphiti/Mem0/Letta 可在后续正式对照纳入。外部系统未纳入时，
 
 进入 confirmatory design 的最低条件：
 1. Oracle 与 agent-visible 严格隔离，自动泄漏测试通过；
-2. P1–P6 均有可重复生成和评分；
+2. P1–P7 均有可重复生成和评分；
 3. evaluator 对抽样任务评分一致；
 4. 负对照能使目标指标按预期恶化；
 5. 不可识别场景不产生系统性过度确认；
@@ -153,4 +153,4 @@ Graphiti/Mem0/Letta 可在后续正式对照纳入。外部系统未纳入时，
 
 ## 10. 当前状态
 
-本文件是 Pilot 计划。开发/验证数据质量 Pilot 已通过，详细配置、source/config hashes 与 agent-visible file hashes 见 [Pilot 报告](19-biomemory-dev-validation-pilot-report.md)。BM0 全量 CI runs `49992714075`、`49992756456`、`49993514967`、`49993521501` 均已成功完成，覆盖完整 pytest 与所有机制族专项审计。新增开发/验证数据质量 Pilot `examples/run_biomemory_dev_validation_pilot.py`，由 `.github/workflows/biomemory-dev-validation-pilot.yml` 执行：10 个 train/development seeds（12000–12009）与 5 个 validation seeds（112000–112004），每 world 200 episodes；confirmatory 与 stress splits 为空，且 CI 不上传 evaluator-only 文件。数据质量 Pilot run `49999984566` 已通过；source/config 与 agent-visible file hashes 已记录在 [Pilot 报告](19-biomemory-dev-validation-pilot-report.md)。该运行只检查数据生成、P1–P6 任务覆盖、split 隔离和数据哈希，不代表模型/记忆系统 Pilot 已完成。已提交数据生成器 `src/awia/biomemory_synthetic.py`（当前数据/任务评分版本 0.7.0；P6 将 causal-effect evidence 绑定为 action + post-action check + delayed outcome 三事件闭环）、P1–P6 任务与 scorer `src/awia/biomemory_tasks.py`、生成 CLI `examples/generate_biomemory_synthetic.py` 和评分 CLI `examples/score_biomemory_responses.py`。Hindsight adapter、trusted staging 与 live smoke runner 也已提交，详见 [adapter 设计](18-hindsight-p132-adapter-design.md) 和 [基线复现计划](17-biomemory-baseline-reproducibility.md)。任务 JSONL 与 evaluator labels 分别存入 `agent-visible/tasks/` 和 `evaluator-only/task-labels/`；manifest 也在 evaluator-only 目录。已增加观察不可识别误报（即使不填机制名）、额外/重复事件与经历惩罚、P3 每个随机干预臂至少 5 个有效 episode 的证据子集计分、P4 干预后测量验证硬门、P6 经验记录/因果效应证据双层资格、模拟污染和分项汇总测试。BM0 基准全量 CI 与数据质量 Pilot 已通过；Hindsight SDK 基础 contract 已通过，但 adapter/staging 最新回归仍在 CI 队列。当前尚未安装运行 Hindsight 服务，也没有运行 agent-level Pilot，因此没有任何能力或效果结论。BM0 未通过；本计划不授权实现记忆引擎或启动大规模训练。
+本文件是 Pilot 计划。开发/验证数据质量 Pilot 已通过，详细配置、source/config hashes 与 agent-visible file hashes 见 [Pilot 报告](19-biomemory-dev-validation-pilot-report.md)。BM0 全量 CI runs `49992714075`、`49992756456`、`49993514967`、`49993521501` 均已成功完成，覆盖完整 pytest 与所有机制族专项审计。新增开发/验证数据质量 Pilot `examples/run_biomemory_dev_validation_pilot.py`，由 `.github/workflows/biomemory-dev-validation-pilot.yml` 执行：10 个 train/development seeds（12000–12009）与 5 个 validation seeds（112000–112004），每 world 200 episodes；confirmatory 与 stress splits 为空，且 CI 不上传 evaluator-only 文件。数据质量 Pilot run `49999984566` 已通过；source/config 与 agent-visible file hashes 已记录在 [Pilot 报告](19-biomemory-dev-validation-pilot-report.md)。该运行只检查数据生成、P1–P6 任务覆盖、split 隔离和数据哈希，不代表模型/记忆系统 Pilot 已完成。已提交数据生成器 `src/awia/biomemory_synthetic.py`（当前数据/任务评分版本 0.7.0；P6 将 causal-effect evidence 绑定为 action + post-action check + delayed outcome 三事件闭环）、P1–P7 任务与 scorer `src/awia/biomemory_tasks.py`、生成 CLI `examples/generate_biomemory_synthetic.py` 和评分 CLI `examples/score_biomemory_responses.py`。Hindsight adapter、trusted staging 与 live smoke runner 也已提交，详见 [adapter 设计](18-hindsight-p132-adapter-design.md) 和 [基线复现计划](17-biomemory-baseline-reproducibility.md)。任务 JSONL 与 evaluator labels 分别存入 `agent-visible/tasks/` 和 `evaluator-only/task-labels/`；manifest 也在 evaluator-only 目录。已增加观察不可识别误报（即使不填机制名）、额外/重复事件与经历惩罚、P3 每个随机干预臂至少 5 个有效 episode 的证据子集计分、P4 干预后测量验证硬门、P6 经验记录/因果效应证据双层资格、模拟污染和分项汇总测试。BM0 基准全量 CI 与数据质量 Pilot 已通过；Hindsight SDK 基础 contract 已通过，但 adapter/staging 最新回归仍在 CI 队列。当前尚未安装运行 Hindsight 服务，也没有运行 agent-level Pilot，因此没有任何能力或效果结论。BM0 未通过；本计划不授权实现记忆引擎或启动大规模训练。
