@@ -13,13 +13,17 @@ def main() -> None:
         raise SystemExit(f"expected hindsight-client 1.3.2, found {installed}")
 
     client = Hindsight(base_url="http://127.0.0.1:8888")
-    required_async = ("aretain_batch", "arecall")
+    required_async = ("acreate_bank", "aretain_batch", "arecall")
     for name in required_async:
         method = getattr(client, name, None)
         if method is None or not inspect.iscoroutinefunction(method):
             raise SystemExit(f"missing async SDK method: {name}")
 
     retain_params = set(inspect.signature(client.aretain_batch).parameters)
+    bank_params = set(inspect.signature(client.acreate_bank).parameters)
+    if "bank_id" not in bank_params:
+        raise SystemExit(f"unexpected acreate_bank signature: {sorted(bank_params)}")
+
     if not {"bank_id", "items"}.issubset(retain_params):
         raise SystemExit(f"unexpected aretain_batch signature: {sorted(retain_params)}")
 
@@ -39,9 +43,16 @@ def main() -> None:
         if method is None or not inspect.iscoroutinefunction(method):
             raise SystemExit(f"missing async Documents API method: {name}")
 
+    list_params = set(inspect.signature(documents.list_documents).parameters)
+    get_params = set(inspect.signature(documents.get_document).parameters)
+    if not {"bank_id", "tags", "tags_match", "limit", "cursor"}.issubset(list_params):
+        raise SystemExit(f"unexpected list_documents signature: {sorted(list_params)}")
+    if not {"bank_id", "document_id"}.issubset(get_params):
+        raise SystemExit(f"unexpected get_document signature: {sorted(get_params)}")
+
     print("Hindsight SDK contract: PASS")
     print(f"hindsight-client={installed}")
-    print("async methods: aretain_batch, arecall")
+    print("async methods: acreate_bank, aretain_batch, arecall")
     print("documents methods: list_documents, get_document")
     print("required async method parameters: PASS")
     print("No HTTP request or live service was used.")
