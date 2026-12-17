@@ -124,6 +124,7 @@ class MechanismFamilyRevisionModel:
         parents: tuple[Parent, ...] = ("A", "B"),
         function_families: tuple[Family, ...] = ("linear", "quadratic"),
         ambiguity_delta: float = 2.0,
+        revision_patience: int = 1,
     ) -> None:
         if window < 4:
             raise ValueError("window must be at least 4")
@@ -139,12 +140,15 @@ class MechanismFamilyRevisionModel:
             raise ValueError("only linear and quadratic families are supported")
         if not math.isfinite(ambiguity_delta) or ambiguity_delta < 0:
             raise ValueError("ambiguity_delta must be finite and non-negative")
+        if revision_patience < 1:
+            raise ValueError("revision_patience must be at least 1")
 
         self.window = window
         self.min_samples = min_samples
         self.parents = parents
         self.function_families = function_families
         self.ambiguity_delta = ambiguity_delta
+        self.revision_patience = revision_patience
         self.history: list[Sample] = []
         self.candidate_fits: tuple[MechanismFit, ...] = ()
         self.supported_fits: tuple[MechanismFit, ...] = ()
@@ -155,6 +159,14 @@ class MechanismFamilyRevisionModel:
         self.function_revision_count = 0
         self._last_non_ambiguous_parent: Parent | None = None
         self._last_non_ambiguous_function: Family | None = None
+        self.confirmed_parent_consensus: Parent | None = None
+        self.confirmed_function_consensus: Family | None = None
+        self.confirmed_parent_revision_count = 0
+        self.confirmed_function_revision_count = 0
+        self._pending_parent: Parent | None = None
+        self._pending_parent_count = 0
+        self._pending_function: Family | None = None
+        self._pending_function_count = 0
 
     def update(self, sample: Sample) -> None:
         self.history.append(sample)
@@ -174,6 +186,7 @@ class MechanismFamilyRevisionModel:
             self.best_fit = None
             self.parent_consensus = None
             self.function_consensus = None
+            self._advance_confirmed_consensus()
             return
 
         valid_fits.sort(
@@ -216,6 +229,50 @@ class MechanismFamilyRevisionModel:
             ):
                 self.function_revision_count += 1
             self._last_non_ambiguous_function = self.function_consensus
+
+        self._advance_confirmed_consensus()
+
+    def _advance_confirmed_consensus(self) -> None:
+        """Confirm raw candidate consensus only after consecutive persistence.
+
+        An ambiguous raw window clears a pending change but does not erase the
+        last confirmed value. Raw consensus remains available for immediate
+        evidence; confirmed consensus is the temporally stabilized state.
+        """
+        raw_parent = self.parent_consensus
+        if raw_parent is None or raw_parent == self.confirmed_parent_consensus:
+            self._pending_parent = None
+            self._pending_parent_count = 0
+        else:
+            if self._pending_parent == raw_parent:
+                self._pending_parent_count += 1
+            else:
+                self._pending_parent = raw_parent
+                self._pending_parent_count = 1
+            if self._pending_parent_count >= self.revision_patience:
+                if self.confirmed_parent_consensus is not None:
+                    self.confirmed_parent_revision_count += 1
+                self.confirmed_parent_consensus = raw_parent
+                self._pending_parent = None
+                self._pending_parent_count = 0
+
+        raw_function = self.function_consensus
+        if raw_function is None or raw_function == self.confirmed_function_consensus:
+            self._pending_function = None
+            self._pending_function_count = 0
+        else:
+            if self._pending_function == raw_function:
+                self._pending_function_count += 1
+            else:
+                self._pending_function = raw_function
+                self._pending_function_count = 1
+            if self._pending_function_count >= self.revision_patience:
+                if self.confirmed_function_consensus is not None:
+                    self.confirmed_function_revision_count += 1
+                self.confirmed_function_consensus = raw_function
+                self._pending_function = None
+                self._pending_function_count = 0
+
 
     def predict(self, sample: Sample) -> float:
         if self.best_fit is None:
