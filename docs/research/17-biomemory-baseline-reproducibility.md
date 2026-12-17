@@ -99,3 +99,8 @@ Hindsight 内部 retain、consolidation、recall/reflect 所用模型参数应�
 - Mem0/Graphiti/Letta 的运行矩阵留到后续阶段，不在本阶段同时启动四套复杂环境。
 
 **裁决：** Hindsight v1.3.2 具备可行的 Apple Silicon 本地预检路径，应作为 BM0 的 P0 外部基线。当前状态是“源码与安装路径可复现性审查完成”，不是“基线已安装/运行/复现”。下一步先冻结 generator/scorer 与 CI，再编写 adapter 并做服务健康检查。
+
+
+## 7. Adapter 字段设计
+
+详见 [Hindsight v1.3.2 adapter 设计](18-hindsight-p132-adapter-design.md)：固定采用一 world 一 bank、一 event 一 document_id；Recall metadata/tags 用于来源关联，P1 通过 Get Document 验证 exact original_text，P2–P6 走 recall 路径；P6 的 empirical 与 causal-effect evidence 资格仍由 AWIA 侧进行验证。当前只完成静态设计，没有安装/集成运行。
