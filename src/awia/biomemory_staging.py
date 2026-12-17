@@ -164,9 +164,10 @@ def stage_agent_visible_dataset(
         "tasks.jsonl": _sha256(staged_tasks_path),
     }
     safe_manifest = {
-        "staging_version": "0.2.0",
+        "staging_version": "0.3.0",
         "generator_version": manifest.get("generator_version"),
         "world_id": selected_world_id,
+        "bank_namespace": str(uuid.uuid4()),
         "staged_files_sha256": staged_hashes,
         "event_count": len(selected_events),
         "task_count": len(selected_tasks),
