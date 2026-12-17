@@ -79,7 +79,6 @@ def stage_agent_visible_dataset(
     safe_manifest = {
         "staging_version": "0.1.0",
         "generator_version": manifest.get("generator_version"),
-        "split": split,
         "staged_files_sha256": staged_hashes,
         "evaluator_only_copied": False,
         "audit_manifest_copied": False,
