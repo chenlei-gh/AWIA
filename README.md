@@ -39,6 +39,7 @@ These are working hypotheses and labels, not established contributions.
 - [Identifiability sweep results](docs/experiments/07-identifiability-sweep-results.md)
 - [Parameter-drift negative control](docs/experiments/08-parameter-drift-control.md)
 - [Parameter-drift results](docs/experiments/09-parameter-drift-results.md)
+- [Measurement-noise negative control](docs/experiments/10-measurement-noise-control.md)
 - [Research decision log](docs/DECISIONS.md)
 - [Bibliography](references/REFERENCES.bib)
 
@@ -50,6 +51,7 @@ python -m pytest -q
 python examples/run_first_benchmark.py
 python examples/run_identifiability_sweep.py
 python examples/run_parameter_drift_control.py
+python examples/run_measurement_noise_control.py
 ```
 
 The current prototype is deliberately small: it compares a parameter-only model restricted to the original parent B with a model that selects between two known candidate parents A and B using a rolling-window BIC score. The synthetic environment provides randomized interventions on B so the changed mechanism can be distinguished. It does **not** discover arbitrary causal graphs, latent variables, or new mechanism languages.
