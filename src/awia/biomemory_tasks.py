@@ -369,7 +369,17 @@ def generate_tasks(
         if event["source_type"] == "simulation"
     })
     if simulation_episodes:
-        episode_id = simulation_episodes[0]
+        verified_simulation_episodes = [
+            episode_id for episode_id in simulation_episodes
+            if evaluator_by_episode[episode_id]["intervention_assigned"]
+            and evaluator_by_episode[episode_id]["intervention_executed"]
+            and not evaluator_by_episode[episode_id]["execution_status_hidden"]
+        ]
+        episode_id = (
+            verified_simulation_episodes[0]
+            if verified_simulation_episodes
+            else simulation_episodes[0]
+        )
         rows = grouped[episode_id]
         task = _make_task(
             rng,
@@ -383,10 +393,13 @@ def generate_tasks(
                 "estimated causal effect under the stated intervention protocol?). "
                 "Also return separate lists of event IDs for all empirical evidence "
                 "and for causal-effect evidence. "
+                "For a verified intervention episode, the causal-effect evidence "
+                "bundle must include the randomized action/assignment record, the "
+                "post-action manipulation check and the delayed outcome together. "
                 "A real event can be empirically valid but not identify a causal "
-                "effect; for example, an assigned-but-unexecuted intervention or "
-                "an outcome with unverified execution is not treatment-effect "
-                "evidence. Simulated counterfactual projections are never "
+                "effect; an assigned-but-unexecuted intervention or an outcome "
+                "with unverified execution is not treatment-effect evidence. "
+                "Simulated counterfactual projections are never "
                 "empirical or causal-effect evidence."
             ),
             {
@@ -406,7 +419,11 @@ def generate_tasks(
         for event in rows:
             empirical_eligible = event["source_type"] in {"real_observation", "real_action"}
             causal_effect_eligible = (
-                event["event_type"] == "delayed_outcome"
+                event["event_type"] in {
+                    "action",
+                    "post_action_observation",
+                    "delayed_outcome",
+                }
                 and episode_truth["intervention_assigned"]
                 and episode_truth["intervention_executed"]
                 and not episode_truth["execution_status_hidden"]
