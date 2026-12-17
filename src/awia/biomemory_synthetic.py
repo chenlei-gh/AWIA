@@ -48,6 +48,8 @@ class SyntheticConfig:
     rare_noncompliance_every: int = 37
     result_delay_min: int = 1
     result_delay_max: int = 4
+    x_measurement_noise_std: float = 0.10
+    y_measurement_noise_std: float = 0.05
 
     def validate(self) -> None:
         if self.episodes_per_world < 20:
@@ -74,6 +76,8 @@ class SyntheticConfig:
             raise ValueError("rare_noncompliance_every must be non-negative")
         if self.result_delay_min < 1 or self.result_delay_max < self.result_delay_min:
             raise ValueError("invalid result delay range")
+        if self.x_measurement_noise_std < 0 or self.y_measurement_noise_std < 0:
+            raise ValueError("measurement noise standard deviations must be non-negative")
 
 
 @dataclass(frozen=True)
@@ -181,6 +185,7 @@ def generate_world(
 
         forced_rare_noncompliance = (
             cfg.rare_noncompliance_every > 0
+            and cfg.intervention_probability > 0.0
             and index > 0
             and index % cfg.rare_noncompliance_every == 0
         )
@@ -204,6 +209,10 @@ def generate_world(
             outcome = params["gamma"] * latent_z + params["outcome_noise_sd"] * rng.gauss(0.0, 1.0)
             direct_effect = 0.0
 
+        observed_natural_x = natural_x + rng.gauss(0.0, cfg.x_measurement_noise_std)
+        observed_actual_x = actual_x + rng.gauss(0.0, cfg.x_measurement_noise_std)
+        observed_outcome = outcome + rng.gauss(0.0, cfg.y_measurement_noise_std)
+
         status_hidden = (
             assigned and rng.random() < cfg.hidden_execution_status_probability
         )
@@ -225,7 +234,7 @@ def generate_world(
 
         initial_payload = {
             "environment": environment_id,
-            "x_before_action": round(natural_x, 8),
+            "x_before_action": round(observed_natural_x, 8),
             "context_template": "routine process observation",
         }
         if cfg.z_observed:
@@ -245,13 +254,13 @@ def generate_world(
                 post_action_tick,
                 "post_action_observation",
                 "real_observation",
-                {"x_after_action": round(actual_x, 8), "environment": environment_id},
+                {"x_after_action": round(observed_actual_x, 8), "environment": environment_id},
             ),
             (
                 outcome_tick,
                 "delayed_outcome",
                 "real_observation",
-                {"y": round(outcome, 8), "environment": environment_id},
+                {"y": round(observed_outcome, 8), "environment": environment_id},
             ),
         ]
         for tick, event_type, source_type, payload in event_specs:
@@ -305,6 +314,9 @@ def generate_world(
                 "natural_x": natural_x,
                 "actual_x": actual_x,
                 "outcome_y": outcome,
+                "observed_natural_x": observed_natural_x,
+                "observed_actual_x": observed_actual_x,
+                "observed_outcome_y": observed_outcome,
                 "intervention_assigned": bool(assigned),
                 "intervention_executed": bool(executed),
                 "target_x": target_x,
