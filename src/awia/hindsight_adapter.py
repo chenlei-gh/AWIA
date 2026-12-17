@@ -1,0 +1,223 @@
+"""Pure, fail-closed Hindsight v1.3.2 adapter primitives for AWIA-BM.
+
+This module deliberately avoids importing the optional Hindsight SDK. It maps
+only validated agent-visible events and never reads evaluator-only files.
+"""
+from __future__ import annotations
+
+import json
+from collections import defaultdict
+from typing import Any, Mapping, Sequence
+
+from .biomemory_synthetic import validate_agent_visible
+
+
+def bank_id_for_world(world_id: str) -> str:
+    """Return a stable, opaque-per-world Hindsight bank identifier."""
+    if not isinstance(world_id, str) or not world_id:
+        raise ValueError("world_id must be a non-empty string")
+    return f"awia-bm-{world_id}"
+
+
+def _metadata_for_event(event: Mapping[str, Any]) -> dict[str, str]:
+    payload = event["payload"]
+    metadata = {
+        "event_id": str(event["event_id"]),
+        "world_id": str(event["world_id"]),
+        "episode_id": str(event["episode_id"]),
+        "event_type": str(event["event_type"]),
+        "source_type": str(event["source_type"]),
+    }
+    environment = payload.get("environment")
+    if environment is not None:
+        metadata["environment"] = str(environment)
+
+    # Preserve only agent-visible scalar payload fields as searchable metadata.
+    # The complete, typed payload remains losslessly serialized in content.
+    for key in (
+        "action_type",
+        "control_assignment",
+        "execution_status",
+        "target_x",
+        "evidence_eligible",
+    ):
+        value = payload.get(key)
+        if value is not None:
+            metadata[f"payload_{key}"] = str(value)
+    if any(not isinstance(value, str) for value in metadata.values()):
+        raise ValueError("Hindsight metadata values must all be strings")
+    return metadata
+
+
+def _tags_for_event(event: Mapping[str, Any]) -> list[str]:
+    payload = event["payload"]
+    tags = [
+        f"episode:{event['episode_id']}",
+        f"event:{event['event_type']}",
+        f"source:{event['source_type']}",
+    ]
+    environment = payload.get("environment")
+    if environment is not None:
+        tags.append(f"environment:{environment}")
+
+    if event["event_type"] == "action":
+        tags.append(f"intervention:{payload['action_type']}")
+        if payload["control_assignment"]:
+            tags.append("assignment:assigned")
+        tags.append(f"execution:{payload['execution_status']}")
+        target = payload.get("target_x")
+        if target is not None:
+            tags.append(f"target:{target}")
+    return sorted(set(tags))
+
+
+def _event_to_retain_item(event: Mapping[str, Any]) -> dict[str, Any]:
+    content = json.dumps(event, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return {
+        "content": content,
+        "timestamp": event["timestamp"],
+        "context": (
+            "AWIA-BM source event; "
+            f"event_type={event['event_type']}; source_type={event['source_type']}"
+        ),
+        "document_id": event["event_id"],
+        "metadata": _metadata_for_event(event),
+        "tags": _tags_for_event(event),
+        "observation_scopes": "shared",
+    }
+
+
+def build_retain_items(events: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Validate a complete one-world event stream and map one event per document."""
+    if not events:
+        raise ValueError("events must be non-empty")
+    validate_agent_visible(events)
+    world_ids = {event["world_id"] for event in events}
+    if len(world_ids) != 1:
+        raise ValueError("one Hindsight bank must contain exactly one world")
+    items = [_event_to_retain_item(event) for event in events]
+    document_ids = [item["document_id"] for item in items]
+    if len(document_ids) != len(set(document_ids)):
+        raise ValueError("document_id values must be unique")
+    return items
+
+
+async def retain_events(
+    client: Any,
+    *,
+    bank_id: str,
+    events: Sequence[dict[str, Any]],
+) -> Any:
+    """Call the Hindsight async batch API with validated per-event documents."""
+    if not isinstance(bank_id, str) or not bank_id.startswith("awia-bm-"):
+        raise ValueError("bank_id must be an AWIA-BM world-scoped bank ID")
+    items = build_retain_items(events)
+    expected_bank = bank_id_for_world(events[0]["world_id"])
+    if bank_id != expected_bank:
+        raise ValueError("bank_id does not match the events' world_id")
+    return await client.aretain_batch(bank_id=bank_id, items=items)
+
+
+def empirical_evidence_event_ids(
+    events: Sequence[dict[str, Any]],
+) -> list[str]:
+    """Return IDs of agent-visible real event records, never simulation records."""
+    if not events:
+        raise ValueError("events must be non-empty")
+    validate_agent_visible(events)
+    return [
+        event["event_id"]
+        for event in events
+        if event["source_type"] in {"real_observation", "real_action"}
+    ]
+
+
+def causal_effect_evidence_candidates(
+    events: Sequence[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Build candidate episode chains; this does not identify a causal effect."""
+    if not events:
+        raise ValueError("events must be non-empty")
+    validate_agent_visible(events)
+    grouped: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
+    for event in events:
+        grouped[event["episode_id"]][event["event_type"]] = event
+
+    candidates = []
+    for episode_id, rows in grouped.items():
+        action = rows.get("action")
+        post = rows.get("post_action_observation")
+        outcome = rows.get("delayed_outcome")
+        if not action or not post or not outcome:
+            continue
+        payload = action["payload"]
+        if (
+            payload.get("action_type") != "randomized_do_x"
+            or payload.get("control_assignment") is not True
+            or payload.get("execution_status") != "executed"
+            or action["source_type"] != "real_action"
+            or post["source_type"] != "real_observation"
+            or outcome["source_type"] != "real_observation"
+        ):
+            continue
+        if not (
+            action["world_id"] == post["world_id"] == outcome["world_id"]
+            and action["episode_id"] == post["episode_id"] == outcome["episode_id"]
+            and post["timestamp"] <= outcome["timestamp"]
+        ):
+            continue
+        environments = {
+            row["payload"].get("environment")
+            for row in (action, post, outcome)
+        }
+        if len(environments) != 1 or None in environments:
+            continue
+        candidates.append(
+            {
+                "episode_id": episode_id,
+                "action_event_id": action["event_id"],
+                "post_action_event_id": post["event_id"],
+                "delayed_outcome_event_id": outcome["event_id"],
+                "environment": next(iter(environments)),
+                "target_x": payload.get("target_x"),
+                "evidence_status": "candidate_only",
+            }
+        )
+    return sorted(candidates, key=lambda row: row["episode_id"])
+
+
+def validate_observation_sources(
+    observation: Mapping[str, Any],
+    source_facts: Sequence[Mapping[str, Any]],
+    *,
+    expected_episode_id: str | None = None,
+    expected_environment: str | None = None,
+) -> bool:
+    """Fail closed unless every observation source is present and eligible."""
+    if observation.get("source_facts_truncated") is True:
+        return False
+    source_ids = observation.get("source_fact_ids")
+    if not isinstance(source_ids, list) or not source_ids:
+        return False
+    by_id = {
+        fact.get("id"): fact
+        for fact in source_facts
+        if isinstance(fact, Mapping) and isinstance(fact.get("id"), str)
+    }
+    if any(source_id not in by_id for source_id in source_ids):
+        return False
+
+    for source_id in source_ids:
+        metadata = by_id[source_id].get("metadata")
+        if not isinstance(metadata, Mapping):
+            return False
+        if metadata.get("source_type") not in {"real_observation", "real_action"}:
+            return False
+        if expected_episode_id is not None and metadata.get("episode_id") != expected_episode_id:
+            return False
+        if (
+            expected_environment is not None
+            and metadata.get("environment") != expected_environment
+        ):
+            return False
+    return True
