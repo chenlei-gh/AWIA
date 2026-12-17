@@ -27,6 +27,8 @@ These are working hypotheses and labels, not established contributions.
 ## Repository map
 
 - [Research program and scope](docs/research/00-research-program.md)
+- [Complete research problem register](docs/research/10-problem-register.md)
+- [Gated research roadmap](docs/research/11-roadmap.md)
 - [Prior-art and literature map](docs/research/01-prior-art.md)
 - [Mathematical formulation](docs/theory/02-mathematical-formulation.md)
 - [ATG assessment and bridge questions](docs/theory/03-arithmetic-tensor-geometry.md)
