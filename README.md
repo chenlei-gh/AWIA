@@ -30,6 +30,7 @@ These are working hypotheses and labels, not established contributions.
 - [Complete research problem register](docs/research/10-problem-register.md)
 - [Gated research roadmap](docs/research/11-roadmap.md)
 - [BioMemory research roadmap](docs/research/13-biological-memory-roadmap.md)
+- [Autonomous capability formation and AGI research gates](docs/research/22-autonomous-capability-formation.md)
 - [BioMemory BM0 research design](docs/research/13-biological-memory-bm0-design.md)
 - [BioMemory synthetic benchmark specification](docs/research/14-biological-memory-benchmark-spec.md)
 - [BioMemory external systems audit](docs/research/15-biomemory-external-system-audit.md)
@@ -103,19 +104,16 @@ The current prototype is deliberately small: it compares a parameter-only model 
 
 ## Current milestone
 
-**R2-C2 — Extend model-adequacy diagnostics beyond the first three probes.**
+AWIA has two parallel research tracks with independent stage gates:
 
-R2-A mechanism-cell data structures are implemented; R2-B parent/function-family separation has partial support; R2-C1 has controlled polynomial, interaction and conditional-noise probes; R2-C2 has a first omitted-observed-parent probe with 30/30 detection on a controlled additive two-parent mechanism. This is neither latent-confounder discovery nor general causal discovery. Next: more complex omitted-variable structures, non-Gaussian/heavy-tailed noise, temporal dependence, cross-environment calibration and stronger baselines.
+- **W — world-mechanism learning:** R2-C2 has completed the current AR(1) temporal-noise audit, but reliable time-dependent noise diagnosis is **not established**. The next W task is residual-autocorrelation diagnosis, explicit AR(1) error modeling / prewhitening, and dynamic conditional-variance probes with coverage calibration before deciding whether to enter R2-D strong-baseline comparison.
+- **BM — bio-inspired memory:** P1–P9 task/scorer specifications and development/validation data-quality pilots are complete. This does **not** establish agent memory performance. Hindsight v1.3.2 adapter/staging and live-smoke code exist, but service installation, live retain/recall/document round-trip, agent-level P1–P9 pilot, scorer calibration, and independent G-BM0 review remain outstanding. BM1 implementation remains gated on G-BM0 and separate authorization.
 
-Before building a large model, implement a small synthetic nonstationary causal system and compare:
-- fixed-structure online dynamics models;
-- parameter-only adaptation;
-- causal structure-change discovery (including CD-NOD-style baselines where applicable);
-- Bayesian competing-mechanism models;
-- mechanism revision with evidence provenance and dependency invalidation;
-- tensor-network alternatives only where the mathematical representation is well-defined.
+The new **Autonomous Capability Formation (ACF)** research objective is cross-cutting, not a third independent module track. Its CF0–CF5 specification defines how to test whether a system can form a reusable method from limited experience, transfer it to hidden tasks, recognize applicability boundaries, retain and revise it, and compose capabilities. It does not claim AGI or a validated capability.
 
-The next prototype will make structure, function family, parameterization, noise, validity domain, and evidence status independently inspectable. It remains a research prototype, not evidence of general intelligence.
+The latest known main-branch commit at this update is `e7027b751dd4d34aa29ae0e0ced8f62c00f57829`; its push-triggered `tests` workflow run `50007079523` completed successfully. This CI result is not evidence that Hindsight live integration or agent-level memory performance has been validated.
+
+Before building a large model, continue with the roadmap's small, falsifiable experiments and strong baselines. The prototype remains a research platform, not evidence of general intelligence.
 
 ## Language
 
