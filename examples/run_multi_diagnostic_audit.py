@@ -19,7 +19,11 @@ def audit_stream(seed: int, regime: str):
         seed=seed, before_change=600, after_change=600, noise_std=0.05,
         intervention_probability=0.5, b_noise_std=0.0, post_change_regime=regime,
     )
-    samples = stream[100:]
+    # Keep the audit strictly inside the post-change regime. The pre-change
+    # segment is deliberately excluded from training and validation.
+    samples = stream[600:]
+    if not samples or any(sample.regime != regime for sample in samples):
+        raise AssertionError("multi-probe audit must use only post-change samples")
     model = MechanismFamilyRevisionModel(window=100, min_samples=20)
     for sample in samples:
         model.update(sample)
