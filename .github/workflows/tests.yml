@@ -23,3 +23,5 @@ jobs:
         run: python examples/run_identifiability_sweep.py
       - name: Run parameter-drift negative control
         run: python examples/run_parameter_drift_control.py
+      - name: Run measurement-noise negative control
+        run: python examples/run_measurement_noise_control.py
