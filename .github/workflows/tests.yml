@@ -27,3 +27,5 @@ jobs:
         run: python examples/run_measurement_noise_control.py
       - name: Run hidden-confounding negative control
         run: python examples/run_hidden_confounding_control.py
+      - name: Run nonlinear misspecification negative control
+        run: python examples/run_nonlinear_misspecification_control.py
