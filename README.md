@@ -36,6 +36,7 @@ AWIA 的长期目标不变，研究路线允许根据证据调整。核心模型
 - [Task 01 E0 environment specification](docs/research/31-e0-finite-state-environment-spec-v1.md)
 - [E0 environment implementation note V0.1](docs/research/32-e0-environment-implementation-note-v0.1.md)
 - [E0 dataset manifest and IID/OOD split specification V1](docs/research/33-e0-dataset-manifest-and-splits-v1.md)
+- [E0 abstention scoring protocol V1](docs/research/34-e0-abstention-scoring-protocol-v1.md)
 - [Research decision log](docs/DECISIONS.md)
 
 ### Route A and earlier research assets
@@ -82,10 +83,11 @@ Current E0 implementation status:
 - Implemented: finite-state transition rules, aliased observations, probe/intervention actions, delayed feedback, evaluator audit records, diagnostic observation-equivalent rule pairs, and three structural rule families.
 - Local focused tests: 21 passed in an isolated test directory. The repository-wide test suite has not yet been run.
 - Dataset manifest prototype: separates validation/IID hidden instances from held-out rule-family OOD instances; stores per-rule and whole-manifest SHA-256. Eight new manifest tests passed in an isolated local test directory.
-- Outstanding before G0/G1: formal abstention scoring, episode-internal mechanism shifts, solvability/coverage audit, process-level evaluator isolation, and a frozen benchmark release process.
+- Abstention scoring prototype: reports coverage, selective accuracy, correct identification, appropriate abstention, false confidence, and unnecessary abstention separately; ten focused tests pass.
+- Outstanding before G0/G1: episode-internal mechanism shifts, solvability/coverage audit, process-level evaluator isolation, and a frozen benchmark release process.
 
 Next:
-1. Complete abstention scoring, mechanism-shift controls, and task solvability/coverage audits.
+1. Complete episode-internal mechanism-shift controls and task solvability/coverage audits.
 2. Establish enforceable agent/evaluator separation and run the full repository test suite.
 3. Only after G0/G1 pass, implement and compare B0, Elman RNN, and GRU under matched budgets.
 4. Add prediction, explicit world-model, and multi-timescale mechanisms only as controlled ablations.
