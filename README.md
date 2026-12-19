@@ -75,16 +75,21 @@ The existing mechanism-learning prototype and its historical validation records 
 
 ## Current milestone
 
-**V3.1 governance documents are recorded; the first E0/E1 minimal-model experiments have not yet been declared complete.**
+**V3.1 governance and Task 01 specifications are recorded. An initial E0 environment kernel is implemented on the Task 01 research branch; its focused tests pass, but G0/G1 are not yet declared complete. No E0 agent baseline has been trained.**
+
+Current E0 implementation status:
+- Implemented: finite-state transition rules, aliased observations, probe/intervention actions, delayed feedback, evaluator audit records, diagnostic observation-equivalent rule pairs, and three structural rule families.
+- Local focused tests: 21 passed in an isolated test directory. The repository-wide test suite has not yet been run.
+- Outstanding before G0/G1: frozen family-level dataset manifests, abstention scoring, episode-internal mechanism shifts, solvability/coverage audit, and process-level evaluator isolation.
 
 Next:
-1. Freeze S0 operational definitions and pre-registration.
-2. Audit existing environments and decide which can be reused without leakage.
-3. Establish E0/E1 baselines and resource accounting.
-4. Implement the smallest comparable A/B/C candidates.
+1. Complete E0 dataset manifests and remaining diagnostic controls.
+2. Establish enforceable agent/evaluator separation and run the full repository test suite.
+3. Only after G0/G1 pass, implement and compare B0, Elman RNN, and GRU under matched budgets.
+4. Add prediction, explicit world-model, and multi-timescale mechanisms only as controlled ablations.
 5. Run fixed-resource knowledge accumulation experiments before adding more mechanisms.
 
-No model architecture, memory mechanism, autonomy capability, personality, or AGI milestone is claimed as implemented or validated by this documentation update.
+No architecture hypothesis has been supported or rejected by these software tests. No AGI, autonomy, personality, or consciousness milestone is claimed.
 
 ## Language
 
