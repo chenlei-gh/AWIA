@@ -34,6 +34,9 @@ AWIA 的长期目标不变，研究路线允许根据证据调整。核心模型
 - [Research hypothesis register](docs/research/29-research-hypothesis-register.md)
 - [Task 01 mathematical specification](docs/research/30-minimal-dynamic-agent-mathematical-spec-v1.md)
 - [Task 01 E0 environment specification](docs/research/31-e0-finite-state-environment-spec-v1.md)
+- [E0 environment implementation note V0.1](docs/research/32-e0-environment-implementation-note-v0.1.md)
+- [Task 01 mathematical specification](docs/research/30-minimal-dynamic-agent-mathematical-spec-v1.md)
+- [Task 01 E0 environment specification](docs/research/31-e0-finite-state-environment-spec-v1.md)
 - [Research decision log](docs/DECISIONS.md)
 
 ### Route A and earlier research assets
