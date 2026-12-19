@@ -11,16 +11,16 @@
 - `src/awia/e0_data.py`：训练、验证、隐藏测试的随机种子拆分校验和确定性规则生成。
 - `tests/test_e0.py`、`tests/test_e0_data.py`：环境核心行为与拆分校验测试。
 
-已实现：强连通有限状态转移表；多对一观测映射；探测通道；干预 assignment 与 compliance/execution 分离；延迟反馈生成/交付时间与动作 ID；agent-facing AgentView 和 evaluator audit record 分离；确定性生成与种子拆分互斥检查。
+已实现：强连通有限状态转移表；多对一观测映射；探测通道；干预 assignment 与 compliance/execution 分离；延迟反馈生成/交付时间与动作 ID；agent-facing AgentView 和 evaluator audit record 分离；确定性生成与种子拆分互斥检查。新增 src/awia/e0_tasks.py：观察等价规则对（被动动作下观测等价，干预后可区分）、三类结构规则家族（dense_random、permuted_cycle、two_partition_bridge）及规则家族拆分互斥校验。新增 tests/test_e0_tasks.py。
 
 ## 本地验证
 
-在隔离的最小测试目录运行新增测试：`PYTHONPATH=src pytest -q`，结果为 **16 passed**。这只代表本次新增测试通过；没有运行仓库完整测试套件，没有训练模型，也没有执行隐藏任务评估。
+在隔离的最小测试目录运行新增测试：`PYTHONPATH=src pytest -q`，结果为 **21 passed**（包括观察等价和规则家族诊断测试）。这只代表本次新增测试通过；没有运行仓库完整测试套件，没有训练模型，也没有执行隐藏任务评估。
 
 ## 尚未实现/尚未通过的阶段门
 
-- 规则家族级而非仅 seed 级的 train/validation/hidden-test 隔离。
-- 观察等价规则对的专用生成器及“不可识别时允许 abstain”的正式任务。
+- 将规则家族拆分扩展为完整数据集构建器，并在多种实例/种子上验证家族级 OOD 难度；当前只有家族 ID 互斥校验和三类结构模板。
+- “不可识别时允许 abstain”的正式评测协议和指标；当前已能构造一组被动观察等价、干预后可区分的规则对，但尚未实现 abstain 评分。
 - episode 内规则切换，以及将结构变化、参数变化、观测映射变化和奖励变化分别操纵。
 - 独立环境进程与策略进程之间的强制字段白名单/权限隔离；目前只是 API 数据结构隔离，不是安全沙箱。
 - 任务目标/奖励定义的难度校准与可解性分析。
