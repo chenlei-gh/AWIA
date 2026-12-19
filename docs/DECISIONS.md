@@ -314,3 +314,12 @@
 - 理由：同家族新实例泛化与新规则家族泛化是不同难度/能力主张，不应合并为单一 hidden score。清单哈希支持实验任务集的可复现和变更检测。
 - 边界：当前只有三个合成规则模板，manifest 仍是原型；哈希不证明任务难度匹配、OOD 代表性或评估器安全。seed 和规则指纹属于 harness-only 数据，不能暴露给 agent。尚未实现正式冻结发布、签名/不可变存储、abstain 评分和进程级权限隔离。
 - 验证：新增 manifest 专项测试 8 项通过；没有训练模型或执行能力评估。不得据此作出架构或 AGI 结论。
+
+## D-038 — E0 必须单独报告 abstention 与选择性预测指标
+
+- 日期：2026-12-20
+- 决策：对可识别任务和不可识别任务分别计分。不可识别任务不设置唯一 true_label；模型在此类任务上作出确定猜测计为 false confident answer。报告 coverage、selective accuracy、correct identification rate、appropriate abstention rate、false confident rate、unnecessary abstention rate 及其计数，不压缩成任意加权单分数。
+- 依据：在隐藏规则/观察等价任务中，模型应区分证据不足与能力不足；只用 accuracy 会奖励无根据猜测，单一 abstain penalty 又引入任意权重。
+- 实现：新增 src/awia/e0_abstention.py、tests/test_e0_abstention.py 和 docs/research/34-e0-abstention-scoring-protocol-v1.md。
+- 验证：十项 abstention 专项单元测试通过；没有训练或评估任何模型。
+- 边界：identifiable 标签由任务协议与允许的行动预算决定，必须由评估器独立提供，不得由模型成功与否反推。当前评分器只计算给定记录的指标，尚未自动推导一般环境的可识别性；尚无置信区间、跨种子风险曲线或校准结果。
