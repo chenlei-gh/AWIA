@@ -35,6 +35,7 @@ AWIA 的长期目标不变，研究路线允许根据证据调整。核心模型
 - [Task 01 mathematical specification](docs/research/30-minimal-dynamic-agent-mathematical-spec-v1.md)
 - [Task 01 E0 environment specification](docs/research/31-e0-finite-state-environment-spec-v1.md)
 - [E0 environment implementation note V0.1](docs/research/32-e0-environment-implementation-note-v0.1.md)
+- [E0 dataset manifest and IID/OOD split specification V1](docs/research/33-e0-dataset-manifest-and-splits-v1.md)
 - [Research decision log](docs/DECISIONS.md)
 
 ### Route A and earlier research assets
@@ -75,15 +76,16 @@ The existing mechanism-learning prototype and its historical validation records 
 
 ## Current milestone
 
-**V3.1 governance and Task 01 specifications are recorded. An initial E0 environment kernel is implemented on the Task 01 research branch; its focused tests pass, but G0/G1 are not yet declared complete. No E0 agent baseline has been trained.**
+**V3.1 governance and Task 01 specifications are recorded. The Task 01 research branch contains an initial E0 environment kernel and a deterministic dataset-manifest prototype; G0/G1 are not yet declared complete. No E0 agent baseline has been trained.**
 
 Current E0 implementation status:
 - Implemented: finite-state transition rules, aliased observations, probe/intervention actions, delayed feedback, evaluator audit records, diagnostic observation-equivalent rule pairs, and three structural rule families.
 - Local focused tests: 21 passed in an isolated test directory. The repository-wide test suite has not yet been run.
-- Outstanding before G0/G1: frozen family-level dataset manifests, abstention scoring, episode-internal mechanism shifts, solvability/coverage audit, and process-level evaluator isolation.
+- Dataset manifest prototype: separates validation/IID hidden instances from held-out rule-family OOD instances; stores per-rule and whole-manifest SHA-256. Eight new manifest tests passed in an isolated local test directory.
+- Outstanding before G0/G1: formal abstention scoring, episode-internal mechanism shifts, solvability/coverage audit, process-level evaluator isolation, and a frozen benchmark release process.
 
 Next:
-1. Complete E0 dataset manifests and remaining diagnostic controls.
+1. Complete abstention scoring, mechanism-shift controls, and task solvability/coverage audits.
 2. Establish enforceable agent/evaluator separation and run the full repository test suite.
 3. Only after G0/G1 pass, implement and compare B0, Elman RNN, and GRU under matched budgets.
 4. Add prediction, explicit world-model, and multi-timescale mechanisms only as controlled ablations.
