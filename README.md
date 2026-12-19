@@ -32,6 +32,8 @@ AWIA 的长期目标不变，研究路线允许根据证据调整。核心模型
 - [Cross-disciplinary mechanism research framework](docs/research/27-cross-disciplinary-research-framework.md)
 - [Experimental protocol V1.0](docs/research/28-experimental-protocol-v1.md)
 - [Research hypothesis register](docs/research/29-research-hypothesis-register.md)
+- [Task 01 mathematical specification](docs/research/30-minimal-dynamic-agent-mathematical-spec-v1.md)
+- [Task 01 E0 environment specification](docs/research/31-e0-finite-state-environment-spec-v1.md)
 - [Research decision log](docs/DECISIONS.md)
 
 ### Route A and earlier research assets
