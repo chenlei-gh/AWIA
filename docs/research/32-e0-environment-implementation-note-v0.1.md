@@ -9,17 +9,18 @@
 新增：
 - `src/awia/e0.py`：有限状态规则、隐藏状态到离散观测的别名映射、任务动作、探测动作、状态干预、延迟奖励队列、独立评估记录。
 - `src/awia/e0_data.py`：训练、验证、隐藏测试的随机种子拆分校验和确定性规则生成。
+- `src/awia/e0_manifest.py`：四拆分 IID/OOD 数据计划、规则指纹和整体 manifest 哈希。
 - `tests/test_e0.py`、`tests/test_e0_data.py`：环境核心行为与拆分校验测试。
 
-已实现：强连通有限状态转移表；多对一观测映射；探测通道；干预 assignment 与 compliance/execution 分离；延迟反馈生成/交付时间与动作 ID；agent-facing AgentView 和 evaluator audit record 分离；确定性生成与种子拆分互斥检查。新增 src/awia/e0_tasks.py：观察等价规则对（被动动作下观测等价，干预后可区分）、三类结构规则家族（dense_random、permuted_cycle、two_partition_bridge）及规则家族拆分互斥校验。新增 tests/test_e0_tasks.py。
+已实现：强连通有限状态转移表；多对一观测映射；探测通道；干预 assignment 与 compliance/execution 分离；延迟反馈生成/交付时间与动作 ID；agent-facing AgentView 和 evaluator audit record 分离；确定性生成与种子拆分互斥检查。新增 src/awia/e0_tasks.py：观察等价规则对（被动动作下观测等价，干预后可区分）、三类结构规则家族（dense_random、permuted_cycle、two_partition_bridge）及规则家族拆分互斥校验。新增 tests/test_e0_tasks.py；本轮新增 tests/test_e0_manifest.py。
 
 ## 本地验证
 
-在隔离的最小测试目录运行新增测试：`PYTHONPATH=src pytest -q`，结果为 **21 passed**（包括观察等价和规则家族诊断测试）。这只代表本次新增测试通过；没有运行仓库完整测试套件，没有训练模型，也没有执行隐藏任务评估。
+在隔离的最小测试目录运行新增测试：`PYTHONPATH=src pytest -q`，结果为 **21 passed**（包括观察等价和规则家族诊断测试）。这只代表首轮 21 项环境/诊断测试曾在隔离目录通过；本轮新增的 8 项 manifest 测试也在隔离目录通过。两组测试没有在本轮同一环境中合并重跑；没有运行仓库完整测试套件，没有训练模型，也没有执行隐藏任务评估。
 
 ## 尚未实现/尚未通过的阶段门
 
-- 将规则家族拆分扩展为完整数据集构建器，并在多种实例/种子上验证家族级 OOD 难度；当前只有家族 ID 互斥校验和三类结构模板。
+- manifest 当前已能区分 IID 新实例与 OOD 新规则家族，并记录规则/清单哈希；仍需增加更多独立规则家族、实例规模和 OOD 难度校准，避免三个模板代表性不足。
 - “不可识别时允许 abstain”的正式评测协议和指标；当前已能构造一组被动观察等价、干预后可区分的规则对，但尚未实现 abstain 评分。
 - episode 内规则切换，以及将结构变化、参数变化、观测映射变化和奖励变化分别操纵。
 - 独立环境进程与策略进程之间的强制字段白名单/权限隔离；目前只是 API 数据结构隔离，不是安全沙箱。
@@ -31,7 +32,7 @@
 
 ## 下一阶段
 
-1. 补充规则家族生成与观察等价构造，验证不可识别控制。
+1. 补充 abstain 评分、机制切换和任务可解性/覆盖率审计。
 2. 增加机制变化类型独立的规则切换实验。
 3. 将 agent API 与 evaluator API 拆成显式运行时边界，并加入泄漏测试。
 4. 实现可复现的环境可解性/覆盖率分析。
