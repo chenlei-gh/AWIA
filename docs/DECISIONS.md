@@ -415,3 +415,15 @@
 - 依据：静态审计发现环境对象持有并可通过属性/方法访问 rule、schedule、latent state 和 evaluator records；AgentView 字段白名单不能限制持有环境对象的 agent。当前 InterveneAction 直接把隐藏状态设为 target_state，不等价于一般可控变量的因果干预。当前 remaining_interaction_budget 按 max_steps × 最大单步成本初始化，且没有成本耗尽终止规则。episode 结束时仍在队列中的延迟反馈没有 flush/截尾策略。
 - 后续：先修订环境合同，再实现 evaluator-only harness 与独立 agent runtime；用窄序列化协议和主动泄漏测试验证边界。将 E0DatasetPlan 作为正式拆分入口，旧 seed-only API 标记弃用并检查引用。
 - 证据边界：本决策记录的是静态审计发现与修复要求，不表示代码已修复、测试已通过或任何阶段门已通过。
+
+
+## D-048 — 冻结 E0 环境合同后再修复运行时，不以现有绿灯替代语义验收
+
+- 日期：2026-12-20
+- 决策：E0 v0.2 采用显式单一可控变量干预、独立整数交互成本预算和终止后反馈 drain。普通任务动作使用自然输入值；干预动作对可控变量执行 assignment，由转移结构方程决定下一状态，不得直接写入隐藏状态编号。干预分配与实际依从分别记录；未依从时按自然输入执行。
+- 成本合同：max_steps 是决策时域，不是成本预算。新增显式有限非负整数 interaction_budget；TaskAction、ProbeAction、InterveneAction 的成本分别为 task、probe、task+intervention。动作执行前检查可支付性；不足时不执行动作、不推进状态、不生成奖励，并以 interaction_budget_exhausted 终止。预算耗尽后仍按终止反馈合同处理已生成反馈。
+- 延迟反馈合同：决策终止后禁止新动作，但 evaluator feedback clock 继续推进，直到所有已生成反馈按原定 due time 到达；不得将到达时间伪装成 terminal step。记录 generated_at、scheduled_due_at、actual_delivered_at 及 drain duration/cost。Agent 可接收反馈更新跨 episode 状态，但不能再对已终止 episode 行动。
+- 隔离合同：evaluator 独占环境、规则、seed、schedule、隐藏状态、反馈队列、真值与 oracle；agent 只通过白名单序列化消息通信。进程边界是最低要求，不等于对抗性安全沙箱；若将不可信/恶意 agent 代码纳入威胁模型，还须限制文件系统、环境变量、网络、资源和侧信道。
+- 数据与健壮性：E0DatasetPlan 是唯一正式 split/manifest 入口；旧 seed-only/family-only API 先弃用并检查引用，不在未核对兼容性前删除。规则显式定义 observation/probe 输出域；配置拒绝 bool-as-int、NaN、Infinity、负值和越界值；shift schedule 在构造时验证一次。
+- 依据：PR #5 静态代码审查确认旧 InterveneAction 直接覆盖 latent state；预算由 max_steps 与最大单步成本推导且没有动作前支付检查；terminal pending feedback 无结算；E0Environment 对象仍暴露 evaluator 能力；rule/config 验证不完整。
+- 证据边界：PR #4 head 95721899abc2b84df256888b12b60675b08283aa 的 CI run 50575841618 已成功；PR #5 head 507def4a1da10cce5d14e36cf2a42f88de90b847 的 CI run 50576062174 也成功。但这些 CI 只证明现有测试/脚本通过，不证明上述语义正确或隔离成立。D-048 是合同决策，不表示代码已修复、测试已覆盖或 G0/G1 通过。
