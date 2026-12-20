@@ -401,6 +401,9 @@ class E0ProcessSupervisor:
         if self._closed:
             return
         self._closed = True
+        # Stop queue handoffs even when the child already exited or the
+        # platform lacks POSIX process-group signalling.
+        self._reader_stop.set()
         process = self._process
         if process is not None:
             if process.stdin is not None:
