@@ -385,3 +385,13 @@
 - 实验顺序：先在 2–4 状态、短时域手工可解任务上核验 Bellman 值、见证条件和下界；再比较见证导向量化、均匀 belief quantization、滑动窗口/FIFO，匹配记忆 bits、更新 FLOPs 和交互预算。
 - 研究边界：论文结果适用于已知有限状态折扣 POMDP 的有限状态控制器，不解决开放式 AGI、未知机制学习、长期自主目标或非平稳世界。AWIA 适配含隐藏规则、干预执行与延迟反馈的扩展状态需要独立推导。
 - 证据边界：新增 docs/research/40-decision-witness-finite-memory-lower-bound-v0.1.md 仅为文献驱动的研究规格。未实现、未测试、未预注册；不改变 AWIA 的架构候选排序，不代表任何架构或记忆机制获得支持。
+
+
+## D-045 — E0 仓库测试收集失败时暂停 oracle 扩展
+
+- 日期：2026-12-20
+- 依据：PR #3 head `bd8498e174079b05b20d27ade1a8d67ffbb83ec7` 对应 GitHub Actions run `50570159075` 在 `python -m pytest -q` 收集阶段失败；日志明确指向 `tests/test_e0.py:135` 的 `SyntaxError: unmatched '}'`。依赖安装成功，后续 benchmark smoke tests 均因 pytest 失败而跳过。
+- 决策：先修复测试文件语法，再以真实 GitHub Actions 运行验证完整 pytest；在收集与测试通过前，不扩展 belief-tree oracle、不训练 AWIA agent，也不把此前隔离测试记录当作当前分支完整验证。
+- 修复：删除 `tests/test_e0.py` 文件末尾多余的右花括号；同步更新 V3.1 路线图与 README 的 Task 01 执行顺序。
+- 下一步：等待修复提交触发的 PR CI；若仍失败，依据首个真实错误逐项修复。CI 通过后再执行 E0 分组测试、agent/evaluator 进程隔离审计和最小 belief-tree oracle。
+- 证据边界：本决策只处理测试收集阻塞，不代表修复已通过 CI、E0 阶段门已通过、oracle 已实现或任何模型/架构获得支持。
