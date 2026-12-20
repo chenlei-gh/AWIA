@@ -10,6 +10,7 @@ import math
 import os
 import queue
 import secrets
+import signal
 import subprocess
 import sys
 import threading
@@ -107,6 +108,9 @@ class E0ProcessSupervisor:
                 env=child_env,
                 bufsize=0,
                 close_fds=True,
+                # On POSIX, isolate the worker in its own process group so
+                # timeout cleanup can include descendants, not only the leader.
+                start_new_session=(os.name == "posix"),
             )
         except OSError as exc:
             raise RuntimeError("could not start agent worker") from exc
@@ -143,9 +147,18 @@ class E0ProcessSupervisor:
         if process is None or process.poll() is not None:
             return
         try:
-            process.kill()
-        except OSError:
+            if os.name == "posix":
+                os.killpg(process.pid, signal.SIGKILL)
+            else:
+                process.kill()
+        except ProcessLookupError:
             pass
+        except OSError:
+            # Fall back to killing the direct child if group signalling fails.
+            try:
+                process.kill()
+            except OSError:
+                pass
         try:
             process.wait(timeout=1.0)
         except subprocess.TimeoutExpired:
