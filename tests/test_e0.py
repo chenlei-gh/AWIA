@@ -187,6 +187,9 @@ def test_config_rejects_bool_nan_infinity_and_negative_costs():
         E0Config(max_steps=True).validate()
     with pytest.raises(ValueError):
         E0Config(interaction_budget=-1).validate()
+    for field in ("task_action_cost", "probe_cost", "intervention_cost"):
+        with pytest.raises(ValueError):
+            E0Config(**{field: -1}).validate()
     with pytest.raises(ValueError):
         E0Config(task_action_cost=True).validate()
     with pytest.raises(ValueError):
