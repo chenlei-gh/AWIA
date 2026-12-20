@@ -10,8 +10,19 @@ from awia.e0_exact import (
 )
 
 
-def two_state_rule():
+def make_rule(transitions, observation_map, reward_states, probe_maps):
     return E0Rule(
+        transitions=transitions,
+        observation_map=observation_map,
+        reward_states=reward_states,
+        probe_maps=probe_maps,
+        n_observation_symbols=max(observation_map) + 1,
+        probe_output_cardinalities=tuple(max(mapping) + 1 for mapping in probe_maps),
+    )
+
+
+def two_state_rule():
+    return make_rule(
         transitions=((0, 1), (1, 0)),
         observation_map=(0, 0),
         reward_states=frozenset({1}),
@@ -51,7 +62,7 @@ def test_q_value_distance_is_symmetric_and_detects_decision_difference():
 
 
 def test_q_equivalent_states_have_zero_distance():
-    rule = E0Rule(
+    rule = make_rule(
         transitions=((0, 1), (1, 2), (1, 2)),
         observation_map=(0, 0, 0),
         reward_states=frozenset({2}),
