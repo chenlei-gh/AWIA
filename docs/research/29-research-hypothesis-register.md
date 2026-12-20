@@ -195,3 +195,13 @@
 - 指标：决策 regret、预测轨迹 TV、干预后果 TV、IID/OOD regret、动态 regret、存储/计算/交互/延迟/能耗及置信区间。
 - 资源条件：匹配总状态、外部记忆、参数、计算与交互；计入检索、规划、oracle 和评估辅助成本。
 - 状态：proposed；尚未预注册，尚无模型实验结果。数学规格见 docs/research/38-causal-predictive-decision-rate-distortion-v0.1.md。
+
+
+## H-22：决策见证能为 E0 提供可计算的有限记忆 regret 下界，并指导非均匀记忆分配
+
+- 问题：在有限 POMDP 任务中，能否从 belief 的最优动作签名与 Bellman action gap 构造 decision witness，计算有限记忆预算下的不可避免 regret，并用其指导更有效的记忆分配？
+- 预测：在见证条件成立的任务中，信息论下界可解释记忆 bits 与 regret 的关系；基于见证频率、动作间隔和残余标签熵的非均匀量化，可能在同等 bits、更新 FLOPs 和交互预算下优于均匀 belief quantization 与固定长度滑动窗口。
+- 反证：手工可解任务中下界违反具体控制器的真实 regret；见证条件无法被独立检查；或见证导向编码在多任务、多种子同预算实验中无稳定优势。
+- 指标：见证频率、Bellman action gap、条件标签熵/互信息、regret 下界、实际 regret、belief TV、记忆 bits、更新 FLOPs、检索/交互成本。
+- 约束：当前观测作为即时输入不计入跨步记忆，但所有跨步缓存、日志、检索与外部辅助信息均计入；不满足单射或正间隔条件的区域标记为非见证。
+- 状态：proposed；未预注册、未实现、未实验。数学规格见 docs/research/40-decision-witness-finite-memory-lower-bound-v0.1.md。来源：arXiv:2611.03414。
