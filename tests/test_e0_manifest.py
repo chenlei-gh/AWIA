@@ -18,6 +18,8 @@ def test_manifest_is_deterministic_and_hashes_all_entries():
     assert a == b
     assert a.manifest_sha256 == b.manifest_sha256
     assert len(a.entries) == 5
+    assert a.schema_version == "awia-e0-manifest-v2"
+    assert all(entry.n_probe_channels == 2 for entry in a.entries)
     decoded = json.loads(a.to_json())
     assert decoded["manifest_sha256"] == a.manifest_sha256
     assert len({x["rule_sha256"] for x in decoded["entries"]}) == 5
@@ -76,3 +78,30 @@ def test_manifest_entry_order_is_split_order_then_plan_order():
     assert [entry.split for entry in manifest.entries] == [
         "train", "train", "validation", "hidden_test_iid", "hidden_test_ood"
     ]
+
+
+def test_probe_channel_count_is_part_of_rule_and_manifest_identity():
+    baseline = plan()
+    changed = E0DatasetPlan(
+        train=(E0RuleSpec("tr-1", "dense_random", 1, n_probe_channels=1),
+               baseline.train[1]),
+        validation=baseline.validation,
+        hidden_test_iid=baseline.hidden_test_iid,
+        hidden_test_ood=baseline.hidden_test_ood,
+    )
+    a = build_dataset_manifest(baseline)
+    b = build_dataset_manifest(changed)
+    assert a.entries[0].n_probe_channels == 2
+    assert b.entries[0].n_probe_channels == 1
+    assert a.entries[0].rule_sha256 != b.entries[0].rule_sha256
+    assert a.manifest_sha256 != b.manifest_sha256
+
+
+def test_manifest_rule_spec_rejects_bool_and_invalid_dimensions():
+    for spec in (
+        E0RuleSpec("bad-seed", "dense_random", True),
+        E0RuleSpec("bad-probes", "dense_random", 1, n_probe_channels=True),
+        E0RuleSpec("bad-family", "unknown", 1),
+    ):
+        with pytest.raises(ValueError):
+            spec.validate()
