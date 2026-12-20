@@ -19,19 +19,29 @@ class E0RuleSpec:
     n_states: int = 8
     n_actions: int = 3
     n_observation_symbols: int = 4
+    n_probe_channels: int = 2
 
     def validate(self) -> None:
-        if not self.instance_id.strip() or not self.family_id.strip():
-            raise ValueError("instance_id and family_id must be non-empty")
+        if (not isinstance(self.instance_id, str) or not self.instance_id.strip()
+                or not isinstance(self.family_id, str) or not self.family_id.strip()):
+            raise ValueError("instance_id and family_id must be non-empty strings")
+        if self.family_id not in {"dense_random", "permuted_cycle", "two_partition_bridge"}:
+            raise ValueError("unsupported rule family")
+        for name in ("seed", "n_states", "n_actions", "n_observation_symbols", "n_probe_channels"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ValueError(f"{name} must be an integer")
         if self.n_states < 4 or self.n_actions < 2:
             raise ValueError("manifest rule specs require >=4 states and >=2 actions")
         if not 2 <= self.n_observation_symbols <= self.n_states:
             raise ValueError("invalid observation symbol count")
+        if self.n_probe_channels < 0:
+            raise ValueError("n_probe_channels must be non-negative")
 
     @property
-    def identity(self) -> tuple[str, int, int, int, int]:
+    def identity(self) -> tuple[str, int, int, int, int, int]:
         return (self.family_id, self.seed, self.n_states, self.n_actions,
-                self.n_observation_symbols)
+                self.n_observation_symbols, self.n_probe_channels)
 
 
 @dataclass(frozen=True)
@@ -77,6 +87,7 @@ class E0ManifestEntry:
     n_states: int
     n_actions: int
     n_observation_symbols: int
+    n_probe_channels: int
     rule_sha256: str
 
 
@@ -104,6 +115,9 @@ def _canonical_rule_digest(rule) -> str:
         "observation_map": rule.observation_map,
         "reward_states": sorted(rule.reward_states),
         "probe_maps": rule.probe_maps,
+        "intervention_transitions": rule.intervention_transitions,
+        "n_observation_symbols": rule.n_observation_symbols,
+        "probe_output_cardinalities": rule.probe_output_cardinalities,
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
@@ -121,6 +135,7 @@ def build_dataset_manifest(plan: E0DatasetPlan) -> E0DatasetManifest:
                 n_states=spec.n_states,
                 n_actions=spec.n_actions,
                 n_observation_symbols=spec.n_observation_symbols,
+                n_probe_channels=spec.n_probe_channels,
             )
             entries.append(E0ManifestEntry(
                 instance_id=spec.instance_id,
@@ -130,13 +145,14 @@ def build_dataset_manifest(plan: E0DatasetPlan) -> E0DatasetManifest:
                 n_states=spec.n_states,
                 n_actions=spec.n_actions,
                 n_observation_symbols=spec.n_observation_symbols,
+                n_probe_channels=spec.n_probe_channels,
                 rule_sha256=_canonical_rule_digest(rule),
             ))
     rule_hashes = [entry.rule_sha256 for entry in entries]
     if len(rule_hashes) != len(set(rule_hashes)):
         raise ValueError("duplicate generated rule fingerprints across dataset splits")
     payload = {
-        "schema_version": "awia-e0-manifest-v1",
+        "schema_version": "awia-e0-manifest-v2",
         "entries": [asdict(entry) for entry in entries],
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
