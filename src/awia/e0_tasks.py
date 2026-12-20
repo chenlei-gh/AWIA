@@ -35,7 +35,8 @@ def make_observation_equivalent_pair(seed: int, *, n_states: int = 8, n_actions:
     intervention[0][0] = 1
     intervention_tables = (tuple(tuple(row) for row in intervention),)
     rule_a = E0Rule(tuple(tuple(row) for row in a), tuple(observations),
-                    base.reward_states, base.probe_maps, intervention_tables)
+                    base.reward_states, base.probe_maps, intervention_tables,
+                    base.n_observation_symbols, base.probe_output_cardinalities)
     rule_b = E0Rule(tuple(tuple(row) for row in b), tuple(observations),
                     base.reward_states, base.probe_maps, intervention_tables)
     rule_a.validate()
@@ -93,7 +94,8 @@ def generate_rule_family(family_id: str, seed: int, *, n_states: int = 8, n_acti
         for i, state in enumerate(groups[1]):
             rows[state][1] = groups[0][i % len(groups[0])]
     rule = E0Rule(tuple(tuple(row) for row in rows), base.observation_map,
-                  base.reward_states, base.probe_maps, base.intervention_transitions)
+                  base.reward_states, base.probe_maps, base.intervention_transitions,
+                  base.n_observation_symbols, base.probe_output_cardinalities)
     rule.validate()
     return rule
 
