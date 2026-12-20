@@ -10,6 +10,8 @@ def tiny_rule():
         reward_states=frozenset({2}),
         probe_maps=((0, 1, 0, 1), (0, 0, 1, 1)),
         intervention_transitions=(((2, 2), (0, 2), (2, 1), (3, 0)),),
+        n_observation_symbols=2,
+        probe_output_cardinalities=(2, 2),
     )
     return base
 
@@ -207,3 +209,26 @@ def test_reset_clears_episode_state_and_evaluator_history():
     assert view.observation == tiny_rule().observation_map[0]
     assert not env.evaluator_records()
     assert env.step(TaskAction(0)).step == 1
+
+
+def test_rule_validation_rejects_outputs_outside_declared_domains():
+    bad_observation = E0Rule(
+        transitions=((0,), (1,)), observation_map=(0, 2),
+        reward_states=frozenset({1}), probe_maps=(),
+        n_observation_symbols=2, probe_output_cardinalities=(),
+    )
+    with pytest.raises(ValueError):
+        bad_observation.validate()
+    bad_probe = E0Rule(
+        transitions=((0,), (1,)), observation_map=(0, 1),
+        reward_states=frozenset({1}), probe_maps=((0, 2),),
+        n_observation_symbols=2, probe_output_cardinalities=(2,),
+    )
+    with pytest.raises(ValueError):
+        bad_probe.validate()
+    missing_domain = E0Rule(
+        transitions=((0,), (1,)), observation_map=(0, 1),
+        reward_states=frozenset({1}), probe_maps=(),
+    )
+    with pytest.raises(ValueError):
+        missing_domain.validate()
