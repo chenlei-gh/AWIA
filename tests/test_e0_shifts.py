@@ -108,3 +108,94 @@ def test_schedule_does_not_mutate_agent_view_contract():
         "observation", "probe_result", "feedback", "step", "remaining_steps",
         "remaining_interaction_budget"
     }
+
+def test_environment_applies_shift_at_zero_based_boundary_without_agent_label_leak():
+    from dataclasses import fields
+    from awia.e0 import E0Config, E0Environment, TaskAction
+
+    before = E0Rule(
+        transitions=((1, 0), (1, 0), (2, 0), (3, 0)),
+        observation_map=(0, 0, 1, 1),
+        reward_states=frozenset({3}),
+        probe_maps=(),
+    )
+    after = E0Rule(
+        transitions=before.transitions,
+        observation_map=(1, 1, 0, 0),
+        reward_states=before.reward_states,
+        probe_maps=before.probe_maps,
+    )
+    schedule = E0RuleSchedule(
+        before, (E0ShiftEvent(1, "observation_mapping", before, after),)
+    )
+    env = E0Environment(
+        before, E0Config(initial_state=0, max_steps=3), seed=12, schedule=schedule
+    )
+    assert env.reset().observation == 0
+    view = env.step(TaskAction(0))
+    assert view.observation == 1
+    assert env.evaluator_records()[0].rule_fingerprint == rule_digest(before)
+    env.step(TaskAction(0))
+    assert env.evaluator_records()[1].rule_fingerprint == rule_digest(after)
+    assert env.evaluator_change_labels() == schedule.evaluator_labels()
+    assert {field.name for field in fields(view)} == {
+        "observation", "probe_result", "feedback", "step", "remaining_steps",
+        "remaining_interaction_budget"
+    }
+
+
+def test_environment_uses_new_reward_objective_only_after_change_boundary():
+    from awia.e0 import E0Config, E0Environment, TaskAction
+
+    before = E0Rule(
+        transitions=((1, 0), (2, 1), (2, 0), (3, 0)),
+        observation_map=(0, 0, 1, 1),
+        reward_states=frozenset({3}),
+        probe_maps=(),
+    )
+    after = E0Rule(
+        transitions=before.transitions,
+        observation_map=before.observation_map,
+        reward_states=frozenset({2}),
+        probe_maps=before.probe_maps,
+    )
+    schedule = E0RuleSchedule(
+        before, (E0ShiftEvent(1, "reward_objective", before, after),)
+    )
+    env = E0Environment(
+        before, E0Config(initial_state=0, max_steps=3), seed=13, schedule=schedule
+    )
+    first = env.step(TaskAction(0))
+    assert first.feedback[0].reward == 0.0
+    second = env.step(TaskAction(0))
+    assert second.feedback[0].reward == 1.0
+    assert env.evaluator_records()[0].reward_generated == 0.0
+    assert env.evaluator_records()[1].reward_generated == 1.0
+
+
+def test_environment_applies_transition_structure_shift_to_boundary_action():
+    from awia.e0 import E0Config, E0Environment, TaskAction
+
+    before = E0Rule(
+        transitions=((1, 0), (1, 0), (2, 0), (3, 0)),
+        observation_map=(0, 0, 1, 1),
+        reward_states=frozenset({3}),
+        probe_maps=(),
+    )
+    after = E0Rule(
+        transitions=((2, 0), (1, 0), (2, 0), (3, 0)),
+        observation_map=before.observation_map,
+        reward_states=before.reward_states,
+        probe_maps=before.probe_maps,
+    )
+    schedule = E0RuleSchedule(
+        before, (E0ShiftEvent(0, "transition_structure", before, after),)
+    )
+    env = E0Environment(
+        before, E0Config(initial_state=0, max_steps=2), seed=14, schedule=schedule
+    )
+    env.reset()
+    env.step(TaskAction(0))
+    assert env.evaluator_records()[0].latent_state_after == 2
+    assert env.evaluator_records()[0].rule_fingerprint == rule_digest(after)
+
