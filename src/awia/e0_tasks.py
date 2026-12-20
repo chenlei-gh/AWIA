@@ -38,7 +38,8 @@ def make_observation_equivalent_pair(seed: int, *, n_states: int = 8, n_actions:
                     base.reward_states, base.probe_maps, intervention_tables,
                     base.n_observation_symbols, base.probe_output_cardinalities)
     rule_b = E0Rule(tuple(tuple(row) for row in b), tuple(observations),
-                    base.reward_states, base.probe_maps, intervention_tables)
+                    base.reward_states, base.probe_maps, intervention_tables,
+                    base.n_observation_symbols, base.probe_output_cardinalities)
     rule_a.validate()
     rule_b.validate()
     return ObservationEquivalentPair(rule_a, rule_b, 0, 0, 0, 1, 1)
