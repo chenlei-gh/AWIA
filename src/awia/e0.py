@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
+import json
 import random
 from typing import TypeAlias
 
@@ -175,9 +176,19 @@ class E0Environment:
         self._reward_queue: list[tuple[int, Feedback]] = []
         self._evaluator_records: list[EvaluatorRecord] = []
         self._remaining_budget = self._initial_budget()
-        payload = repr((rule.transitions, rule.observation_map, sorted(rule.reward_states), rule.probe_maps))
-        self._rule_fingerprint = hashlib.sha256(payload.encode()).hexdigest()
+        self._rule_fingerprint = self._fingerprint(rule)
         self._done = False
+
+    @staticmethod
+    def _fingerprint(rule: E0Rule) -> str:
+        payload = {
+            "transitions": rule.transitions,
+            "observation_map": rule.observation_map,
+            "reward_states": sorted(rule.reward_states),
+            "probe_maps": rule.probe_maps,
+        }
+        encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
 
     def _initial_budget(self) -> float:
         return float(self.config.max_steps) * max(
@@ -258,7 +269,7 @@ class E0Environment:
         self._reward_queue = [(when, item) for when, item in self._reward_queue if when > self._step]
         self._evaluator_records.append(EvaluatorRecord(
             self._step, action_id, kind, before, self._latent_state,
-            __import__("awia.e0_shifts", fromlist=["rule_digest"]).rule_digest(active_rule),
+            self._fingerprint(active_rule),
             assigned, executed, reward, due_at
         ))
         return self._view(probe_result, due)
