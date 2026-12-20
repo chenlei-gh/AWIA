@@ -334,3 +334,11 @@
 - 实现边界：新增 docs/research/35-e0-nonstationary-mechanism-shift-spec-v1.md 作为研究规格。当前环境尚未实现 shift schedule、随机转移核、检测器或适应基线；G0/G1 仍未通过。
 - 文献基础：Page (1954) CUSUM；Adams & MacKay (2007) BOCPD；Bifet & Gavaldà (2007) ADWIN；Gama et al. (2014) concept-drift adaptation survey。各方法依赖不同统计假设，不预设任何一种普遍最优。
 - 证据边界：本决策冻结实验设计原则，不代表代码实现、模型实验或任何候选架构获得支持。
+
+## D-040 — E0 首个机制变化代码切片仅覆盖确定性 schedule
+
+- 日期：2026-12-20
+- 决策：先新增独立的 evaluator-side `E0RuleSchedule`、`E0ShiftEvent`、`E0ChangeLabel` 和稳定机制摘要；首轮只允许确定性转移结构、观测映射和奖励目标三类突变。每类事件必须验证仅指定机制分量变化，其他分量保持不变。
+- 实现：新增 `src/awia/e0_shifts.py` 与 `tests/test_e0_shifts.py`；新增 `docs/research/36-e0-deterministic-shift-prototype-note-v0.1.md`。
+- 边界：当前 schedule 尚未接入 E0Environment；没有随机转移核、转移参数变化、渐变 schedule、检测器或适应策略。AgentView 目前没有变化标签字段，后续集成必须维持此隔离。
+- 验证：测试文件已写入，但本轮未执行，不能报告测试通过。没有模型训练或隐藏测试。
