@@ -64,14 +64,14 @@ AWIA 的长期目标不变，研究路线允许根据证据调整。核心模型
 - [Final deliverables and acceptance criteria](docs/research/12-final-deliverables.md)
 
 ### World-mechanism and mathematical research assets
-- [Original research program (superseded by V3.1 for project-level priorities)](docs/research/00-research-program.md)
+- [Original research program (superseded by V3.2 for project-level priorities)](docs/research/00-research-program.md)
 - [Mathematical formulation](docs/theory/02-mathematical-formulation.md)
 - [ATG assessment and bridge questions](docs/theory/03-arithmetic-tensor-geometry.md)
 - [Prototype design and usage](docs/experiments/PROTOTYPE.md)
 - [Benchmark plan](docs/experiments/04-experiment-plan.md)
 - [Initial validation and subsequent experiment records](docs/experiments/05-initial-validation.md)
 
-Existing W/BM experiments, source code, benchmark generators, and historical documents are retained as research assets. Their results are not automatically evidence for the V3.1 candidate architectures; reuse requires checking task fit, controls, and resource comparability.
+Existing W/BM experiments, source code, benchmark generators, and historical documents are retained as research assets. Their results are not automatically evidence for the V3.2 candidate architectures; reuse requires checking task fit, controls, and resource comparability.
 
 ## Run the existing research prototype
 
@@ -81,7 +81,7 @@ python -m pytest -q
 python examples/run_first_benchmark.py
 ```
 
-The existing mechanism-learning prototype and its historical validation records are a separate research asset. They do not by themselves implement or validate the V3.1 minimum-intelligence model.
+The existing mechanism-learning prototype and its historical validation records are a separate research asset. They do not by themselves implement or validate the V3.2 minimum-intelligence research program.
 
 ## Current milestone
 
