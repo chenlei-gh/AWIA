@@ -243,3 +243,23 @@ def test_schedule_validates_once_at_construction(monkeypatch):
         schedule.rule_at(step)
     schedule.evaluator_labels()
     assert calls == 1
+
+
+def test_schedule_rejects_mutable_event_container():
+    with pytest.raises(ValueError):
+        E0RuleSchedule(base_rule(), [E0ShiftEvent(1, "reward_objective",
+                                                 base_rule(), make_rule(
+                                                     base_rule().transitions,
+                                                     base_rule().observation_map,
+                                                     frozenset({1}),
+                                                     base_rule().probe_maps))])
+
+
+def test_schedule_rejects_non_rule_initial_value():
+    with pytest.raises(ValueError):
+        E0RuleSchedule(None)  # type: ignore[arg-type]
+
+
+def test_shift_event_rejects_non_rule_payloads():
+    with pytest.raises(ValueError):
+        E0ShiftEvent(0, "reward_objective", None, base_rule()).validate()
