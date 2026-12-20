@@ -246,3 +246,34 @@ def test_supervisor_cleans_descendant_after_worker_leader_exits(tmp_path):
     else:
         pytest.fail("worker descendant survived after worker leader exited")
     supervisor.close()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX process-group cleanup")
+def test_supervisor_close_cleans_descendant_after_clean_worker_exit(tmp_path):
+    pid_file = tmp_path / "close-grandchild.pid"
+    child_code = "import time; time.sleep(30)"
+    worker_script = (
+        "import subprocess,sys; "
+        "p=subprocess.Popen([sys.executable,'-c'," + repr(child_code) + "]); "
+        "open(" + repr(str(pid_file)) + ",'w').write(str(p.pid)); "
+        "sys.stdin.buffer.read()"
+    )
+    supervisor = E0ProcessSupervisor(
+        [sys.executable, "-c", worker_script], timeout_seconds=2.0,
+    )
+    supervisor.start()
+    deadline = time.monotonic() + 2.0
+    while not pid_file.exists() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert pid_file.exists(), "worker did not create descendant"
+    child_pid = int(pid_file.read_text())
+    supervisor.close()
+    deadline = time.monotonic() + 2.0
+    while time.monotonic() < deadline:
+        try:
+            os.kill(child_pid, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.02)
+    else:
+        pytest.fail("worker descendant survived supervisor.close()")
