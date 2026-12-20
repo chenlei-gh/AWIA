@@ -39,6 +39,7 @@ AWIA 的长期目标不变，研究路线允许根据证据调整。核心模型
 - [E0 abstention scoring protocol V1](docs/research/34-e0-abstention-scoring-protocol-v1.md)
 - [E0 nonstationary mechanism-shift specification V1](docs/research/35-e0-nonstationary-mechanism-shift-spec-v1.md)
 - [E0 deterministic shift prototype note V0.1](docs/research/36-e0-deterministic-shift-prototype-note-v0.1.md)
+- [Core mathematical problem: finite-resource predictive-decision sufficient state](docs/research/37-finite-resource-predictive-decision-sufficiency-v1.md)
 - [Research decision log](docs/DECISIONS.md)
 
 ### Route A and earlier research assets
@@ -79,7 +80,7 @@ The existing mechanism-learning prototype and its historical validation records 
 
 ## Current milestone
 
-**V3.1 governance and Task 01 specifications are recorded. The Task 01 research branch contains an initial E0 environment kernel and a deterministic dataset-manifest prototype; G0/G1 are not yet declared complete. No E0 agent baseline has been trained.**
+**V3.1 governance, Task 01 specifications, and the finite-resource predictive-decision sufficiency formulation are recorded. The Task 01 research branch contains an initial E0 environment kernel and deterministic shift schedule prototype; G0/G1 are not complete. No E0 agent baseline has been trained.**
 
 Current E0 implementation status:
 - Implemented: finite-state transition rules, aliased observations, probe/intervention actions, delayed feedback, evaluator audit records, diagnostic observation-equivalent rule pairs, and three structural rule families.
@@ -89,11 +90,11 @@ Current E0 implementation status:
 - Outstanding before G0/G1: episode-internal mechanism shifts, solvability/coverage audit, process-level evaluator isolation, and a frozen benchmark release process.
 
 Next:
-1. Complete stochastic transition-parameter shifts, gradual/notification controls, and task identifiability/solvability audits.
-2. Establish enforceable agent/evaluator separation and run the full repository test suite.
-3. Only after G0/G1 pass, implement and compare B0, Elman RNN, and GRU under matched budgets.
-4. Add prediction, explicit world-model, and multi-timescale mechanisms only as controlled ablations.
-5. Run fixed-resource knowledge accumulation experiments before adding more mechanisms.
+1. Implement the evaluator-only finite-horizon exact analyzer and verify it against hand-solvable tiny cases.
+2. Derive predictive/decision equivalence and budget-relative identifiability audits; scan state-bit and compute budgets.
+3. Establish enforceable agent/evaluator process isolation and run the integrated/full repository test suite.
+4. Only after G0/G1 pass, implement and compare B0, Elman RNN, and GRU under matched budgets.
+5. Then add stochastic transition kernels and mechanism-shift baselines only where required by the mathematical tests.
 
 No architecture hypothesis has been supported or rejected by these software tests. No AGI, autonomy, personality, or consciousness milestone is claimed.
 
