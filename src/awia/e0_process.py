@@ -220,11 +220,24 @@ class E0ProcessSupervisor:
     def _receive_action(self, *, episode_id: str, sequence: int,
                         request_token: str) -> tuple[dict, int, float]:
         started = time.monotonic()
-        try:
-            item = self._stdout_queue.get(timeout=self.timeout_seconds)
-        except queue.Empty as exc:
-            self._terminate()
-            raise TimeoutError("agent worker response timed out") from exc
+        deadline = started + self.timeout_seconds
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                self._terminate()
+                raise TimeoutError("agent worker response timed out")
+            try:
+                # Do not rely on stdout EOF to detect worker exit: a descendant
+                # may inherit the pipe and keep it open after the worker leader
+                # exits. Poll the leader between short queue waits so that the
+                # process group can be cleaned up immediately in that case.
+                item = self._stdout_queue.get(timeout=min(0.05, remaining))
+                break
+            except queue.Empty:
+                process = self._process
+                if process is not None and process.poll() is not None:
+                    self._terminate()
+                    raise ProtocolError("agent worker exited without an action")
         waited = time.monotonic() - started
         if item is None:
             raise ProtocolError("agent worker exited without an action")
