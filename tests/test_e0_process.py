@@ -184,6 +184,7 @@ sys.stdout.buffer.flush()
     assert supervisor.process is not None
     assert supervisor.process.poll() is not None
     supervisor.close()
+    assert supervisor._reader is None or not supervisor._reader.is_alive()
 
 
 def test_supervisor_reuses_worker_without_cross_episode_sequence_contamination():
