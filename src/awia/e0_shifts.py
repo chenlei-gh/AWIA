@@ -20,6 +20,8 @@ def rule_digest(rule: E0Rule) -> str:
         "reward_states": sorted(rule.reward_states),
         "probe_maps": rule.probe_maps,
         "intervention_transitions": rule.intervention_transitions,
+        "n_observation_symbols": rule.n_observation_symbols,
+        "probe_output_cardinalities": rule.probe_output_cardinalities,
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
@@ -40,9 +42,11 @@ class E0ShiftEvent:
         self.after_rule.validate()
         before, after = self.before_rule, self.after_rule
         if (before.n_states, before.n_actions, len(before.probe_maps),
-                before.n_intervention_values) != (
+                before.n_intervention_values, before.n_observation_symbols,
+                before.probe_output_cardinalities) != (
             after.n_states, after.n_actions, len(after.probe_maps),
-            after.n_intervention_values
+            after.n_intervention_values, after.n_observation_symbols,
+            after.probe_output_cardinalities
         ):
             raise ValueError("a shift cannot change state/action/probe/intervention dimensions")
         if before.probe_maps != after.probe_maps:
@@ -90,6 +94,10 @@ class E0RuleSchedule:
     initial_rule: E0Rule
     events: tuple[E0ShiftEvent, ...] = ()
 
+    def __post_init__(self) -> None:
+        # Frozen rules/events make this one-time validation stable for all lookups.
+        self.validate()
+
     def validate(self) -> None:
         self.initial_rule.validate()
         steps = [event.onset_step for event in self.events]
@@ -106,7 +114,6 @@ class E0RuleSchedule:
         """Return the rule active for a zero-based action step."""
         if isinstance(step, bool) or not isinstance(step, int) or step < 0:
             raise ValueError("step must be a non-negative integer")
-        self.validate()
         active = self.initial_rule
         for event in self.events:
             if step < event.onset_step:
@@ -116,7 +123,6 @@ class E0RuleSchedule:
 
     def evaluator_labels(self) -> tuple[E0ChangeLabel, ...]:
         """Return ground-truth labels for the trusted evaluator only."""
-        self.validate()
         return tuple(
             E0ChangeLabel(
                 onset_step=event.onset_step,
