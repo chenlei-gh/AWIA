@@ -9,7 +9,7 @@ def tiny_rule():
         observation_map=(0, 0, 1, 1),
         reward_states=frozenset({2}),
         probe_maps=((0, 1, 0, 1), (0, 0, 1, 1)),
-        intervention_transitions=(((1, 2), (0, 2), (2, 1), (3, 0)),),
+        intervention_transitions=(((2, 2), (0, 2), (2, 1), (3, 0)),),
     )
     return base
 
@@ -150,7 +150,7 @@ def test_evaluator_records_are_separate_from_agent_view():
     assert not hasattr(view, "evaluator_records")
     record = env.evaluator_records()[0]
     assert record.rule_fingerprint and record.latent_state_before == 0
-    assert record.latent_state_after == 1
+    assert record.latent_state_after == 2
 
 
 def test_delayed_feedback_is_delivered_once_only():
