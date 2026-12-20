@@ -30,6 +30,7 @@ AWIA 的长期目标不变，研究路线允许根据证据调整。核心模型
 ### Current V3.2 governance
 - [AWIA roadmap V3.2](docs/research/41-awia-roadmap-v3.2.md)
 - [V3.2 repository consolidation audit](docs/research/42-v3.2-repository-consolidation-audit.md)
+- [E0 code and interface audit V0.1](docs/research/43-e0-code-interface-audit-v0.1.md)
 - [AWIA roadmap V3.1 (superseded; retained as history)](docs/research/26-awia-roadmap-v3.1.md)
 - [Cross-disciplinary mechanism research framework](docs/research/27-cross-disciplinary-research-framework.md)
 - [Experimental protocol V1.0](docs/research/28-experimental-protocol-v1.md)
@@ -90,7 +91,7 @@ The existing mechanism-learning prototype and its historical validation records 
 Current Task 01 / E0 status:
 - Implemented prototypes: finite-state environment, delayed feedback, probe/intervention actions, dataset manifest and split checks, abstention metrics, deterministic shift schedule, and a narrow deterministic fully observed finite-horizon exact analyzer.
 - Research specifications: finite-resource predictive-decision sufficiency, CPDR, and decision-witness finite-memory lower-bound adaptation. These are not validated algorithms; belief-tree oracle and witness enumerator are not implemented.
-- Validation: GitHub Actions run 50570472384 has now completed successfully, including the full pytest command and all listed benchmark smoke/audit steps. This run tested an earlier PR head; run 50571057197 was cancelled during dependency installation on an earlier V3.2 head; the latest branch head has no associated workflow result returned yet, so current-head CI is not yet validated.
+- Validation: GitHub Actions run 50570472384 has now completed successfully, including the full pytest command and all listed benchmark smoke/audit steps. This run tested an earlier PR head; run 50571057197 was cancelled during dependency installation on an earlier V3.2 head; the latest branch head triggered run 50572578776, which was queued at the latest check; current-head CI is not yet validated.
 - Security and benchmark gaps: evaluator-only state is not yet process-isolated from agent code holding the environment object; dataset hash does not establish benchmark representativeness or immutable release. G0/G1 remain incomplete.
 - No AWIA agent baseline has been trained and no hidden-task capability result exists.
 
@@ -103,7 +104,7 @@ Next execution order:
 6. Compare memory strategies under matched memory, compute, retrieval and interaction budgets.
 7. Train baseline agents only after the E0 integrity gates pass.
 
-PR #3 remains open and is not approved for merge. V3.2 consolidation does not imply that all 31 changed files are ready to enter main.
+PR #3 remains open and is not approved for merge. V3.2 consolidation does not imply that all 32 changed files are ready to enter main.
 
 ## Language
 
