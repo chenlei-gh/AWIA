@@ -57,6 +57,8 @@ class E0DatasetPlan:
             if not specs:
                 raise ValueError(f"{name} split must not be empty")
             for spec in specs:
+                if not isinstance(spec, E0RuleSpec):
+                    raise ValueError(f"{name} split entries must be E0RuleSpec instances")
                 spec.validate()
         all_specs = [spec for specs in groups.values() for spec in specs]
         ids = [spec.instance_id for spec in all_specs]
@@ -157,4 +159,4 @@ def build_dataset_manifest(plan: E0DatasetPlan) -> E0DatasetManifest:
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     digest = hashlib.sha256(encoded).hexdigest()
-    return E0DatasetManifest("awia-e0-manifest-v1", tuple(entries), digest)
+    return E0DatasetManifest("awia-e0-manifest-v2", tuple(entries), digest)
