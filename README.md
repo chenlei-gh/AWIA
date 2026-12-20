@@ -42,6 +42,7 @@ AWIA 的长期目标不变，研究路线允许根据证据调整。核心模型
 - [Core mathematical problem: finite-resource predictive-decision sufficient state](docs/research/37-finite-resource-predictive-decision-sufficiency-v1.md)
 - [Cross-disciplinary CPDR mathematical framework V0.1](docs/research/38-causal-predictive-decision-rate-distortion-v0.1.md)
 - [E0 exact analyzer prototype V0.1](docs/research/39-e0-exact-analyzer-prototype-v0.1.md)
+- [Decision-witness finite-memory lower bound V0.1](docs/research/40-decision-witness-finite-memory-lower-bound-v0.1.md)
 - [Research decision log](docs/DECISIONS.md)
 
 ### Route A and earlier research assets
@@ -82,7 +83,7 @@ The existing mechanism-learning prototype and its historical validation records 
 
 ## Current milestone
 
-**V3.1 governance, Task 01 specifications, CPDR V0.1, and the first deterministic E0 exact-analysis slice are recorded. The Task 01 branch contains an initial E0 environment kernel and deterministic shift schedule prototype; G0/G1 are not complete. No E0 agent baseline has been trained.**
+**V3.1 governance, Task 01 specifications, CPDR V0.1, the first deterministic E0 exact-analysis slice, and the decision-witness finite-memory lower-bound specification are recorded. The Task 01 branch contains an initial E0 environment kernel and deterministic shift schedule prototype; G0/G1 are not complete. No E0 agent baseline has been trained.**
 
 Current E0 implementation status:
 - Implemented: finite-state transition rules, aliased observations, probe/intervention actions, delayed feedback, evaluator audit records, diagnostic observation-equivalent rule pairs, and three structural rule families.
@@ -96,8 +97,8 @@ Current E0 implementation status:
 Next:
 1. Run the new exact-analysis tests and all E0 tests in the real repository environment; fix any integration defects.
 2. Extend the evaluator oracle to observation/probe/intervention trees and hidden-rule belief states, including delayed-feedback queues.
-3. Verify prediction-equivalence versus Q-value/decision-equivalence, intervention distinguishability, and the local 2ε bound.
-4. Scan nested memory/compute budgets and verify theoretical monotonicity; report all resource dimensions separately.
+3. Construct decision witnesses from optimal-action signatures and Bellman action gaps; compute memory-bit regret lower bounds for hand-solvable cases.
+4. Compare decision-witness-guided quantization with uniform belief quantization and sliding-window memory under matched bits and update FLOPs.
 5. Establish process-level agent/evaluator isolation and full benchmark audit before training B0, Elman RNN, or GRU.
 
 No architecture hypothesis has been supported or rejected by these software tests. No AGI, autonomy, personality, or consciousness milestone is claimed.
