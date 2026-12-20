@@ -105,7 +105,7 @@ b_t(x,\theta)=P(x_t=x,\theta\mid h_t).
 
 在 Markov 转移、观测模型正确且历史包含全部已到达反馈的条件下，后验信念 \(b_t\) 是预测充分统计量；标准 POMDP 的最优策略可写为 \(\pi(a_t\mid b_t,g_t)\)，不必再次读取完整历史。
 
-其 Bayes 更新为：
+在不含延迟反馈队列的静态机制简化情形，其 Bayes 更新可写为：
 \[
 \bar b_{t+1}(x',\theta)=
 \sum_x T_\theta(x'\mid x,a_t)b_t(x,\theta),
@@ -116,6 +116,14 @@ b_{t+1}(x',\theta)=
 {\sum_{\bar x,\bar\theta}Z_{\bar\theta}(o_{t+1}\mid\bar x)
 \bar b_{t+1}(\bar x,\bar\theta)}.
 \]
+更一般地，对包含反馈队列的扩展状态 \(s\) 和完整可见结果 \(y\)，更新为：
+\[
+\bar b_{t+1}(s')=\sum_s T(s'\mid s,a_t)b_t(s),\qquad
+b_{t+1}(s')=
+\frac{O(y\mid s',a_t)\bar b_{t+1}(s')}
+{\sum_{\bar s}O(y\mid\bar s,a_t)\bar b_{t+1}(\bar s)}.
+\]
+这里 \(O\) 是扩展状态到完整 agent-visible 结果的观测似然，必须包含反馈交付事件；不能只用 latent state 的 observation_map。
 
 但 AWIA 的 E0 有延迟反馈。若未来观测会受到尚未交付的奖励、动作 ID 或交付时刻影响，则仅有 \(P(x_t,\theta\mid h_t)\) 可能不充分。应把待交付反馈队列 \(Q_t\) 纳入扩展状态：
 \[
