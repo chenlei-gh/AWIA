@@ -2,6 +2,7 @@
 from __future__ import annotations
 from dataclasses import dataclass
 import random
+import warnings
 from .e0 import E0Rule, generate_rule
 
 
@@ -52,6 +53,10 @@ class E0FamilySplits:
     hidden_test: tuple[str, ...]
 
     def validate(self) -> None:
+        warnings.warn(
+            "E0FamilySplits is deprecated; use E0DatasetPlan for all formal splits.",
+            DeprecationWarning, stacklevel=2,
+        )
         groups = {"train": self.train, "validation": self.validation,
                   "hidden_test": self.hidden_test}
         for name, ids in groups.items():
@@ -63,10 +68,11 @@ class E0FamilySplits:
 
 
 def generate_rule_family(family_id: str, seed: int, *, n_states: int = 8, n_actions: int = 3,
-                         n_observation_symbols: int = 4) -> E0Rule:
+                         n_observation_symbols: int = 4, n_probe_channels: int = 2) -> E0Rule:
     """Generate one of three explicitly different transition-rule families."""
     base = generate_rule(seed, n_states=n_states, n_actions=n_actions,
-                         n_observation_symbols=n_observation_symbols)
+                         n_observation_symbols=n_observation_symbols,
+                         n_probe_channels=n_probe_channels)
     if family_id == "dense_random":
         return base
     if family_id not in {"permuted_cycle", "two_partition_bridge"}:
