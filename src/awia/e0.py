@@ -26,6 +26,8 @@ class E0Rule:
     reward_states: frozenset[int]
     probe_maps: tuple[tuple[int, ...], ...]
     intervention_transitions: tuple[tuple[tuple[int, ...], ...], ...] = ()
+    n_observation_symbols: int = 0
+    probe_output_cardinalities: tuple[int, ...] = ()
 
     def validate(self) -> None:
         n = len(self.transitions)
@@ -39,14 +41,22 @@ class E0Rule:
             raise ValueError("transition target out of range")
         if len(self.observation_map) != n:
             raise ValueError("observation map must cover every state")
-        if any(not _integer(x) or x < 0 for x in self.observation_map):
-            raise ValueError("observation symbols must be non-negative integers")
+        if not _integer(self.n_observation_symbols) or self.n_observation_symbols < 1:
+            raise ValueError("n_observation_symbols must be a positive integer")
+        if any(not _integer(x) or not 0 <= x < self.n_observation_symbols
+               for x in self.observation_map):
+            raise ValueError("observation symbol out of declared range")
         if any(not _integer(x) or not 0 <= x < n for x in self.reward_states):
             raise ValueError("reward state out of range")
         if any(len(m) != n for m in self.probe_maps):
             raise ValueError("probe maps must cover every state")
-        if any(not _integer(x) or x < 0 for m in self.probe_maps for x in m):
-            raise ValueError("probe outputs must be non-negative integers")
+        if len(self.probe_output_cardinalities) != len(self.probe_maps):
+            raise ValueError("each probe channel requires an output cardinality")
+        if any(not _integer(k) or k < 1 for k in self.probe_output_cardinalities):
+            raise ValueError("probe output cardinalities must be positive integers")
+        if any(not _integer(x) or not 0 <= x < self.probe_output_cardinalities[i]
+               for i, mapping in enumerate(self.probe_maps) for x in mapping):
+            raise ValueError("probe output outside declared channel domain")
         for table in self.intervention_transitions:
             if len(table) != n or any(len(row) != actions for row in table):
                 raise ValueError("each intervention table must match state/action dimensions")
@@ -102,7 +112,9 @@ def generate_rule(seed: int, *, n_states: int = 8, n_actions: int = 3,
     reward_states = frozenset(rng.sample(range(n_states), max(1, n_states // 4)))
     probes = tuple(tuple(rng.randrange(max(2, n_states // 2)) for _ in range(n_states))
                    for _ in range(n_probe_channels))
-    rule = E0Rule(transitions, observations, reward_states, probes)
+    probe_cardinalities = tuple(max(2, n_states // 2) for _ in range(n_probe_channels))
+    rule = E0Rule(transitions, observations, reward_states, probes, (),
+                  n_observation_symbols, probe_cardinalities)
     rule.validate()
     return rule
 
@@ -248,6 +260,8 @@ class E0Environment:
             "reward_states": sorted(rule.reward_states),
             "probe_maps": rule.probe_maps,
             "intervention_transitions": rule.intervention_transitions,
+            "n_observation_symbols": rule.n_observation_symbols,
+            "probe_output_cardinalities": rule.probe_output_cardinalities,
         }
         encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
         return hashlib.sha256(encoded).hexdigest()
