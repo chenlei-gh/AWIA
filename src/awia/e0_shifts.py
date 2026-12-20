@@ -1,8 +1,4 @@
-"""Deterministic, evaluator-side E0 mechanism-shift schedules.
-
-This first slice models abrupt shifts over existing deterministic E0Rule objects.
-It intentionally does not pretend to implement stochastic transition-parameter shifts.
-"""
+"""Deterministic, evaluator-side E0 mechanism-shift schedules."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -23,6 +19,7 @@ def rule_digest(rule: E0Rule) -> str:
         "observation_map": rule.observation_map,
         "reward_states": sorted(rule.reward_states),
         "probe_maps": rule.probe_maps,
+        "intervention_transitions": rule.intervention_transitions,
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
@@ -37,17 +34,21 @@ class E0ShiftEvent:
     after_rule: E0Rule
 
     def validate(self) -> None:
-        if self.onset_step < 0:
-            raise ValueError("onset_step must be non-negative")
+        if isinstance(self.onset_step, bool) or not isinstance(self.onset_step, int) or self.onset_step < 0:
+            raise ValueError("onset_step must be a non-negative integer")
         self.before_rule.validate()
         self.after_rule.validate()
         before, after = self.before_rule, self.after_rule
-        if (before.n_states, before.n_actions, len(before.probe_maps)) != (
-            after.n_states, after.n_actions, len(after.probe_maps)
+        if (before.n_states, before.n_actions, len(before.probe_maps),
+                before.n_intervention_values) != (
+            after.n_states, after.n_actions, len(after.probe_maps),
+            after.n_intervention_values
         ):
-            raise ValueError("a shift cannot change state/action/probe dimensions")
+            raise ValueError("a shift cannot change state/action/probe/intervention dimensions")
         if before.probe_maps != after.probe_maps:
             raise ValueError("probe maps are held fixed in the first shift slice")
+        if before.intervention_transitions != after.intervention_transitions:
+            raise ValueError("intervention mechanisms are held fixed in the first shift slice")
 
         if self.component == "transition_structure":
             if before.observation_map != after.observation_map:
@@ -103,8 +104,8 @@ class E0RuleSchedule:
 
     def rule_at(self, step: int) -> E0Rule:
         """Return the rule active for a zero-based action step."""
-        if step < 0:
-            raise ValueError("step must be non-negative")
+        if isinstance(step, bool) or not isinstance(step, int) or step < 0:
+            raise ValueError("step must be a non-negative integer")
         self.validate()
         active = self.initial_rule
         for event in self.events:

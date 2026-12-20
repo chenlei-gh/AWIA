@@ -11,13 +11,14 @@ class ObservationEquivalentPair:
     rule_b: E0Rule
     initial_state: int
     passive_action: int
-    intervention_state: int
+    intervention_value: int
+    intervention_action: int
     distinguishing_action: int
 
 
 def make_observation_equivalent_pair(seed: int, *, n_states: int = 8, n_actions: int = 3,
                                      n_observation_symbols: int = 4) -> ObservationEquivalentPair:
-    """Create a pair indistinguishable under passive action 0, separable by do(state=1)."""
+    """Create passive-equivalent rules separated by a controlled-variable assignment."""
     if n_states < 4 or n_actions < 2 or n_observation_symbols < 2:
         raise ValueError("requires >=4 states, >=2 actions, and >=2 observation symbols")
     base = generate_rule(seed, n_states=n_states, n_actions=n_actions,
@@ -30,13 +31,16 @@ def make_observation_equivalent_pair(seed: int, *, n_states: int = 8, n_actions:
     a[1][1], b[1][1] = 2, 3
     observations = [0] * n_states
     observations[3] = 1
+    intervention = [row[:] for row in transitions]
+    intervention[0][0] = 1
+    intervention_tables = (tuple(tuple(row) for row in intervention),)
     rule_a = E0Rule(tuple(tuple(row) for row in a), tuple(observations),
-                    base.reward_states, base.probe_maps)
+                    base.reward_states, base.probe_maps, intervention_tables)
     rule_b = E0Rule(tuple(tuple(row) for row in b), tuple(observations),
-                    base.reward_states, base.probe_maps)
+                    base.reward_states, base.probe_maps, intervention_tables)
     rule_a.validate()
     rule_b.validate()
-    return ObservationEquivalentPair(rule_a, rule_b, 0, 0, 1, 1)
+    return ObservationEquivalentPair(rule_a, rule_b, 0, 0, 0, 1, 1)
 
 
 @dataclass(frozen=True)
@@ -89,7 +93,7 @@ def generate_rule_family(family_id: str, seed: int, *, n_states: int = 8, n_acti
         for i, state in enumerate(groups[1]):
             rows[state][1] = groups[0][i % len(groups[0])]
     rule = E0Rule(tuple(tuple(row) for row in rows), base.observation_map,
-                  base.reward_states, base.probe_maps)
+                  base.reward_states, base.probe_maps, base.intervention_transitions)
     rule.validate()
     return rule
 
