@@ -1,7 +1,7 @@
 # E0 确定性机制变化调度原型说明 V0.1
 
 日期：2026-12-20  
-状态：代码原型已写入 PR 分支；测试文件已添加，但本轮尚未执行测试。  
+状态：确定性 schedule 已接入 E0Environment；新增环境级测试已写入，但集成后的测试尚未执行。  
 关联：研究规格 35、决策 D-039、假设 H-18/H-19。
 
 ## 1. 本轮实现范围
@@ -22,10 +22,10 @@
 
 ## 2. 明确未实现的内容
 
-- 尚未把 E0RuleSchedule 接入 E0Environment.step；当前原型是独立的机制 schedule/验证层，不会自动改变正在运行的环境。
+- 已通过 E0Environment 的可选 schedule 参数接入运行时；每个零基 action step 使用对应 active rule，step 边界后的 AgentView 使用新规则的 observation mapping。
 - 尚未实现随机转移核，因此没有 transition-parameter shift。
 - 尚未实现渐变、通知条件、变化检测、变化类型预测、适应策略或恢复指标。
-- evaluator labels 目前是纯数据对象；尚未建立独立 evaluator 进程或权限隔离。
+- evaluator labels 仍由环境的 evaluator accessor 返回；尚未建立独立 evaluator 进程或权限隔离。不得把 E0Environment/evaluator accessor 暴露给 agent。
 - 目前 schedule 通过完整 before/after E0Rule 对象构造，后续集成时必须确保这些对象不进入 AgentView 或 agent 可访问命名空间。
 
 ## 3. 测试覆盖（待执行）
@@ -39,12 +39,12 @@
 - 负 step / onset 拒绝；
 - AgentView 字段契约不因 schedule 类型改变。
 
-新增测试文件的 11 个用例（含参数化子用例）已在隔离兼容性 harness 中通过；该 harness 使用最小 E0Rule/AgentView 契约桩，不是仓库真实运行环境，因此不能等同于完整项目测试通过。原有 E0 测试尚未与本模块一起运行，仓库完整测试套件也未运行。本轮没有训练 agent、运行 hidden test 或验证 G0/G1。
+在运行时集成前，原有 11 个用例曾在隔离兼容性 harness 中通过；该 harness 使用最小 E0Rule/AgentView 契约桩，不是仓库真实运行环境。随后新增 3 个环境级测试（当前 12 个 test 函数，含参数化子用例共 14 个 pytest case），但集成后的测试尚未执行。原有 E0 测试尚未与本模块一起运行，仓库完整测试套件也未运行。本轮没有训练 agent、运行 hidden test 或验证 G0/G1。
 
 ## 4. 下一步
 
-1. 在 E0Environment 中以可选 harness schedule 注入当前规则，但确保 AgentView 不包含 schedule/label/真实 change point。
-2. 对每个动作记录实际 active rule digest，明确变化 onset 的 step 语义。
-3. 新增环境级测试：变化前动作使用旧规则，变化边界动作使用新规则；延迟反馈仍按生成时刻规则记账。
-4. 设计并实现随机转移核，严格分离 support 与 probability，再实现参数变化。
+1. 执行集成后的 E0 shift 测试与原有 E0 测试，重点核验延迟反馈、reset 和 AgentView 隔离。
+2. 将 evaluator accessor 移至可信 harness 边界，不能让 agent 进程访问 E0Environment 对象。
+3. 设计并实现随机转移核，严格分离 support 与 probability，再实现参数变化。
+4. 增加渐变/通知/稳定与噪声负对照，并建立可识别性自动审计。
 5. 最后才加入检测器基线和变化后适应比较。
