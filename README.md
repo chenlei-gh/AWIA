@@ -89,7 +89,7 @@ Current E0 implementation status:
 - Outstanding before G0/G1: episode-internal mechanism shifts, solvability/coverage audit, process-level evaluator isolation, and a frozen benchmark release process.
 
 Next:
-1. Complete episode-internal mechanism-shift controls and task solvability/coverage audits.
+1. Complete stochastic transition-parameter shifts, gradual/notification controls, and task identifiability/solvability audits.
 2. Establish enforceable agent/evaluator separation and run the full repository test suite.
 3. Only after G0/G1 pass, implement and compare B0, Elman RNN, and GRU under matched budgets.
 4. Add prediction, explicit world-model, and multi-timescale mechanisms only as controlled ablations.
