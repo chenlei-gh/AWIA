@@ -341,4 +341,4 @@
 - 决策：先新增独立的 evaluator-side `E0RuleSchedule`、`E0ShiftEvent`、`E0ChangeLabel` 和稳定机制摘要；首轮只允许确定性转移结构、观测映射和奖励目标三类突变。每类事件必须验证仅指定机制分量变化，其他分量保持不变。
 - 实现：新增 `src/awia/e0_shifts.py` 与 `tests/test_e0_shifts.py`；新增 `docs/research/36-e0-deterministic-shift-prototype-note-v0.1.md`。
 - 边界：当前 schedule 尚未接入 E0Environment；没有随机转移核、转移参数变化、渐变 schedule、检测器或适应策略。AgentView 目前没有变化标签字段，后续集成必须维持此隔离。
-- 验证：测试文件已写入，但本轮未执行，不能报告测试通过。没有模型训练或隐藏测试。
+- 验证：新增测试文件的 11 个用例在隔离兼容性 harness（最小 E0Rule/AgentView 契约桩）中通过；该结果不是仓库真实运行环境的完整测试。原有 E0 测试未与本模块合跑，完整测试套件未运行。没有模型训练或隐藏测试。
