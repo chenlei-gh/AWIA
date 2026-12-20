@@ -1,6 +1,7 @@
 """Deterministic E0 seed splits; split metadata is harness-only."""
 from __future__ import annotations
 from dataclasses import dataclass
+import warnings
 from .e0 import E0Rule, generate_rule
 
 
@@ -11,6 +12,10 @@ class E0SeedSplits:
     hidden_test: tuple[int, ...]
 
     def validate(self) -> None:
+        warnings.warn(
+            "E0SeedSplits is deprecated; use E0DatasetPlan for all formal splits.",
+            DeprecationWarning, stacklevel=2,
+        )
         groups = {"train": self.train, "validation": self.validation, "hidden_test": self.hidden_test}
         for name, seeds in groups.items():
             if not seeds:
