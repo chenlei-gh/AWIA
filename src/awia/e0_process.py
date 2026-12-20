@@ -160,11 +160,36 @@ class E0ProcessSupervisor:
             episode_id=episode_id, sequence=sequence, kind=kind,
             payload=payload, direction="evaluator_to_agent",
         )
-        try:
-            process.stdin.write(encoded)
-            process.stdin.flush()
-        except (BrokenPipeError, OSError) as exc:
-            raise ProtocolError("agent worker closed its input stream") from exc
+        # Pipe writes are blocking on some platforms. Run the bounded write in
+        # a daemon thread and impose the same wall-clock deadline as action
+        # reads. If the worker stops consuming input, kill it so the blocked
+        # kernel pipe write is released; never wait indefinitely for flush().
+        completed = threading.Event()
+        write_error: list[BaseException] = []
+
+        def write_message() -> None:
+            try:
+                process.stdin.write(encoded)
+                process.stdin.flush()
+            except BaseException as exc:
+                write_error.append(exc)
+            finally:
+                completed.set()
+
+        writer = threading.Thread(
+            target=write_message, name="awia-e0-agent-stdin", daemon=True,
+        )
+        writer.start()
+        writer.join(self.timeout_seconds)
+        if writer.is_alive():
+            self._terminate()
+            writer.join(1.0)
+            raise TimeoutError("agent worker input write timed out")
+        if write_error:
+            exc = write_error[0]
+            if isinstance(exc, (BrokenPipeError, OSError, ValueError)):
+                raise ProtocolError("agent worker closed its input stream") from exc
+            raise ProtocolError("agent worker input writer failed") from exc
         return len(encoded)
 
     def _receive_action(self, *, episode_id: str, sequence: int,
