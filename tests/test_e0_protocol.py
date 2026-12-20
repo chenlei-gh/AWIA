@@ -16,7 +16,7 @@ def action_message(payload=None, **overrides):
         "episode_id": "episode-token-0001",
         "sequence": 0,
         "kind": "action",
-        "payload": {"type": "task", "action": 1} if payload is None else payload,
+        "payload": {"type": "task", "action": 1, "request_token": "request-token-0001"} if payload is None else payload,
     }
     message.update(overrides)
     return message
@@ -31,7 +31,7 @@ def test_round_trip_agent_action_jsonl():
         episode_id="episode-token-0001",
         sequence=0,
         kind="action",
-        payload={"type": "intervene", "action": 2, "value": 1},
+        payload={"type": "intervene", "action": 2, "value": 1, "request_token": "request-token-0001"},
         direction="agent_to_evaluator",
     )
     assert encoded.endswith(b"\n")
@@ -41,7 +41,7 @@ def test_round_trip_agent_action_jsonl():
         expected_sequence=0,
         direction="agent_to_evaluator",
     )
-    assert decoded["payload"] == {"type": "intervene", "action": 2, "value": 1}
+    assert decoded["payload"] == {"type": "intervene", "action": 2, "value": 1, "request_token": "request-token-0001"}
 
 
 def test_valid_observation_with_delivered_feedback():
@@ -52,6 +52,7 @@ def test_valid_observation_with_delivered_feedback():
         "kind": "observation",
         "payload": {
             "observation": 1,
+            "request_token": "request-token-0001",
             "probe_result": None,
             "feedback": [{
                 "action_id": 1,
@@ -87,7 +88,7 @@ def test_rejects_unknown_envelope_fields():
 
 
 def test_rejects_unknown_action_fields():
-    message = action_message({"type": "task", "action": 1, "latent_state": 9})
+    message = action_message({"type": "task", "action": 1, "request_token": "request-token-0001", "latent_state": 9})
     with pytest.raises(ProtocolError):
         decode_line(line_for(message), direction="agent_to_evaluator")
 
@@ -104,9 +105,9 @@ def test_rejects_duplicate_json_keys():
 
 @pytest.mark.parametrize("raw", [
     '{"protocol":"awia-e0-jsonl-v1","episode_id":"x","sequence":0,'
-    '"kind":"action","payload":{"type":"task","action":NaN}}',
+    '"kind":"action","payload":{"type":"task","action":NaN,"request_token":"request-token-0001"}}',
     '{"protocol":"awia-e0-jsonl-v1","episode_id":"x","sequence":0,'
-    '"kind":"action","payload":{"type":"task","action":Infinity}}',
+    '"kind":"action","payload":{"type":"task","action":Infinity,"request_token":"request-token-0001"}}',
 ])
 def test_rejects_non_finite_json_constants(raw):
     with pytest.raises(ProtocolError):
@@ -114,7 +115,7 @@ def test_rejects_non_finite_json_constants(raw):
 
 
 def test_rejects_bool_for_integer_action_and_sequence():
-    message = action_message({"type": "task", "action": True})
+    message = action_message({"type": "task", "action": True, "request_token": "request-token-0001"})
     with pytest.raises(ProtocolError):
         decode_line(line_for(message))
     message = action_message()
@@ -128,7 +129,7 @@ def test_rejects_stale_episode_token_and_sequence():
         episode_id="episode-token-0001",
         sequence=5,
         kind="action",
-        payload={"type": "task", "action": 0},
+        payload={"type": "task", "action": 0, "request_token": "request-token-0001"},
     )
     with pytest.raises(ProtocolError, match="episode_id"):
         decode_line(encoded, expected_episode_id="episode-token-0002")
@@ -154,7 +155,7 @@ def test_rejects_invalid_utf8():
 def test_rejects_excessive_nesting():
     nested = "[" * 20 + "0" + "]" * 20
     message = action_message()
-    message["payload"] = {"type": "task", "action": 0, "extra": json.loads(nested)}
+    message["payload"] = {"type": "task", "action": 0, "request_token": "request-token-0001", "extra": json.loads(nested)}
     with pytest.raises(ProtocolError, match="nesting"):
         decode_line(line_for(message))
 
