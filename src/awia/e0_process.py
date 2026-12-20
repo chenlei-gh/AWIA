@@ -144,12 +144,15 @@ class E0ProcessSupervisor:
 
     def _terminate(self) -> None:
         process = self._process
-        if process is None or process.poll() is not None:
+        if process is None:
             return
+        # The group can outlive its leader (for example, a worker may spawn a
+        # child and then exit). On POSIX, always signal the group even when
+        # poll() says the direct worker has already terminated.
         try:
             if os.name == "posix":
                 os.killpg(process.pid, signal.SIGKILL)
-            else:
+            elif process.poll() is None:
                 process.kill()
         except ProcessLookupError:
             pass
@@ -159,10 +162,11 @@ class E0ProcessSupervisor:
                 process.kill()
             except OSError:
                 pass
-        try:
-            process.wait(timeout=1.0)
-        except subprocess.TimeoutExpired:
-            pass
+        if process.poll() is None:
+            try:
+                process.wait(timeout=1.0)
+            except subprocess.TimeoutExpired:
+                pass
 
     def _send(self, *, episode_id: str, sequence: int, kind: str,
               payload: dict) -> int:
