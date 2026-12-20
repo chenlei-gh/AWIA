@@ -91,7 +91,7 @@ The existing mechanism-learning prototype and its historical validation records 
 Current Task 01 / E0 status:
 - Implemented prototypes: finite-state environment, delayed feedback, probe/intervention actions, dataset manifest and split checks, abstention metrics, deterministic shift schedule, and a narrow deterministic fully observed finite-horizon exact analyzer.
 - Research specifications: finite-resource predictive-decision sufficiency, CPDR, and decision-witness finite-memory lower-bound adaptation. These are not validated algorithms; belief-tree oracle and witness enumerator are not implemented.
-- Validation: GitHub Actions run 50570472384 has now completed successfully, including the full pytest command and all listed benchmark smoke/audit steps. This run tested an earlier PR head; run 50571057197 was cancelled during dependency installation on an earlier V3.2 head; the latest branch head triggered run 50572578776, which was queued at the latest check; current-head CI is not yet validated.
+- Validation: GitHub Actions run 50570472384 has now completed successfully, including the full pytest command and all listed benchmark smoke/audit steps. This run tested an earlier PR head; run 50571057197 was cancelled during dependency installation on an earlier V3.2 head; run 50572578776 was triggered on an earlier head and later cancelled during dependency installation; the latest branch head has no final CI result.
 - Security and benchmark gaps: evaluator-only state is not yet process-isolated from agent code holding the environment object; dataset hash does not establish benchmark representativeness or immutable release. G0/G1 remain incomplete.
 - No AWIA agent baseline has been trained and no hidden-task capability result exists.
 
