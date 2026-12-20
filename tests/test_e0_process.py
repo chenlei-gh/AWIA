@@ -151,6 +151,41 @@ def test_supervisor_rejects_worker_crash_before_action():
     assert len(env.evaluator_records()) == 0
 
 
+def test_supervisor_bounds_stdout_flood_and_rejects_unsolicited_actions():
+    script = """
+import sys
+sys.path.insert(0, 'src')
+from awia.e0_protocol import decode_line, encode_line
+message = decode_line(sys.stdin.buffer.readline(), direction='evaluator_to_agent')
+token = message['payload']['request_token']
+episode_id = message['episode_id']
+first = encode_line(
+    episode_id=episode_id, sequence=0, kind='action',
+    payload={'type': 'task', 'action': 0, 'request_token': token},
+    direction='agent_to_evaluator')
+sys.stdout.buffer.write(first)
+# Flood unsolicited, replayed actions. The reader queue must remain bounded;
+# the evaluator must reject the first stale response and terminate the worker.
+flood = encode_line(
+    episode_id=episode_id, sequence=1, kind='action',
+    payload={'type': 'task', 'action': 0, 'request_token': token},
+    direction='agent_to_evaluator')
+for _ in range(50000):
+    sys.stdout.buffer.write(flood)
+sys.stdout.buffer.flush()
+"""
+    env = make_environment(max_steps=2, delay=0)
+    supervisor = E0ProcessSupervisor(
+        [sys.executable, "-c", script], timeout_seconds=2.0,
+    )
+    with pytest.raises(ProtocolError, match="current observation request"):
+        supervisor.run_episode(env)
+    assert len(env.evaluator_records()) == 1
+    assert supervisor.process is not None
+    assert supervisor.process.poll() is not None
+    supervisor.close()
+
+
 def test_supervisor_reuses_worker_without_cross_episode_sequence_contamination():
     env1 = make_environment(max_steps=1, delay=0)
     env2 = make_environment(max_steps=1, delay=0)
