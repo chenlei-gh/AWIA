@@ -292,7 +292,6 @@ class E0ProcessSupervisor:
                             kind="feedback", payload=self._feedback_payload(item),
                         )
                         inbound_sequence += 1
-                        feedback_events += 1
                     return E0ProcessEpisodeResult(
                         episode_id=episode_id,
                         terminal_reason=environment.terminal_reason or "terminated",
