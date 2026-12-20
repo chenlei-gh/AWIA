@@ -17,12 +17,12 @@ def test_observation_equivalent_rules_match_under_passive_actions():
     assert pa.step(ProbeAction(0)).probe_result == pb.step(ProbeAction(0)).probe_result
 
 
-def test_intervention_separates_observation_equivalent_rules():
+def test_variable_intervention_separates_observation_equivalent_rules():
     pair = make_observation_equivalent_pair(102)
     a = E0Environment(pair.rule_a, E0Config(initial_state=pair.initial_state), seed=3)
     b = E0Environment(pair.rule_b, E0Config(initial_state=pair.initial_state), seed=3)
-    assert a.step(InterveneAction(pair.intervention_state)).observation == b.step(
-        InterveneAction(pair.intervention_state)).observation
+    ia = InterveneAction(action=pair.intervention_action, value=pair.intervention_value)
+    assert a.step(ia).observation == b.step(ia).observation
     va, vb = a.step(TaskAction(pair.distinguishing_action)), b.step(TaskAction(pair.distinguishing_action))
     assert va.observation != vb.observation
 
