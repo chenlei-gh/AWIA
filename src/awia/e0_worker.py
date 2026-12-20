@@ -66,7 +66,13 @@ def run_worker(policy: Policy, *, on_feedback: FeedbackHandler | None = None,
         if kind == "observation":
             if terminal_seen:
                 raise ProtocolError("observation received after terminal")
-            action_payload = policy(message["payload"])
+            policy_input = dict(message["payload"])
+            request_token = policy_input.pop("request_token")
+            action_payload = policy(policy_input)
+            if not isinstance(action_payload, dict) or "request_token" in action_payload:
+                raise ProtocolError("policy must return an action object without protocol metadata")
+            action_payload = dict(action_payload)
+            action_payload["request_token"] = request_token
             encoded = encode_line(
                 episode_id=active_episode,
                 sequence=next_out_sequence,
