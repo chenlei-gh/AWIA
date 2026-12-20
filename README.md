@@ -19,7 +19,7 @@ AWIA 的长期目标不变，研究路线允许根据证据调整。核心模型
 ## Current research baseline
 
 - **Route A:** 从零研究最小智能模型；核心能力由 AWIA 自身训练和验证。
-- **V3.1 roadmap:** P1 世界理解、P2 知识积累、P3 自主发现；P4 固定资源知识增长和 P5 稳定而可修正的个体连续性作为贯穿性质。
+- **V3.2 roadmap:** 五阶段主路线：最小智能定义、机制竞争、记忆与决策充分性、自主学习与持续发展、跨领域通用性与最小充分结构。V3.1 的 S0–S7 已映射到五阶段。
 - **Competing candidates:** A 统一状态驱动、B 世界模型与主动认知、C 多尺度自适应与竞争记忆、D 资源调节的非平衡自适应动力学。D 目前仅为待验证候选。
 - **Research tracks:** 生物记忆、信息论与数学、主动性与控制、个体性与元认知、物理与化学计算。
 - **Experiment levels:** E0 极小有限状态环境、E1 动态网格与隐藏规则、E2 多任务非平稳长期学习、E3 跨领域和长期自主研究。
@@ -27,8 +27,10 @@ AWIA 的长期目标不变，研究路线允许根据证据调整。核心模型
 
 ## Repository map
 
-### Current V3.1 governance
-- [AWIA roadmap V3.1](docs/research/26-awia-roadmap-v3.1.md)
+### Current V3.2 governance
+- [AWIA roadmap V3.2](docs/research/41-awia-roadmap-v3.2.md)
+- [V3.2 repository consolidation audit](docs/research/42-v3.2-repository-consolidation-audit.md)
+- [AWIA roadmap V3.1 (superseded; retained as history)](docs/research/26-awia-roadmap-v3.1.md)
 - [Cross-disciplinary mechanism research framework](docs/research/27-cross-disciplinary-research-framework.md)
 - [Experimental protocol V1.0](docs/research/28-experimental-protocol-v1.md)
 - [Research hypothesis register](docs/research/29-research-hypothesis-register.md)
@@ -45,7 +47,7 @@ AWIA 的长期目标不变，研究路线允许根据证据调整。核心模型
 - [Decision-witness finite-memory lower bound V0.1](docs/research/40-decision-witness-finite-memory-lower-bound-v0.1.md)
 - [Research decision log](docs/DECISIONS.md)
 
-### Route A and earlier research assets
+### Historical and supporting research assets
 - [Minimal-intelligence project reset: route A](docs/research/24-minimal-intelligence-project-reset.md)
 - [Minimal-intelligence roadmap V2](docs/research/25-minimal-intelligence-roadmap-v2.md)
 - [Prior-art and literature map](docs/research/01-prior-art.md)
@@ -83,29 +85,25 @@ The existing mechanism-learning prototype and its historical validation records 
 
 ## Current milestone
 
-**V3.1 governance, Task 01 specifications, CPDR V0.1, the first deterministic E0 exact-analysis slice, and the decision-witness finite-memory lower-bound specification are recorded. The Task 01 branch contains an initial E0 environment kernel and deterministic shift schedule prototype; G0/G1 are not complete. No E0 agent baseline has been trained.**
+**V3.2 is the current research governance baseline.** V3.1's S0–S7 stages and R1–R5 tracks are mapped into the five-stage V3.2 roadmap; A/B/C/D and E0–E3 remain. This is a governance consolidation only. No architecture hypothesis, E0 stage gate, or AGI capability is claimed as validated.
 
-Current E0 implementation status:
-- Implemented: finite-state transition rules, aliased observations, probe/intervention actions, delayed feedback, evaluator audit records, diagnostic observation-equivalent rule pairs, and three structural rule families.
-- Local focused tests: 21 passed in an isolated test directory. The repository-wide test suite has not yet been run.
-- Dataset manifest prototype: separates validation/IID hidden instances from held-out rule-family OOD instances; stores per-rule and whole-manifest SHA-256. Eight new manifest tests passed in an isolated local test directory.
-- Abstention scoring prototype: reports coverage, selective accuracy, correct identification, appropriate abstention, false confidence, and unnecessary abstention separately; ten focused tests pass.
-- Implemented shift slice: deterministic transition-structure, observation-mapping, and reward-objective schedule is integrated into E0Environment; stochastic transition kernels/parameter shifts, gradual shifts, detector/adaptation baselines remain unimplemented.
-- Exact-analysis slice: deterministic fully observed finite-horizon V/Q backward induction, task-history replay, Q-value distance, representative-action regret, and local 2ε-bound checker are implemented. This is not yet a POMDP/hidden-rule oracle; its new tests have not been run.
-- Outstanding before G0/G1: solvability/coverage audit, process-level evaluator isolation, a frozen benchmark release process, and integrated/full-suite test execution.
+Current Task 01 / E0 status:
+- Implemented prototypes: finite-state environment, delayed feedback, probe/intervention actions, dataset manifest and split checks, abstention metrics, deterministic shift schedule, and a narrow deterministic fully observed finite-horizon exact analyzer.
+- Research specifications: finite-resource predictive-decision sufficiency, CPDR, and decision-witness finite-memory lower-bound adaptation. These are not validated algorithms; belief-tree oracle and witness enumerator are not implemented.
+- Validation: GitHub Actions run 50570472384 has completed the full pytest command successfully and several benchmark smoke/audit steps successfully. At the latest check, the final multi-probe model adequacy audit was still in progress; the workflow has no final conclusion yet.
+- Security and benchmark gaps: evaluator-only state is not yet process-isolated from agent code holding the environment object; dataset hash does not establish benchmark representativeness or immutable release. G0/G1 remain incomplete.
+- No AWIA agent baseline has been trained and no hidden-task capability result exists.
 
-Latest repository validation discovered a blocking syntax error in tests/test_e0.py (an unmatched closing brace at line 135) during pytest collection on PR #3 head bd8498e174079b05b20d27ade1a8d67ffbb83ec7. The offending brace has been removed in the current PR branch; a fresh CI run is required before claiming the suite passes.
+Next execution order:
+1. Wait for final CI conclusion and record exact workflow result.
+2. Run focused E0 tests and audit the environment/evaluator boundary.
+3. Implement narrow agent messages and process-level evaluator isolation.
+4. Build and hand-check the minimal hidden-rule Bayesian belief-tree oracle.
+5. Verify decision-witness conditions and regret converse against exact controller regret.
+6. Compare memory strategies under matched memory, compute, retrieval and interaction budgets.
+7. Train baseline agents only after the E0 integrity gates pass.
 
-Next:
-1. Confirm the syntax repair by rerunning pytest collection and the complete repository suite in GitHub Actions.
-2. Run and record E0 core, manifest, abstention, shift, and exact-analysis test groups; repair integration defects before adding oracle code.
-3. Establish process-level agent/evaluator isolation and audit all object/API paths for hidden-state, rule, schedule, seed, evaluator-record, and oracle leakage.
-4. Build a 2–4-state hidden-rule Bayesian belief-tree oracle with exact reward timing and delayed-feedback information state where applicable.
-5. Verify Bellman values and decision-witness conditions, then validate full and relaxed B-bit regret converses against exact controller regret.
-6. Compare witness-guided quantization, uniform belief quantization, sliding-window, and FIFO under matched cross-step memory bits, update FLOPs, retrieval, and interaction budgets.
-7. Only after G0/G1 and benchmark audits pass, train B0, Elman RNN, and GRU baselines.
-
-No architecture hypothesis has been supported or rejected by these software tests. No AGI, autonomy, personality, or consciousness milestone is claimed.
+PR #3 remains open and is not approved for merge. V3.2 consolidation does not imply that all 29 changed files are ready to enter main.
 
 ## Language
 
