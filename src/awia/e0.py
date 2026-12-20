@@ -30,6 +30,25 @@ class E0Rule:
     probe_output_cardinalities: tuple[int, ...] = ()
 
     def validate(self) -> None:
+        # Frozen dataclasses do not freeze nested containers. Require immutable
+        # structural types before relying on validation performed at construction.
+        if (not isinstance(self.transitions, tuple)
+                or any(not isinstance(row, tuple) for row in self.transitions)):
+            raise ValueError("transitions must be a tuple of tuples")
+        if not isinstance(self.observation_map, tuple):
+            raise ValueError("observation_map must be a tuple")
+        if not isinstance(self.reward_states, frozenset):
+            raise ValueError("reward_states must be a frozenset")
+        if (not isinstance(self.probe_maps, tuple)
+                or any(not isinstance(mapping, tuple) for mapping in self.probe_maps)):
+            raise ValueError("probe_maps must be a tuple of tuples")
+        if (not isinstance(self.intervention_transitions, tuple)
+                or any(not isinstance(table, tuple)
+                       or any(not isinstance(row, tuple) for row in table)
+                       for table in self.intervention_transitions)):
+            raise ValueError("intervention_transitions must be a tuple of tuple tables")
+        if not isinstance(self.probe_output_cardinalities, tuple):
+            raise ValueError("probe_output_cardinalities must be a tuple")
         n = len(self.transitions)
         if n < 2 or not self.transitions[0]:
             raise ValueError("rule requires at least two states and one action")
