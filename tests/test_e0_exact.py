@@ -16,6 +16,10 @@ def two_state_rule():
         observation_map=(0, 0),
         reward_states=frozenset({1}),
         probe_maps=(),
+        n_observation_symbols=1,
+        probe_output_cardinalities=(),
+        n_observation_symbols=1,
+        probe_output_cardinalities=(),
     )
 
 
