@@ -5,15 +5,20 @@ from awia.e0_shifts import E0RuleSchedule, E0ShiftEvent, rule_digest
 
 
 def make_rule(transitions, observation_map, reward_states, probe_maps,
-              intervention_transitions=()):
+              intervention_transitions=(), n_observation_symbols=None,
+              probe_output_cardinalities=None):
     return E0Rule(
         transitions=transitions,
         observation_map=observation_map,
         reward_states=reward_states,
         probe_maps=probe_maps,
         intervention_transitions=intervention_transitions,
-        n_observation_symbols=2,
-        probe_output_cardinalities=tuple(2 for _ in probe_maps),
+        n_observation_symbols=(max(observation_map) + 1 if n_observation_symbols is None
+                               else n_observation_symbols),
+        probe_output_cardinalities=(
+            tuple(max(mapping) + 1 for mapping in probe_maps)
+            if probe_output_cardinalities is None else probe_output_cardinalities
+        ),
     )
 
 
