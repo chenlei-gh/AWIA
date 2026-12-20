@@ -279,6 +279,7 @@ class E0ProcessSupervisor:
                     # the evaluator's pending queue. Preserve logical due ordering.
                     pending = list(view.feedback) + list(environment.finalize())
                     pending.sort(key=lambda item: (item.scheduled_due_at, item.action_id))
+                    feedback_events += len(pending)
                     for item in pending:
                         bytes_to_agent += self._send(
                             episode_id=episode_id, sequence=inbound_sequence,
@@ -298,6 +299,7 @@ class E0ProcessSupervisor:
                         wall_seconds=time.monotonic() - started,
                     )
 
+                feedback_events += len(view.feedback)
                 bytes_to_agent += self._send(
                     episode_id=episode_id, sequence=inbound_sequence,
                     kind="observation", payload=self._observation_payload(view),
