@@ -178,6 +178,11 @@ class E0ProcessSupervisor:
         waited = time.monotonic() - started
         if item is None:
             raise ProtocolError("agent worker exited without an action")
+        if isinstance(item, ProtocolError):
+            # Preserve protocol violations raised by the bounded reader (for
+            # example, an oversized line) so callers can distinguish them
+            # from unexpected I/O/thread failures.
+            raise item
         if isinstance(item, BaseException):
             raise ProtocolError("agent worker output reader failed") from item
         if not item.endswith(b"\n"):
