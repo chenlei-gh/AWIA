@@ -39,11 +39,12 @@ def test_rule_families_are_deterministic_but_structurally_distinct():
 def test_family_splits_reject_overlap_and_missing_seed_assignments():
     splits = E0FamilySplits(("dense_random",), ("permuted_cycle",), ("two_partition_bridge",))
     seeds = {"dense_random": (1,), "permuted_cycle": (2,), "two_partition_bridge": (3,)}
-    validate_family_splits(splits, seeds)
-    with pytest.raises(ValueError):
+    with pytest.warns(DeprecationWarning):
+        validate_family_splits(splits, seeds)
+    with pytest.warns(DeprecationWarning), pytest.raises(ValueError):
         validate_family_splits(E0FamilySplits(("dense_random",), ("dense_random",),
                                               ("two_partition_bridge",)), seeds)
-    with pytest.raises(ValueError):
+    with pytest.warns(DeprecationWarning), pytest.raises(ValueError):
         validate_family_splits(splits, {"dense_random": (1,)})
 
 
