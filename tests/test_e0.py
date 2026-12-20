@@ -256,3 +256,27 @@ def test_rule_validation_rejects_mutable_nested_containers(changes):
     values.update(changes)
     with pytest.raises(ValueError):
         E0Rule(**values).validate()
+
+
+def test_budget_terminal_finalize_drains_pending_feedback_without_extra_action():
+    env = E0Environment(
+        tiny_rule(),
+        E0Config(initial_state=0, max_steps=5, interaction_budget=1,
+                 task_action_cost=1, reward_delay_min=3, reward_delay_max=3),
+        seed=31,
+    )
+    first = env.step(TaskAction(0))
+    assert first.step == 1
+    assert first.feedback == ()
+    before = env.evaluator_records()[0].latent_state_after
+    terminal = env.step(TaskAction(0))
+    assert env.done
+    assert env.terminal_reason == "interaction_budget_exhausted"
+    assert terminal.step == 1
+    assert env.evaluator_records()[0].latent_state_after == before
+    drained = env.finalize()
+    assert len(drained) == 1
+    assert drained[0].action_id == 1
+    assert drained[0].scheduled_due_at == 4
+    assert drained[0].actual_delivered_at == 4
+    assert drained[0].terminal_drain_delay == 3
