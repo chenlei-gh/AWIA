@@ -128,6 +128,11 @@ class E0Config:
                 raise ValueError(f"{name} must be a non-negative integer")
         if self.max_steps < 1:
             raise ValueError("max_steps must be positive")
+        if self.interaction_budget < 0:
+            raise ValueError("interaction_budget must be non-negative")
+        if any(getattr(self, name) < 0 for name in
+               ("task_action_cost", "probe_cost", "intervention_cost")):
+            raise ValueError("action costs must be non-negative")
         if self.reward_delay_min < 0 or self.reward_delay_max < self.reward_delay_min:
             raise ValueError("invalid reward delay range")
         if (isinstance(self.intervention_compliance, bool)
