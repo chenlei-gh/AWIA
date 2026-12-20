@@ -167,7 +167,8 @@ class E0ProcessSupervisor:
             raise ProtocolError("agent worker closed its input stream") from exc
         return len(encoded)
 
-    def _receive_action(self, *, episode_id: str, sequence: int) -> tuple[dict, int, float]:
+    def _receive_action(self, *, episode_id: str, sequence: int,
+                        request_token: str) -> tuple[dict, int, float]:
         started = time.monotonic()
         try:
             item = self._stdout_queue.get(timeout=self.timeout_seconds)
@@ -187,11 +188,14 @@ class E0ProcessSupervisor:
         )
         if message["kind"] != "action":
             raise ProtocolError("agent worker may only return action messages")
+        if message["payload"]["request_token"] != request_token:
+            raise ProtocolError("agent response does not match the current observation request")
         return message["payload"], len(item), waited
 
     @staticmethod
-    def _observation_payload(view: AgentView) -> dict:
+    def _observation_payload(view: AgentView, request_token: str) -> dict:
         return {
+            "request_token": request_token,
             "observation": view.observation,
             "probe_result": view.probe_result,
             "feedback": [E0ProcessSupervisor._feedback_payload(item)
@@ -242,15 +246,17 @@ class E0ProcessSupervisor:
         self._episode_active = True
         try:
             view = environment.reset()
+            request_token = secrets.token_urlsafe(24)
             bytes_to_agent += self._send(
                 episode_id=episode_id, sequence=inbound_sequence,
-                kind="observation", payload=self._observation_payload(view),
+                kind="observation", payload=self._observation_payload(view, request_token),
             )
             inbound_sequence += 1
 
             while True:
                 action_payload, received_bytes, waited = self._receive_action(
                     episode_id=episode_id, sequence=outbound_sequence,
+                    request_token=request_token,
                 )
                 bytes_from_agent += received_bytes
                 action_wait_seconds += waited
@@ -300,9 +306,10 @@ class E0ProcessSupervisor:
                     )
 
                 feedback_events += len(view.feedback)
+                request_token = secrets.token_urlsafe(24)
                 bytes_to_agent += self._send(
                     episode_id=episode_id, sequence=inbound_sequence,
-                    kind="observation", payload=self._observation_payload(view),
+                    kind="observation", payload=self._observation_payload(view, request_token),
                 )
                 inbound_sequence += 1
         except BaseException:
