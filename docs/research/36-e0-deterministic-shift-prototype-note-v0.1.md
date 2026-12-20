@@ -39,7 +39,7 @@
 - 负 step / onset 拒绝；
 - AgentView 字段契约不因 schedule 类型改变。
 
-这些是待运行测试，不代表测试通过。原有 E0 测试也尚未与本模块一起运行。本轮没有训练 agent、运行 hidden test 或验证 G0/G1。
+新增测试文件的 11 个用例（含参数化子用例）已在隔离兼容性 harness 中通过；该 harness 使用最小 E0Rule/AgentView 契约桩，不是仓库真实运行环境，因此不能等同于完整项目测试通过。原有 E0 测试尚未与本模块一起运行，仓库完整测试套件也未运行。本轮没有训练 agent、运行 hidden test 或验证 G0/G1。
 
 ## 4. 下一步
 
