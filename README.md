@@ -37,6 +37,7 @@ AWIA 的长期目标不变，研究路线允许根据证据调整。核心模型
 - [E0 environment implementation note V0.1](docs/research/32-e0-environment-implementation-note-v0.1.md)
 - [E0 dataset manifest and IID/OOD split specification V1](docs/research/33-e0-dataset-manifest-and-splits-v1.md)
 - [E0 abstention scoring protocol V1](docs/research/34-e0-abstention-scoring-protocol-v1.md)
+- [E0 nonstationary mechanism-shift specification V1](docs/research/35-e0-nonstationary-mechanism-shift-spec-v1.md)
 - [Research decision log](docs/DECISIONS.md)
 
 ### Route A and earlier research assets
