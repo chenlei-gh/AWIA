@@ -83,6 +83,8 @@ def _check_depth(value: Any, depth: int = 0) -> None:
 def _exact_keys(value: Any, expected: set[str], name: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ProtocolError(f"{name} must be an object")
+    if any(not isinstance(key, str) for key in value):
+        raise ProtocolError(f"{name} keys must be strings")
     actual = set(value)
     if actual != expected:
         missing = sorted(expected - actual)
@@ -134,7 +136,9 @@ def validate_message(message: Any, *, expected_episode_id: str | None = None,
     if kind == "action":
         if direction == "evaluator_to_agent":
             raise ProtocolError("action is not valid in evaluator-to-agent direction")
-        if not isinstance(payload, dict) or payload.get("type") not in _ACTION_KEYS:
+        if (not isinstance(payload, dict)
+                or not isinstance(payload.get("type"), str)
+                or payload.get("type") not in _ACTION_KEYS):
             raise ProtocolError("unknown action type")
         action_type = payload["type"]
         action = _exact_keys(payload, _ACTION_KEYS[action_type], "action payload")
@@ -229,6 +233,7 @@ def encode_line(*, episode_id: str, sequence: int, kind: str,
         "kind": kind,
         "payload": payload,
     }
+    _check_depth(message)
     validate_message(message, direction=direction)
     try:
         encoded = json.dumps(
