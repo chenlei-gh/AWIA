@@ -31,6 +31,7 @@ AWIA 的长期目标不变，研究路线允许根据证据调整。核心模型
 - [AWIA roadmap V3.2](docs/research/41-awia-roadmap-v3.2.md)
 - [V3.2 repository consolidation audit](docs/research/42-v3.2-repository-consolidation-audit.md)
 - [E0 code and interface audit V0.1](docs/research/43-e0-code-interface-audit-v0.1.md)
+- [E0 environment contract revision V0.1](docs/research/44-e0-environment-contract-revision-v0.1.md)
 - [AWIA roadmap V3.1 (superseded; retained as history)](docs/research/26-awia-roadmap-v3.1.md)
 - [Cross-disciplinary mechanism research framework](docs/research/27-cross-disciplinary-research-framework.md)
 - [Experimental protocol V1.0](docs/research/28-experimental-protocol-v1.md)
@@ -91,20 +92,20 @@ The existing mechanism-learning prototype and its historical validation records 
 Current Task 01 / E0 status:
 - Implemented prototypes: finite-state environment, delayed feedback, probe/intervention actions, dataset manifest and split checks, abstention metrics, deterministic shift schedule, and a narrow deterministic fully observed finite-horizon exact analyzer.
 - Research specifications: finite-resource predictive-decision sufficiency, CPDR, and decision-witness finite-memory lower-bound adaptation. These are not validated algorithms; belief-tree oracle and witness enumerator are not implemented.
-- Validation: PR #4 head `b7c057947798a3b45f1ed2ff6172977e57c7801d` passed GitHub Actions run `50574355973`: dependency installation, full `python -m pytest -q`, benchmark smoke tests, identifiability sweep, and listed negative-control/audit steps all completed successfully. This is automated test evidence for that exact head/workflow; it does not establish evaluator isolation, benchmark representativeness, agent capability, or any architecture hypothesis.
-- Security and benchmark gaps: evaluator-only state is not yet process-isolated from agent code holding the environment object; dataset hash does not establish benchmark representativeness or immutable release. G0/G1 remain incomplete.
+- Validation: PR #4 current head 95721899abc2b84df256888b12b60675b08283aa passed GitHub Actions run 50575841618; full pytest and all listed benchmark/negative-control steps completed successfully. PR #5 current head 507def4a1da10cce5d14e36cf2a42f88de90b847 passed run 50576062174 with the same workflow steps. These are CI results for those exact heads only; they do not establish E0 semantic correctness, evaluator isolation, benchmark representativeness, agent capability, or any architecture hypothesis.
+- Security and semantic gaps: PR #5 still contains direct latent-state intervention, a non-binding derived budget, missing terminal feedback drain, and in-process evaluator exposure. G0/G1 remain blocked; green CI is not a waiver.
 - No AWIA agent baseline has been trained and no hidden-task capability result exists.
 
 Next execution order:
-1. Review PR #4 governance baseline and its completed CI evidence; merge only after explicit approval.
-2. Run focused E0 tests and audit the environment/evaluator boundary.
-3. Implement narrow agent messages and process-level evaluator isolation.
-4. Build and hand-check the minimal hidden-rule Bayesian belief-tree oracle.
-5. Verify decision-witness conditions and regret converse against exact controller regret.
-6. Compare memory strategies under matched memory, compute, retrieval and interaction budgets.
-7. Train baseline agents only after the E0 integrity gates pass.
+1. Freeze and review the E0 environment contract in docs/research/44.
+2. Implement the contract on the PR #5 branch: intervention-variable semantics, hard integer cost budget, terminal feedback drain, and strict validation.
+3. Separate evaluator and agent processes with a narrow versioned serialization protocol; document the threat model and add active leakage tests.
+4. Make E0DatasetPlan the sole formal manifest entry point; deprecate legacy split APIs after checking all references.
+5. Build and hand-check the minimal hidden-rule Bayesian belief-tree oracle.
+6. Verify decision-witness conditions and regret converse against exact controller regret.
+7. Compare memory strategies under matched memory, compute, retrieval and interaction budgets; train baseline agents only after E0 integrity gates pass.
 
-PR #4 is the documentation/governance slice and its CI passed; it remains open pending review/merge authorization. PR #3 remains a separate E0 implementation track and is not approved for merge. V3.2 consolidation does not imply that all 32 files in the original mixed PR are ready to enter main.
+PR #4 remains open and has successful CI; it is a documentation/governance slice, but no merge has been performed. PR #5 remains open and has successful CI, but its semantic/security gaps still block merge readiness. PR #5 is stacked on PR #4. Any merge to main requires explicit authorization and a separate readiness decision.
 
 ## Language
 
