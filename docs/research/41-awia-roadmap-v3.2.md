@@ -68,7 +68,7 @@ V3.1 的 S0–S7 不再作为另一套平行路线管理，而是映射到以下
 ## 5. 当前执行焦点：先把 E0 做可信，再训练模型
 
 1. 核对完整 pytest 与 E0 分组测试；CI 必须最终完成，不能把单个步骤通过写成整个 workflow 通过。
-2. 审计 agent/evaluator 边界，建立窄消息接口与进程隔离；agent 不得获得规则、seed、schedule、evaluator record、真值标签或 oracle。
+2. 审计 agent/evaluator 边界，建立窄消息接口与进程隔离；agent 不得获得规则、seed、schedule、evaluator record、真值标签或 oracle。先冻结干预变量语义、真实成本预算和 episode 终止时延迟反馈结算语义。
 3. 构建 2–4 状态/规则的 evaluator-only Bayesian belief-tree oracle，以手工案例和独立计算核验 belief update、奖励时序、延迟反馈与 Bellman 值。
 4. 实现并核验 decision-witness 条件；只有相同观测下不同标签要求不同最优动作且有严格正 Bellman gap 时才标为 witness。
 5. 分别核验完整理论 converse 与较松 B-bit 下界；若下界高于具体控制器实际 regret，立即停止并修正。
