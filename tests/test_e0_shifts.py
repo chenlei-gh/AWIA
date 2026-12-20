@@ -51,7 +51,7 @@ def test_each_shift_rejects_changes_to_an_unrelated_component(component):
         after = E0Rule(((3, 2), (0, 2), (2, 1), (3, 0)),
                        before.observation_map, before.reward_states, before.probe_maps)
     else:
-        after = E0Rule(before.transitions, before.observation_map,
+        after = E0Rule(((3, 2), (0, 2), (2, 1), (3, 0)), before.observation_map,
                        frozenset({1}), before.probe_maps)
     with pytest.raises(ValueError):
         E0ShiftEvent(1, component, before, after).validate()
