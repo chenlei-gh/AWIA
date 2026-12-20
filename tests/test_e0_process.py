@@ -1,0 +1,90 @@
+import sys
+
+import pytest
+
+from awia.e0 import E0Config, E0Environment, generate_rule
+from awia.e0_process import E0ProcessSupervisor
+from awia.e0_protocol import ProtocolError
+
+
+def worker_command(policy_source='lambda observation: {"type": "task", "action": 0}'):
+    script = (
+        "import sys; sys.path.insert(0, 'src'); "
+        "from awia.e0_worker import run_worker; "
+        f"run_worker({policy_source})"
+    )
+    return [sys.executable, "-c", script]
+
+
+def make_environment(*, n_actions=2, max_steps=2, delay=3):
+    rule = generate_rule(
+        123, n_states=4, n_actions=n_actions,
+        n_observation_symbols=2, n_probe_channels=0,
+    )
+    return E0Environment(
+        rule,
+        E0Config(
+            initial_state=0,
+            max_steps=max_steps,
+            interaction_budget=max_steps * 2,
+            reward_delay_min=delay,
+            reward_delay_max=delay,
+        ),
+        seed=9,
+    )
+
+
+def test_subprocess_adapter_runs_episode_and_drains_terminal_feedback():
+    env = make_environment()
+    with E0ProcessSupervisor(worker_command(), timeout_seconds=2.0) as supervisor:
+        result = supervisor.run_episode(env)
+        assert result.terminal_reason == "horizon_exhausted"
+        assert result.steps == 2
+        assert result.actions == 2
+        assert result.feedback_events == 2
+        assert result.bytes_to_agent > 0
+        assert result.bytes_from_agent > 0
+        assert result.action_wait_seconds >= 0
+        assert env.done
+
+
+def test_worker_does_not_inherit_evaluator_environment_variables(monkeypatch):
+    monkeypatch.setenv("AWIA_E0_SECRET_SENTINEL", "must-not-cross-boundary")
+    policy = (
+        "lambda observation: {"
+        "'type': 'task', "
+        "'action': 1 if __import__('os').environ.get('AWIA_E0_SECRET_SENTINEL') else 0"
+        "}"
+    )
+    env = make_environment(n_actions=1, max_steps=1, delay=0)
+    with E0ProcessSupervisor(worker_command(policy), timeout_seconds=2.0) as supervisor:
+        result = supervisor.run_episode(env)
+    assert result.actions == 1
+
+
+def test_worker_timeout_fails_closed_and_terminates_process():
+    script = "import time; time.sleep(5)"
+    env = make_environment(max_steps=1, delay=0)
+    supervisor = E0ProcessSupervisor([sys.executable, "-c", script], timeout_seconds=0.1)
+    with pytest.raises(TimeoutError, match="timed out"):
+        supervisor.run_episode(env)
+    assert supervisor.process is not None
+    assert supervisor.process.poll() is not None
+    supervisor.close()
+
+
+def test_malformed_worker_output_is_rejected():
+    script = "import sys; sys.stdin.readline(); print('not-json', flush=True)"
+    env = make_environment(max_steps=1, delay=0)
+    with E0ProcessSupervisor([sys.executable, "-c", script], timeout_seconds=2.0) as supervisor:
+        with pytest.raises(ProtocolError):
+            supervisor.run_episode(env)
+
+
+def test_invalid_action_is_rejected_before_next_environment_transition():
+    policy = "lambda observation: {'type': 'task', 'action': 999}"
+    env = make_environment(max_steps=1, delay=0)
+    with E0ProcessSupervisor(worker_command(policy), timeout_seconds=2.0) as supervisor:
+        with pytest.raises(ProtocolError, match="invalid or out-of-range"):
+            supervisor.run_episode(env)
+    assert len(env.evaluator_records()) == 0
