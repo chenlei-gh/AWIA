@@ -153,11 +153,18 @@ class EvaluatorRecord:
 
 
 class E0Environment:
-    def __init__(self, rule: E0Rule, config: E0Config | None = None, *, seed: int = 0):
+    def __init__(self, rule: E0Rule, config: E0Config | None = None, *, seed: int = 0,
+                 schedule: object | None = None):
         rule.validate()
         self.rule = rule
         self.config = config or E0Config()
         self.config.validate()
+        self._schedule = schedule
+        if schedule is not None:
+            validator = getattr(schedule, "validate", None)
+            if not callable(validator) or getattr(schedule, "initial_rule", None) != rule:
+                raise ValueError("schedule must be a valid schedule starting from the supplied rule")
+            validator()
         if self.config.initial_state is not None and not 0 <= self.config.initial_state < rule.n_states:
             raise ValueError("initial_state out of range")
         self._rng = random.Random(seed)
@@ -177,10 +184,18 @@ class E0Environment:
             self.config.task_action_cost, self.config.probe_cost, self.config.intervention_cost
         )
 
+    def _active_rule(self, step: int | None = None) -> E0Rule:
+        """Return the harness-selected rule for a zero-based action step."""
+        index = self._step if step is None else step
+        if self._schedule is None:
+            return self.rule
+        return self._schedule.rule_at(index)
+
     def _view(self, probe_result: int | None = None,
               feedback: tuple[Feedback, ...] = ()) -> AgentView:
+        active_rule = self._active_rule()
         return AgentView(
-            observation=self.rule.observation_map[self._latent_state],
+            observation=active_rule.observation_map[self._latent_state],
             probe_result=probe_result,
             feedback=feedback,
             step=self._step,
@@ -204,11 +219,12 @@ class E0Environment:
         if self._step >= self.config.max_steps:
             self._done = True
             raise RuntimeError("episode step budget exhausted")
-        if isinstance(action, TaskAction) and not 0 <= action.action < self.rule.n_actions:
+        active_rule = self._active_rule(self._step)
+        if isinstance(action, TaskAction) and not 0 <= action.action < active_rule.n_actions:
             raise ValueError("task action out of range")
-        if isinstance(action, ProbeAction) and not 0 <= action.channel < len(self.rule.probe_maps):
+        if isinstance(action, ProbeAction) and not 0 <= action.channel < len(active_rule.probe_maps):
             raise ValueError("probe channel out of range")
-        if isinstance(action, InterveneAction) and not 0 <= action.target_state < self.rule.n_states:
+        if isinstance(action, InterveneAction) and not 0 <= action.target_state < active_rule.n_states:
             raise ValueError("intervention target out of range")
         if not isinstance(action, (TaskAction, ProbeAction, InterveneAction)):
             raise TypeError("unsupported action type")
@@ -220,14 +236,14 @@ class E0Environment:
         executed = None
 
         if isinstance(action, TaskAction):
-            self._latent_state = self.rule.transitions[self._latent_state][action.action]
-            reward = float(self._latent_state in self.rule.reward_states)
+            self._latent_state = active_rule.transitions[self._latent_state][action.action]
+            reward = float(self._latent_state in active_rule.reward_states)
             delay = self._rng.randint(self.config.reward_delay_min, self.config.reward_delay_max)
             due_at = self._step + 1 + delay
             self._reward_queue.append((due_at, Feedback(action_id, reward, self._step + 1, due_at)))
             cost, kind = self.config.task_action_cost, "task"
         elif isinstance(action, ProbeAction):
-            probe_result = self.rule.probe_maps[action.channel][self._latent_state]
+            probe_result = active_rule.probe_maps[action.channel][self._latent_state]
             cost, kind = self.config.probe_cost, "probe"
         else:
             executed = self._rng.random() < self.config.intervention_compliance
@@ -241,7 +257,8 @@ class E0Environment:
         due = tuple(item for when, item in self._reward_queue if when <= self._step)
         self._reward_queue = [(when, item) for when, item in self._reward_queue if when > self._step]
         self._evaluator_records.append(EvaluatorRecord(
-            self._step, action_id, kind, before, self._latent_state, self._rule_fingerprint,
+            self._step, action_id, kind, before, self._latent_state,
+            __import__("awia.e0_shifts", fromlist=["rule_digest"]).rule_digest(active_rule),
             assigned, executed, reward, due_at
         ))
         return self._view(probe_result, due)
@@ -249,6 +266,12 @@ class E0Environment:
     def evaluator_records(self) -> tuple[EvaluatorRecord, ...]:
         """Return private audit records to the trusted harness."""
         return tuple(self._evaluator_records)
+
+    def evaluator_change_labels(self) -> tuple[object, ...]:
+        """Return schedule ground truth to the trusted harness, never to AgentView."""
+        if self._schedule is None:
+            return ()
+        return self._schedule.evaluator_labels()
 
     @property
     def done(self) -> bool:
