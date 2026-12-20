@@ -158,3 +158,30 @@ def test_supervisor_reuses_worker_without_cross_episode_sequence_contamination()
     assert result1.episode_id != result2.episode_id
     assert result1.actions == result2.actions == 1
     assert env1.done and env2.done
+
+
+def test_supervisor_write_timeout_kills_worker_that_never_reads_stdin():
+    script = "import time; time.sleep(10)"
+    supervisor = E0ProcessSupervisor(
+        [sys.executable, "-c", script], timeout_seconds=0.15,
+    )
+    supervisor.start()
+    payload = {
+        "reason": "x" * 15000,
+        "step": 0,
+        "remaining_steps": 1,
+        "remaining_interaction_budget": 1,
+    }
+    with pytest.raises(TimeoutError, match="input write timed out"):
+        # Each valid record is near the protocol line limit. The child never
+        # reads stdin, so eventually the OS pipe fills and write/flush blocks.
+        for sequence in range(20):
+            supervisor._send(
+                episode_id="write-timeout-test",
+                sequence=sequence,
+                kind="terminal",
+                payload=payload,
+            )
+    assert supervisor.process is not None
+    assert supervisor.process.poll() is not None
+    supervisor.close()
