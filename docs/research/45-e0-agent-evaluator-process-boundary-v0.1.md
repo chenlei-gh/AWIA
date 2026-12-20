@@ -20,6 +20,8 @@ The first implementation is a process-isolation prototype against ordinary Pytho
 
 ## 3. Wire protocol
 
+Sequence numbers are independent per direction. Evaluator-to-agent messages start at zero for each episode and increase by one; agent-to-evaluator action messages also start at zero and increase by one. The episode token scopes both counters. This avoids requiring an action reply for terminal or feedback messages.
+
 Every message has exactly these envelope fields:
 
 ```json
@@ -102,6 +104,18 @@ The file-access, network, process, and resource tests must be marked **not appli
 5. Add OS-level restrictions and side-channel controls only after the process protocol is stable.
 6. Re-run the full repository CI on the exact final commit and record the workflow run ID.
 
-## 9. Gate status
+## 9. Implementation status (2026-12-20)
 
-This document is a design contract only. No process boundary, JSONL protocol, malicious-worker test, or sandbox is claimed as implemented. G0/G1 remain blocked until the implementation and negative controls are reviewed on a specific commit.
+A first protocol/worker slice now exists in PR #5:
+
+- `src/awia/e0_protocol.py` validates bounded UTF-8 JSONL records, duplicate keys, exact envelope/payload keys, finite numbers, integer types, nesting depth, message direction, episode tokens, and sequence values.
+- `src/awia/e0_worker.py` is an agent-side loop that imports no E0 evaluator module, receives only protocol messages, emits schema-checked actions, and permits feedback after terminal without permitting another action.
+- `tests/test_e0_protocol.py` and `tests/test_e0_worker.py` cover protocol rejection cases, terminal drain feedback, episode sequencing, and a subprocess import-boundary smoke test.
+
+The evaluator-side process supervisor, OS-level resource/network/filesystem sandbox, timeout and crash-recovery controls, and complete end-to-end E0Environment adapter are **not implemented**. The current worker is a process-side component, not proof that the complete evaluator/agent system is isolated. A subprocess inherits substantial OS authority unless explicitly restricted.
+
+The protocol does not yet implement authentication or cryptographic integrity; its episode token and sequence checks protect against stale/misrouted messages inside the trusted parent/child pipe model, not a hostile external transport.
+
+## 10. Gate status
+
+This is a partial implementation, not a security certification. G0/G1 remain blocked until the evaluator-side process supervisor, end-to-end lifecycle, leakage controls, and exact-head CI/negative controls are implemented and reviewed.
