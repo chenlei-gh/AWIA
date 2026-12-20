@@ -4,8 +4,21 @@ from awia.e0 import E0Rule
 from awia.e0_shifts import E0RuleSchedule, E0ShiftEvent, rule_digest
 
 
-def base_rule():
+def make_rule(transitions, observation_map, reward_states, probe_maps,
+              intervention_transitions=()):
     return E0Rule(
+        transitions=transitions,
+        observation_map=observation_map,
+        reward_states=reward_states,
+        probe_maps=probe_maps,
+        intervention_transitions=intervention_transitions,
+        n_observation_symbols=2,
+        probe_output_cardinalities=tuple(2 for _ in probe_maps),
+    )
+
+
+def base_rule():
+    return make_rule(
         transitions=((1, 2), (0, 2), (2, 1), (3, 0)),
         observation_map=(0, 0, 1, 1),
         reward_states=frozenset({2}),
@@ -17,7 +30,7 @@ def base_rule():
 
 def test_transition_structure_shift_changes_only_transition_table():
     before = base_rule()
-    after = E0Rule(((3, 2), (0, 2), (2, 1), (3, 0)),
+    after = make_rule(((3, 2), (0, 2), (2, 1), (3, 0)),
                    before.observation_map, before.reward_states, before.probe_maps, before.intervention_transitions,
                    before.n_observation_symbols, before.probe_output_cardinalities)
     event = E0ShiftEvent(3, "transition_structure", before, after)
@@ -30,14 +43,14 @@ def test_transition_structure_shift_changes_only_transition_table():
 
 def test_observation_shift_changes_only_observation_mapping():
     before = base_rule()
-    after = E0Rule(before.transitions, (1, 0, 1, 1),
+    after = make_rule(before.transitions, (1, 0, 1, 1),
                    before.reward_states, before.probe_maps)
     E0ShiftEvent(2, "observation_mapping", before, after).validate()
 
 
 def test_reward_shift_changes_only_reward_objective():
     before = base_rule()
-    after = E0Rule(before.transitions, before.observation_map,
+    after = make_rule(before.transitions, before.observation_map,
                    frozenset({1}), before.probe_maps, before.intervention_transitions,
                    before.n_observation_symbols, before.probe_output_cardinalities)
     E0ShiftEvent(4, "reward_objective", before, after).validate()
@@ -49,15 +62,15 @@ def test_reward_shift_changes_only_reward_objective():
 def test_each_shift_rejects_changes_to_an_unrelated_component(component):
     before = base_rule()
     if component == "transition_structure":
-        after = E0Rule(before.transitions, (1, 0, 1, 1),
+        after = make_rule(before.transitions, (1, 0, 1, 1),
                        before.reward_states, before.probe_maps)
     elif component == "observation_mapping":
-        after = E0Rule(((3, 2), (0, 2), (2, 1), (3, 0)),
+        after = make_rule(((3, 2), (0, 2), (2, 1), (3, 0)),
                        before.observation_map, before.reward_states, before.probe_maps,
                        before.intervention_transitions, before.n_observation_symbols,
                        before.probe_output_cardinalities)
     else:
-        after = E0Rule(((3, 2), (0, 2), (2, 1), (3, 0)), before.observation_map,
+        after = make_rule(((3, 2), (0, 2), (2, 1), (3, 0)), before.observation_map,
                        frozenset({1}), before.probe_maps)
     with pytest.raises(ValueError):
         E0ShiftEvent(1, component, before, after).validate()
@@ -65,7 +78,7 @@ def test_each_shift_rejects_changes_to_an_unrelated_component(component):
 
 def test_schedule_switches_at_zero_based_onset_and_is_reproducible():
     before = base_rule()
-    after = E0Rule(before.transitions, (1, 0, 1, 1),
+    after = make_rule(before.transitions, (1, 0, 1, 1),
                    before.reward_states, before.probe_maps)
     event = E0ShiftEvent(3, "observation_mapping", before, after)
     schedule = E0RuleSchedule(before, (event,))
@@ -78,8 +91,8 @@ def test_schedule_switches_at_zero_based_onset_and_is_reproducible():
 
 def test_schedule_requires_chained_before_rule_and_unique_onsets():
     a = base_rule()
-    b = E0Rule(a.transitions, (1, 0, 1, 1), a.reward_states, a.probe_maps)
-    c = E0Rule(a.transitions, a.observation_map, frozenset({1}), a.probe_maps)
+    b = make_rule(a.transitions, (1, 0, 1, 1), a.reward_states, a.probe_maps)
+    c = make_rule(a.transitions, a.observation_map, frozenset({1}), a.probe_maps)
     event1 = E0ShiftEvent(2, "observation_mapping", a, b)
     event2 = E0ShiftEvent(5, "reward_objective", a, c)
     with pytest.raises(ValueError):
@@ -90,7 +103,7 @@ def test_schedule_requires_chained_before_rule_and_unique_onsets():
 
 def test_evaluator_labels_are_ground_truth_and_stable_digests():
     before = base_rule()
-    after = E0Rule(before.transitions, (1, 0, 1, 1),
+    after = make_rule(before.transitions, (1, 0, 1, 1),
                    before.reward_states, before.probe_maps)
     schedule = E0RuleSchedule(before, (E0ShiftEvent(7, "observation_mapping", before, after),))
     labels = schedule.evaluator_labels()
@@ -119,7 +132,7 @@ def test_environment_applies_shift_at_zero_based_boundary_without_agent_label_le
     from dataclasses import fields
     from awia.e0 import E0Config, E0Environment, TaskAction
 
-    before = E0Rule(
+    before = make_rule(
         transitions=((1, 0), (1, 0), (2, 0), (3, 0)),
         observation_map=(0, 0, 1, 1),
         reward_states=frozenset({3}),
@@ -127,7 +140,7 @@ def test_environment_applies_shift_at_zero_based_boundary_without_agent_label_le
         n_observation_symbols=2,
         probe_output_cardinalities=(),
     )
-    after = E0Rule(
+    after = make_rule(
         transitions=before.transitions,
         observation_map=(1, 1, 0, 0),
         reward_states=before.reward_states,
@@ -157,13 +170,13 @@ def test_environment_applies_shift_at_zero_based_boundary_without_agent_label_le
 def test_environment_uses_new_reward_objective_only_after_change_boundary():
     from awia.e0 import E0Config, E0Environment, TaskAction
 
-    before = E0Rule(
+    before = make_rule(
         transitions=((1, 0), (2, 1), (2, 0), (3, 0)),
         observation_map=(0, 0, 1, 1),
         reward_states=frozenset({3}),
         probe_maps=(),
     )
-    after = E0Rule(
+    after = make_rule(
         transitions=before.transitions,
         observation_map=before.observation_map,
         reward_states=frozenset({2}),
@@ -186,13 +199,13 @@ def test_environment_uses_new_reward_objective_only_after_change_boundary():
 def test_environment_applies_transition_structure_shift_to_boundary_action():
     from awia.e0 import E0Config, E0Environment, TaskAction
 
-    before = E0Rule(
+    before = make_rule(
         transitions=((1, 0), (1, 0), (2, 0), (3, 0)),
         observation_map=(0, 0, 1, 1),
         reward_states=frozenset({3}),
         probe_maps=(),
     )
-    after = E0Rule(
+    after = make_rule(
         transitions=((2, 0), (1, 0), (2, 0), (3, 0)),
         observation_map=before.observation_map,
         reward_states=before.reward_states,
