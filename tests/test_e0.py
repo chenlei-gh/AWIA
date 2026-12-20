@@ -132,4 +132,3 @@ def test_reset_clears_episode_state_and_evaluator_history():
     assert view.observation == tiny_rule().observation_map[0]
     assert not env.evaluator_records()
     assert env.step(TaskAction(0)).step == 1
-}
