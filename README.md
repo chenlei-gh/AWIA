@@ -41,6 +41,7 @@ AWIA 的长期目标不变，研究路线允许根据证据调整。核心模型
 - [E0 deterministic shift prototype note V0.1](docs/research/36-e0-deterministic-shift-prototype-note-v0.1.md)
 - [Core mathematical problem: finite-resource predictive-decision sufficient state](docs/research/37-finite-resource-predictive-decision-sufficiency-v1.md)
 - [Cross-disciplinary CPDR mathematical framework V0.1](docs/research/38-causal-predictive-decision-rate-distortion-v0.1.md)
+- [E0 exact analyzer prototype V0.1](docs/research/39-e0-exact-analyzer-prototype-v0.1.md)
 - [Research decision log](docs/DECISIONS.md)
 
 ### Route A and earlier research assets
@@ -81,7 +82,7 @@ The existing mechanism-learning prototype and its historical validation records 
 
 ## Current milestone
 
-**V3.1 governance, Task 01 specifications, and the CPDR cross-disciplinary mathematical framework V0.1 are recorded. The Task 01 branch contains an initial E0 environment kernel and deterministic shift schedule prototype; G0/G1 are not complete. No E0 agent baseline has been trained.**
+**V3.1 governance, Task 01 specifications, CPDR V0.1, and the first deterministic E0 exact-analysis slice are recorded. The Task 01 branch contains an initial E0 environment kernel and deterministic shift schedule prototype; G0/G1 are not complete. No E0 agent baseline has been trained.**
 
 Current E0 implementation status:
 - Implemented: finite-state transition rules, aliased observations, probe/intervention actions, delayed feedback, evaluator audit records, diagnostic observation-equivalent rule pairs, and three structural rule families.
@@ -89,14 +90,15 @@ Current E0 implementation status:
 - Dataset manifest prototype: separates validation/IID hidden instances from held-out rule-family OOD instances; stores per-rule and whole-manifest SHA-256. Eight new manifest tests passed in an isolated local test directory.
 - Abstention scoring prototype: reports coverage, selective accuracy, correct identification, appropriate abstention, false confidence, and unnecessary abstention separately; ten focused tests pass.
 - Implemented shift slice: deterministic transition-structure, observation-mapping, and reward-objective schedule is integrated into E0Environment; stochastic transition kernels/parameter shifts, gradual shifts, detector/adaptation baselines remain unimplemented.
+- Exact-analysis slice: deterministic fully observed finite-horizon V/Q backward induction, task-history replay, Q-value distance, representative-action regret, and local 2ε-bound checker are implemented. This is not yet a POMDP/hidden-rule oracle; its new tests have not been run.
 - Outstanding before G0/G1: solvability/coverage audit, process-level evaluator isolation, a frozen benchmark release process, and integrated/full-suite test execution.
 
 Next:
-1. Implement the evaluator-only finite-horizon exact analyzer for CPDR and verify it against hand-solvable 2–4-state cases.
-2. Verify prediction-equivalence versus Q-value/decision-equivalence, intervention distinguishability, and the local 2ε regret bound.
-3. Scan nested memory/compute budgets and verify the theoretical monotonicity property; report all resource dimensions separately.
-4. Establish enforceable agent/evaluator process isolation and run integrated/full repository tests.
-5. Only after G0/G1 pass, compare B0, Elman RNN, and GRU under matched budgets; add stochastic shifts when the mathematical audit requires them.
+1. Run the new exact-analysis tests and all E0 tests in the real repository environment; fix any integration defects.
+2. Extend the evaluator oracle to observation/probe/intervention trees and hidden-rule belief states, including delayed-feedback queues.
+3. Verify prediction-equivalence versus Q-value/decision-equivalence, intervention distinguishability, and the local 2ε bound.
+4. Scan nested memory/compute budgets and verify theoretical monotonicity; report all resource dimensions separately.
+5. Establish process-level agent/evaluator isolation and full benchmark audit before training B0, Elman RNN, or GRU.
 
 No architecture hypothesis has been supported or rejected by these software tests. No AGI, autonomy, personality, or consciousness milestone is claimed.
 
