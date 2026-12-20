@@ -1,7 +1,7 @@
 # E0 Agent/Evaluator Process Boundary — Implementation Contract V0.1
 
 Date: 2026-12-20  
-Status: implementation design; not implemented and not a security certification.  
+Status: partial process-boundary prototype; not an OS sandbox or security certification.  
 Scope: minimal deterministic E0 runtime and future AWIA agent workers.
 
 ## 1. Why this boundary is required
@@ -112,7 +112,9 @@ A first protocol/worker slice now exists in PR #5:
 - `src/awia/e0_worker.py` is an agent-side loop that imports no E0 evaluator module, receives only protocol messages, emits schema-checked actions, and permits feedback after terminal without permitting another action.
 - `tests/test_e0_protocol.py` and `tests/test_e0_worker.py` cover protocol rejection cases, terminal drain feedback, episode sequencing, and a subprocess import-boundary smoke test.
 
-The evaluator-side process supervisor, OS-level resource/network/filesystem sandbox, timeout and crash-recovery controls, and complete end-to-end E0Environment adapter are **not implemented**. The current worker is a process-side component, not proof that the complete evaluator/agent system is isolated. A subprocess inherits substantial OS authority unless explicitly restricted.
+A first evaluator-side subprocess supervisor and E0Environment adapter now exist in `src/awia/e0_process.py`. The parent owns the environment, resets it, serializes only AgentView fields, accepts one schema-checked action response per observation, maps that action to the evaluator's action types, and advances the environment. The worker is launched with stdin/stdout pipes, stderr redirected away from the protocol stream, a bounded response-line reader, a response timeout, and a minimal child environment that does not inherit evaluator environment variables. Episode results record message byte counts, action wait time, action count, feedback count, and wall time. Terminal-step feedback and the pending feedback queue are delivered after the terminal message.
+
+This remains a **partial process-boundary prototype**. It is not an OS sandbox: filesystem, network, process creation, CPU, memory, system-call, and descendant-process restrictions are not configured. The protocol currently binds replies to episode IDs and per-direction sequence numbers, but it does not yet use an unpredictable per-observation challenge token; a malicious worker's ability to emit unsolicited or precomputed future actions needs a dedicated adversarial test and protocol hardening before stronger causal-isolation claims. Timeout handling terminates the direct worker process, but robust process-tree cleanup and crash/restart policy remain outstanding.
 
 The protocol does not yet implement authentication or cryptographic integrity; its episode token and sequence checks protect against stale/misrouted messages inside the trusted parent/child pipe model, not a hostile external transport.
 
