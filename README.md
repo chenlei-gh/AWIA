@@ -88,7 +88,8 @@ Current E0 implementation status:
 - Local focused tests: 21 passed in an isolated test directory. The repository-wide test suite has not yet been run.
 - Dataset manifest prototype: separates validation/IID hidden instances from held-out rule-family OOD instances; stores per-rule and whole-manifest SHA-256. Eight new manifest tests passed in an isolated local test directory.
 - Abstention scoring prototype: reports coverage, selective accuracy, correct identification, appropriate abstention, false confidence, and unnecessary abstention separately; ten focused tests pass.
-- Outstanding before G0/G1: episode-internal mechanism shifts, solvability/coverage audit, process-level evaluator isolation, and a frozen benchmark release process.
+- Implemented shift slice: deterministic transition-structure, observation-mapping, and reward-objective schedule is integrated into E0Environment; stochastic transition kernels/parameter shifts, gradual shifts, detector/adaptation baselines remain unimplemented.
+- Outstanding before G0/G1: solvability/coverage audit, process-level evaluator isolation, a frozen benchmark release process, and integrated/full-suite test execution.
 
 Next:
 1. Implement the evaluator-only finite-horizon exact analyzer for CPDR and verify it against hand-solvable 2–4-state cases.
