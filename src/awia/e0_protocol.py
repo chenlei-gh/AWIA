@@ -18,7 +18,7 @@ _MAX_SEQUENCE = 2**63 - 1
 _ENVELOPE_KEYS = {"protocol", "episode_id", "sequence", "kind", "payload"}
 _OBSERVATION_KEYS = {
     "observation", "probe_result", "feedback", "step", "remaining_steps",
-    "remaining_interaction_budget",
+    "remaining_interaction_budget", "request_token",
 }
 _TERMINAL_KEYS = {
     "reason", "step", "remaining_steps", "remaining_interaction_budget",
@@ -28,9 +28,9 @@ _FEEDBACK_KEYS = {
     "actual_delivered_at", "terminal_drain_delay",
 }
 _ACTION_KEYS = {
-    "task": {"type", "action"},
-    "probe": {"type", "channel"},
-    "intervene": {"type", "action", "value"},
+    "task": {"type", "action", "request_token"},
+    "probe": {"type", "channel", "request_token"},
+    "intervene": {"type", "action", "value", "request_token"},
 }
 
 
@@ -45,6 +45,11 @@ def _is_int(value: Any) -> bool:
 def _require_int(value: Any, name: str, *, minimum: int = 0) -> None:
     if not _is_int(value) or value < minimum:
         raise ProtocolError(f"{name} must be an integer >= {minimum}")
+
+
+def _require_request_token(value: Any) -> None:
+    if not isinstance(value, str) or not value or len(value) > 128:
+        raise ProtocolError("request_token must be a non-empty string of at most 128 characters")
 
 
 def _require_finite_number(value: Any, name: str) -> None:
@@ -142,6 +147,7 @@ def validate_message(message: Any, *, expected_episode_id: str | None = None,
             raise ProtocolError("unknown action type")
         action_type = payload["type"]
         action = _exact_keys(payload, _ACTION_KEYS[action_type], "action payload")
+        _require_request_token(action["request_token"])
         if action_type in {"task", "intervene"}:
             _require_int(action["action"], "action.action")
         if action_type == "probe":
@@ -152,6 +158,7 @@ def validate_message(message: Any, *, expected_episode_id: str | None = None,
         if direction == "agent_to_evaluator":
             raise ProtocolError("observation is not valid in agent-to-evaluator direction")
         item = _exact_keys(payload, _OBSERVATION_KEYS, "observation payload")
+        _require_request_token(item["request_token"])
         _require_int(item["observation"], "observation.observation")
         if item["probe_result"] is not None:
             _require_int(item["probe_result"], "observation.probe_result")
