@@ -169,7 +169,15 @@ class E0ProcessSupervisor:
 
         def write_message() -> None:
             try:
-                process.stdin.write(encoded)
+                # Raw unbuffered pipe writes may be partial. Keep writing until
+                # the complete framed record is committed or the outer deadline
+                # kills a non-reading worker.
+                offset = 0
+                while offset < len(encoded):
+                    written = process.stdin.write(encoded[offset:])
+                    if written is None or written <= 0:
+                        raise OSError("short write to agent worker input pipe")
+                    offset += written
                 process.stdin.flush()
             except BaseException as exc:
                 write_error.append(exc)
