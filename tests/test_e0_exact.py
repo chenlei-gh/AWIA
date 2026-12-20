@@ -10,14 +10,19 @@ from awia.e0_exact import (
 )
 
 
-def make_rule(transitions, observation_map, reward_states, probe_maps):
+def make_rule(transitions, observation_map, reward_states, probe_maps,
+              n_observation_symbols=None, probe_output_cardinalities=None):
     return E0Rule(
         transitions=transitions,
         observation_map=observation_map,
         reward_states=reward_states,
         probe_maps=probe_maps,
-        n_observation_symbols=max(observation_map) + 1,
-        probe_output_cardinalities=tuple(max(mapping) + 1 for mapping in probe_maps),
+        n_observation_symbols=(max(observation_map) + 1 if n_observation_symbols is None
+                               else n_observation_symbols),
+        probe_output_cardinalities=(
+            tuple(max(mapping) + 1 for mapping in probe_maps)
+            if probe_output_cardinalities is None else probe_output_cardinalities
+        ),
     )
 
 
@@ -27,8 +32,6 @@ def two_state_rule():
         observation_map=(0, 0),
         reward_states=frozenset({1}),
         probe_maps=(),
-        n_observation_symbols=1,
-        probe_output_cardinalities=(),
         n_observation_symbols=1,
         probe_output_cardinalities=(),
     )
