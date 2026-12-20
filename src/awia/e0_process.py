@@ -388,6 +388,10 @@ class E0ProcessSupervisor:
                     process.wait(timeout=min(self.timeout_seconds, 1.0))
                 except subprocess.TimeoutExpired:
                     self._terminate()
+            # Even a cleanly exiting worker leader may leave descendants
+            # in its process group. Re-signal the POSIX group during close.
+            if os.name == "posix":
+                self._terminate()
             if process.stdout is not None:
                 try:
                     process.stdout.close()
