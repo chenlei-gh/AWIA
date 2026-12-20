@@ -88,3 +88,73 @@ def test_invalid_action_is_rejected_before_next_environment_transition():
         with pytest.raises(ProtocolError, match="invalid or out-of-range"):
             supervisor.run_episode(env)
     assert len(env.evaluator_records()) == 0
+
+
+def test_supervisor_rejects_action_with_wrong_observation_challenge_token():
+    script = """
+import json, sys
+sys.path.insert(0, 'src')
+from awia.e0_protocol import decode_line, encode_line
+message = decode_line(sys.stdin.buffer.readline(), direction='evaluator_to_agent')
+payload = {'type': 'task', 'action': 0, 'request_token': 'guessed-or-stale-token'}
+sys.stdout.buffer.write(encode_line(
+    episode_id=message['episode_id'], sequence=0, kind='action',
+    payload=payload, direction='agent_to_evaluator'))
+sys.stdout.buffer.flush()
+"""
+    env = make_environment(max_steps=1, delay=0)
+    with E0ProcessSupervisor([sys.executable, "-c", script], timeout_seconds=2.0) as supervisor:
+        with pytest.raises(ProtocolError, match="current observation request"):
+            supervisor.run_episode(env)
+    assert len(env.evaluator_records()) == 0
+
+
+def test_supervisor_rejects_buffered_action_from_previous_observation():
+    script = """
+import sys
+sys.path.insert(0, 'src')
+from awia.e0_protocol import decode_line, encode_line
+first = decode_line(sys.stdin.buffer.readline(), direction='evaluator_to_agent')
+token = first['payload']['request_token']
+for sequence in (0, 1):
+    sys.stdout.buffer.write(encode_line(
+        episode_id=first['episode_id'], sequence=sequence, kind='action',
+        payload={'type': 'task', 'action': 0, 'request_token': token},
+        direction='agent_to_evaluator'))
+sys.stdout.buffer.flush()
+"""
+    env = make_environment(max_steps=2, delay=0)
+    with E0ProcessSupervisor([sys.executable, "-c", script], timeout_seconds=2.0) as supervisor:
+        with pytest.raises(ProtocolError, match="current observation request"):
+            supervisor.run_episode(env)
+    # Only the action bound to the first observation may execute.
+    assert len(env.evaluator_records()) == 1
+
+
+def test_supervisor_rejects_oversized_worker_output():
+    script = "import sys; sys.stdin.readline(); sys.stdout.write('x' * 20000 + '\\n'); sys.stdout.flush()"
+    env = make_environment(max_steps=1, delay=0)
+    with E0ProcessSupervisor([sys.executable, "-c", script], timeout_seconds=2.0) as supervisor:
+        with pytest.raises(ProtocolError, match="maximum line size"):
+            supervisor.run_episode(env)
+    assert len(env.evaluator_records()) == 0
+
+
+def test_supervisor_rejects_worker_crash_before_action():
+    script = "import sys; sys.stdin.readline(); sys.exit(17)"
+    env = make_environment(max_steps=1, delay=0)
+    with E0ProcessSupervisor([sys.executable, "-c", script], timeout_seconds=2.0) as supervisor:
+        with pytest.raises(ProtocolError, match="exited without an action"):
+            supervisor.run_episode(env)
+    assert len(env.evaluator_records()) == 0
+
+
+def test_supervisor_reuses_worker_without_cross_episode_sequence_contamination():
+    env1 = make_environment(max_steps=1, delay=0)
+    env2 = make_environment(max_steps=1, delay=0)
+    with E0ProcessSupervisor(worker_command(), timeout_seconds=2.0) as supervisor:
+        result1 = supervisor.run_episode(env1)
+        result2 = supervisor.run_episode(env2)
+    assert result1.episode_id != result2.episode_id
+    assert result1.actions == result2.actions == 1
+    assert env1.done and env2.done
