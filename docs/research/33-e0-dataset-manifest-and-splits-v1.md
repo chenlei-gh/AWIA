@@ -1,4 +1,4 @@
-# E0 数据集清单与 IID/OOD 拆分规范 V1
+# E0 数据集清单与 IID/OOD 拆分规范 V2
 
 日期：2026-12-20  
 状态：实现规格与最小原型；不是已冻结的正式隐藏基准。
@@ -18,9 +18,15 @@
 
 ## 冻结与哈希
 
-`src/awia/e0_manifest.py` 生成 harness-side 清单。每个实例记录拆分名、规则家族、seed、状态/动作/观测维度和规范化规则 SHA-256；完整清单使用排序键和紧凑 JSON 编码计算 SHA-256。重复规则指纹会被拒绝。
+`src/awia/e0_manifest.py` 生成 harness-side 清单。每个实例记录拆分名、规则家族、seed、状态/动作/观测维度、探测通道数量和规范化规则 SHA-256。规则摘要覆盖转移表、观测映射、奖励状态、探测映射、干预转移表及所有有限输出域基数；完整清单使用排序键和紧凑 JSON 编码计算 SHA-256。重复规则指纹会被拒绝。
+
+Manifest schema 为 `awia-e0-manifest-v2`。探测通道数量纳入规则配置身份、规则摘要和 manifest entry，避免不同探测配置被错误视为同一实验实例。
 
 清单包含 seed 和规则指纹，属于评估器数据，不应传给 agent。agent-facing 输入仍只应来自 E0Environment 的 AgentView。该设计目前只是数据结构与调用约定，不能替代独立进程、权限隔离或隐藏测试托管。
+
+## API 治理
+
+正式入口为 `E0DatasetPlan`，统一管理 train、validation、hidden_test_iid 和 hidden_test_ood。旧的 `E0SeedSplits` 与 `E0FamilySplits` 仅作为迁移期兼容接口，并在调用时发出 `DeprecationWarning`；新实验、正式 manifest 和评估代码不得依赖这两个旧接口。待全仓引用迁移完成后，再单独移除旧接口。
 
 ## 当前限制
 
