@@ -1,4 +1,6 @@
+import os
 import sys
+import time
 
 import pytest
 
@@ -184,4 +186,35 @@ def test_supervisor_write_timeout_kills_worker_that_never_reads_stdin():
             )
     assert supervisor.process is not None
     assert supervisor.process.poll() is not None
+    supervisor.close()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX process-group cleanup")
+def test_supervisor_timeout_terminates_worker_descendants(tmp_path):
+    pid_file = tmp_path / "grandchild.pid"
+    child_code = "import time; time.sleep(30)"
+    worker_script = (
+        "import subprocess,sys,time; "
+        "p=subprocess.Popen([sys.executable,'-c'," + repr(child_code) + "]); "
+        "open(" + repr(str(pid_file)) + ",'w').write(str(p.pid)); "
+        "time.sleep(30)"
+    )
+    env = make_environment(max_steps=1, delay=0)
+    supervisor = E0ProcessSupervisor(
+        [sys.executable, "-c", worker_script], timeout_seconds=0.25,
+    )
+    with pytest.raises(TimeoutError, match="response timed out"):
+        supervisor.run_episode(env)
+    assert supervisor.process is not None
+    assert supervisor.process.poll() is not None
+    child_pid = int(pid_file.read_text())
+    deadline = time.monotonic() + 2.0
+    while time.monotonic() < deadline:
+        try:
+            os.kill(child_pid, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.02)
+    else:
+        pytest.fail("worker descendant survived process-group termination")
     supervisor.close()
