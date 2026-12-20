@@ -91,12 +91,12 @@ The existing mechanism-learning prototype and its historical validation records 
 Current Task 01 / E0 status:
 - Implemented prototypes: finite-state environment, delayed feedback, probe/intervention actions, dataset manifest and split checks, abstention metrics, deterministic shift schedule, and a narrow deterministic fully observed finite-horizon exact analyzer.
 - Research specifications: finite-resource predictive-decision sufficiency, CPDR, and decision-witness finite-memory lower-bound adaptation. These are not validated algorithms; belief-tree oracle and witness enumerator are not implemented.
-- Validation: GitHub Actions run 50572705572 completed successfully on the current PR head f94fb05969cf9296f4fb52451619c393b6be9242, including the configured test workflow. Earlier runs 50571057197 and 50572578776 were cancelled during dependency installation; run 50570472384 passed on an earlier head. CI success is automated test evidence only; it does not establish evaluator isolation, benchmark representativeness, agent capability, or any architecture hypothesis.
+- Validation: PR #4 head `b7c057947798a3b45f1ed2ff6172977e57c7801d` passed GitHub Actions run `50574355973`: dependency installation, full `python -m pytest -q`, benchmark smoke tests, identifiability sweep, and listed negative-control/audit steps all completed successfully. This is automated test evidence for that exact head/workflow; it does not establish evaluator isolation, benchmark representativeness, agent capability, or any architecture hypothesis.
 - Security and benchmark gaps: evaluator-only state is not yet process-isolated from agent code holding the environment object; dataset hash does not establish benchmark representativeness or immutable release. G0/G1 remain incomplete.
 - No AWIA agent baseline has been trained and no hidden-task capability result exists.
 
 Next execution order:
-1. Preserve the current-head CI result (run 50572705572) and continue targeted E0 semantic/security verification.
+1. Review PR #4 governance baseline and its completed CI evidence; merge only after explicit approval.
 2. Run focused E0 tests and audit the environment/evaluator boundary.
 3. Implement narrow agent messages and process-level evaluator isolation.
 4. Build and hand-check the minimal hidden-rule Bayesian belief-tree oracle.
@@ -104,7 +104,7 @@ Next execution order:
 6. Compare memory strategies under matched memory, compute, retrieval and interaction budgets.
 7. Train baseline agents only after the E0 integrity gates pass.
 
-PR #3 remains open and is not approved for merge. V3.2 consolidation does not imply that all 32 changed files are ready to enter main.
+PR #4 is the documentation/governance slice and its CI passed; it remains open pending review/merge authorization. PR #3 remains a separate E0 implementation track and is not approved for merge. V3.2 consolidation does not imply that all 32 files in the original mixed PR are ready to enter main.
 
 ## Language
 
