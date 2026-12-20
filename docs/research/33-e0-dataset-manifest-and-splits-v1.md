@@ -28,6 +28,12 @@ Manifest schema 为 `awia-e0-manifest-v2`。探测通道数量纳入规则配置
 
 正式入口为 `E0DatasetPlan`，统一管理 train、validation、hidden_test_iid 和 hidden_test_ood。旧的 `E0SeedSplits` 与 `E0FamilySplits` 仅作为迁移期兼容接口，并在调用时发出 `DeprecationWarning`；新实验、正式 manifest 和评估代码不得依赖这两个旧接口。待全仓引用迁移完成后，再单独移除旧接口。
 
+## 结构不可变性与隔离边界
+
+E0Rule 的嵌套规则表要求使用 tuple/tuple-of-tuples，奖励状态要求使用 frozenset；E0RuleSchedule 的事件序列和 E0DatasetPlan 的拆分序列也要求使用 tuple。这样可以避免冻结 dataclass 仅冻结外层、内部 list/dict 仍可被原地修改，从而使构造时的一次性验证失效。
+
+这只是进程内数据结构约束，不是安全隔离。当前 E0Environment 仍持有公开规则对象、调度对象和评估器方法；同一 Python 进程内的恶意 Agent 仍可能通过对象反射或引用访问评估器状态。G0/G1 仍不得通过，直到 Agent 与 evaluator 的执行边界、序列化协议和泄漏测试完成。
+
 ## 当前限制
 
 1. 仅有三个合成规则模板，OOD 结果不能代表广泛的组合泛化。
