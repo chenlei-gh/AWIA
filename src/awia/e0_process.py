@@ -77,6 +77,7 @@ class E0ProcessSupervisor:
         self._process: subprocess.Popen[bytes] | None = None
         self._stdout_queue: queue.Queue[bytes | BaseException | None] = queue.Queue(maxsize=1)
         self._reader: threading.Thread | None = None
+        self._reader_stop = threading.Event()
         self._closed = False
         self._episode_active = False
         self.startup_seconds = 0.0
@@ -125,24 +126,35 @@ class E0ProcessSupervisor:
         )
         self._reader.start()
 
+    def _queue_reader_item(self, item: bytes | BaseException | None) -> bool:
+        # A malicious worker can fill the one-item handoff queue and then block
+        # this reader thread. Make the handoff cancellable so termination does
+        # not leave a daemon thread parked forever in Queue.put().
+        while not self._reader_stop.is_set():
+            try:
+                self._stdout_queue.put(item, timeout=0.05)
+                return True
+            except queue.Full:
+                continue
+        return False
+
     def _read_stdout(self, stream) -> None:
         try:
-            while True:
+            while not self._reader_stop.is_set():
                 line = stream.readline(MAX_LINE_BYTES + 1)
                 if line == b"":
-                    self._stdout_queue.put(None)
+                    self._queue_reader_item(None)
                     return
                 if len(line) > MAX_LINE_BYTES:
-                    self._stdout_queue.put(ProtocolError("agent response exceeds maximum line size"))
+                    self._queue_reader_item(ProtocolError("agent response exceeds maximum line size"))
                     return
-                self._stdout_queue.put(line)
+                if not self._queue_reader_item(line):
+                    return
         except BaseException as exc:  # communicate reader failure to the supervisor
-            try:
-                self._stdout_queue.put(exc)
-            except BaseException:
-                pass
+            self._queue_reader_item(exc)
 
     def _terminate(self) -> None:
+        self._reader_stop.set()
         process = self._process
         if process is None:
             return
@@ -410,6 +422,8 @@ class E0ProcessSupervisor:
                     process.stdout.close()
                 except OSError:
                     pass
+            if self._reader is not None:
+                self._reader.join(timeout=1.0)
 
     def __enter__(self) -> "E0ProcessSupervisor":
         self.start()
