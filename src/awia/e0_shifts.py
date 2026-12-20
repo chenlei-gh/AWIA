@@ -36,6 +36,10 @@ class E0ShiftEvent:
     after_rule: E0Rule
 
     def validate(self) -> None:
+        if self.component not in ("transition_structure", "observation_mapping", "reward_objective"):
+            raise ValueError("unsupported deterministic shift component")
+        if not isinstance(self.before_rule, E0Rule) or not isinstance(self.after_rule, E0Rule):
+            raise ValueError("shift rules must be E0Rule instances")
         if isinstance(self.onset_step, bool) or not isinstance(self.onset_step, int) or self.onset_step < 0:
             raise ValueError("onset_step must be a non-negative integer")
         self.before_rule.validate()
@@ -99,6 +103,11 @@ class E0RuleSchedule:
         self.validate()
 
     def validate(self) -> None:
+        if not isinstance(self.initial_rule, E0Rule):
+            raise ValueError("initial_rule must be an E0Rule")
+        if (not isinstance(self.events, tuple)
+                or any(not isinstance(event, E0ShiftEvent) for event in self.events)):
+            raise ValueError("events must be a tuple of E0ShiftEvent instances")
         self.initial_rule.validate()
         steps = [event.onset_step for event in self.events]
         if steps != sorted(steps) or len(steps) != len(set(steps)):
