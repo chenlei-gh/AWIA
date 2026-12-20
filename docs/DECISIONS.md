@@ -364,3 +364,13 @@
 - 跨学科来源：率失真/信息瓶颈、预测状态表示、POMDP/控制充分状态、干预因果表示、非平稳 RL 动态 regret；神经科学多时间尺度记忆与物理能耗只作为候选实现/成本维度，不作为架构必要条件。
 - 实现顺序：先由 evaluator-only 精确分析器在 2–4 状态案例中验证 Q-value 等价、干预可区分性、局部 regret 界和预算单调性；通过后再进入随机转移核、agent/evaluator 隔离和模型基线。
 - 证据边界：新增 docs/research/38-causal-predictive-decision-rate-distortion-v0.1.md 仅是数学研究规格。尚无 CPDR 算法、代码、测试或模型实验；不构成新定律或 AGI 理论，也不表示 G0/G1 通过。
+
+
+## D-043 — 先实现确定性全状态有限时域精确分析器作为 CPDR 最小数学切片
+
+- 日期：2026-12-20
+- 决策：先对 E0 的确定性、机制已知、全状态可观测、仅含 task-action 的子问题实现 evaluator exact V/Q backward induction；再逐步扩展至 probe/intervention、隐藏规则 belief state、延迟反馈队列和随机转移核。
+- 实现：新增 src/awia/e0_exact.py、tests/test_e0_exact.py 和 docs/research/39-e0-exact-analyzer-prototype-v0.1.md。支持有限时域 V/Q 表、task-action 历史回放、Q-value 距离、代表状态贪心动作 regret 与局部 2ε 界检查。
+- 数学边界：当前分析器不是 POMDP 求解器，不处理隐藏规则先验、随机初始状态、随机干预服从率、probe/intervention、延迟反馈信息状态或非平稳机制。它只验证 CPDR 的确定性全状态基准子问题。
+- 验证边界：新增测试文件尚未在仓库真实环境运行；不能将手算例子或代码提交称为 pytest 通过。必须先运行新增测试与完整 E0 测试组，再扩展 belief-state oracle。
+- 安全边界：分析器属于 evaluator 参考工具；现有 Python 仓库尚未提供进程级隔离。不得将规则、分析器输出或 oracle 表提供给 agent。
