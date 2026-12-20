@@ -374,3 +374,14 @@
 - 数学边界：当前分析器不是 POMDP 求解器，不处理隐藏规则先验、随机初始状态、随机干预服从率、probe/intervention、延迟反馈信息状态或非平稳机制。它只验证 CPDR 的确定性全状态基准子问题。
 - 验证边界：新增测试文件尚未在仓库真实环境运行；不能将手算例子或代码提交称为 pytest 通过。必须先运行新增测试与完整 E0 测试组，再扩展 belief-state oracle。
 - 安全边界：分析器属于 evaluator 参考工具；现有 Python 仓库尚未提供进程级隔离。不得将规则、分析器输出或 oracle 表提供给 agent。
+
+
+## D-044 — 以决策见证建立有限记忆 regret 下界，指导记忆分配
+
+- 日期：2026-12-20
+- 依据：Kutay, Eryilmaz & Shroff (2026), arXiv:2611.03414，提出 POMDP 有限状态控制器的 decision-witness 信息论下界和 RECAP 递归动作感知预测量化；Kim (2026), arXiv:2601.03132，研究有限窗口 belief 近似误差与闭环代价。
+- 决策：AWIA 将 decision witness 纳入 CPDR 的 converse 侧研究。对控制关键 belief 区域，若不同标签在相同当前观测下要求不同且有正 Bellman gap 的最优动作，则有限记忆无法区分这些标签时存在不可避免的 regret 下界。
+- 数学适配：在 evaluator-only 的有限 POMDP 中构造 belief、最优动作签名、动作间隔 eta、见证事件概率及条件标签熵；使用论文定理的精确条件，另报告利用 I(Theta;Z|Y,E)≤B 得到的较松 B-bit 下界。未满足单射/正间隔条件的状态必须归为 null，不强行构造见证。
+- 实验顺序：先在 2–4 状态、短时域手工可解任务上核验 Bellman 值、见证条件和下界；再比较见证导向量化、均匀 belief quantization、滑动窗口/FIFO，匹配记忆 bits、更新 FLOPs 和交互预算。
+- 研究边界：论文结果适用于已知有限状态折扣 POMDP 的有限状态控制器，不解决开放式 AGI、未知机制学习、长期自主目标或非平稳世界。AWIA 适配含隐藏规则、干预执行与延迟反馈的扩展状态需要独立推导。
+- 证据边界：新增 docs/research/40-decision-witness-finite-memory-lower-bound-v0.1.md 仅为文献驱动的研究规格。未实现、未测试、未预注册；不改变 AWIA 的架构候选排序，不代表任何架构或记忆机制获得支持。
