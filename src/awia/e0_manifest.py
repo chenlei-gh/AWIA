@@ -54,6 +54,8 @@ class E0DatasetPlan:
     def validate(self) -> None:
         groups = {name: getattr(self, name) for name in _SPLITS}
         for name, specs in groups.items():
+            if not isinstance(specs, tuple):
+                raise ValueError(f"{name} split must be an immutable tuple")
             if not specs:
                 raise ValueError(f"{name} split must not be empty")
             for spec in specs:
