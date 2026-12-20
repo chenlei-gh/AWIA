@@ -1,0 +1,110 @@
+import pytest
+
+from awia.e0 import E0Rule
+from awia.e0_shifts import E0RuleSchedule, E0ShiftEvent, rule_digest
+
+
+def base_rule():
+    return E0Rule(
+        transitions=((1, 2), (0, 2), (2, 1), (3, 0)),
+        observation_map=(0, 0, 1, 1),
+        reward_states=frozenset({2}),
+        probe_maps=((0, 1, 0, 1),),
+    )
+
+
+def test_transition_structure_shift_changes_only_transition_table():
+    before = base_rule()
+    after = E0Rule(((3, 2), (0, 2), (2, 1), (3, 0)),
+                   before.observation_map, before.reward_states, before.probe_maps)
+    event = E0ShiftEvent(3, "transition_structure", before, after)
+    event.validate()
+    assert before.observation_map == after.observation_map
+    assert before.reward_states == after.reward_states
+    assert before.probe_maps == after.probe_maps
+    assert before.transitions != after.transitions
+
+
+def test_observation_shift_changes_only_observation_mapping():
+    before = base_rule()
+    after = E0Rule(before.transitions, (1, 0, 1, 1),
+                   before.reward_states, before.probe_maps)
+    E0ShiftEvent(2, "observation_mapping", before, after).validate()
+
+
+def test_reward_shift_changes_only_reward_objective():
+    before = base_rule()
+    after = E0Rule(before.transitions, before.observation_map,
+                   frozenset({1}), before.probe_maps)
+    E0ShiftEvent(4, "reward_objective", before, after).validate()
+
+
+@pytest.mark.parametrize("component", [
+    "transition_structure", "observation_mapping", "reward_objective"
+])
+def test_each_shift_rejects_changes_to_an_unrelated_component(component):
+    before = base_rule()
+    if component == "transition_structure":
+        after = E0Rule(before.transitions, (1, 0, 1, 1),
+                       before.reward_states, before.probe_maps)
+    elif component == "observation_mapping":
+        after = E0Rule(((3, 2), (0, 2), (2, 1), (3, 0)),
+                       before.observation_map, before.reward_states, before.probe_maps)
+    else:
+        after = E0Rule(before.transitions, before.observation_map,
+                       frozenset({1}), before.probe_maps)
+    with pytest.raises(ValueError):
+        E0ShiftEvent(1, component, before, after).validate()
+
+
+def test_schedule_switches_at_zero_based_onset_and_is_reproducible():
+    before = base_rule()
+    after = E0Rule(before.transitions, (1, 0, 1, 1),
+                   before.reward_states, before.probe_maps)
+    event = E0ShiftEvent(3, "observation_mapping", before, after)
+    schedule = E0RuleSchedule(before, (event,))
+    assert schedule.rule_at(0) == before
+    assert schedule.rule_at(2) == before
+    assert schedule.rule_at(3) == after
+    assert schedule.rule_at(9) == after
+    assert schedule == E0RuleSchedule(before, (event,))
+
+
+def test_schedule_requires_chained_before_rule_and_unique_onsets():
+    a = base_rule()
+    b = E0Rule(a.transitions, (1, 0, 1, 1), a.reward_states, a.probe_maps)
+    c = E0Rule(a.transitions, a.observation_map, frozenset({1}), a.probe_maps)
+    event1 = E0ShiftEvent(2, "observation_mapping", a, b)
+    event2 = E0ShiftEvent(5, "reward_objective", a, c)
+    with pytest.raises(ValueError):
+        E0RuleSchedule(a, (event1, event2)).validate()
+    with pytest.raises(ValueError):
+        E0RuleSchedule(a, (event1, E0ShiftEvent(2, "reward_objective", b, c))).validate()
+
+
+def test_evaluator_labels_are_ground_truth_and_stable_digests():
+    before = base_rule()
+    after = E0Rule(before.transitions, (1, 0, 1, 1),
+                   before.reward_states, before.probe_maps)
+    schedule = E0RuleSchedule(before, (E0ShiftEvent(7, "observation_mapping", before, after),))
+    labels = schedule.evaluator_labels()
+    assert len(labels) == 1
+    assert labels[0].onset_step == 7
+    assert labels[0].component == "observation_mapping"
+    assert labels[0].old_digest == rule_digest(before)
+    assert labels[0].new_digest == rule_digest(after)
+
+
+def test_invalid_step_and_negative_onset_are_rejected():
+    with pytest.raises(ValueError):
+        E0RuleSchedule(base_rule()).rule_at(-1)
+    with pytest.raises(ValueError):
+        E0ShiftEvent(-1, "reward_objective", base_rule(), base_rule()).validate()
+
+
+def test_schedule_does_not_mutate_agent_view_contract():
+    from awia.e0 import AgentView
+    assert {field.name for field in __import__("dataclasses").fields(AgentView)} == {
+        "observation", "probe_result", "feedback", "step", "remaining_steps",
+        "remaining_interaction_budget"
+    }
