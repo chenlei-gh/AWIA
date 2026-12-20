@@ -1,0 +1,50 @@
+# E0 确定性机制变化调度原型说明 V0.1
+
+日期：2026-12-20  
+状态：代码原型已写入 PR 分支；测试文件已添加，但本轮尚未执行测试。  
+关联：研究规格 35、决策 D-039、假设 H-18/H-19。
+
+## 1. 本轮实现范围
+
+新增 `src/awia/e0_shifts.py`，提供 evaluator/harness 侧的确定性机制变化基础对象：
+
+- `rule_digest(rule)`：对 E0Rule 的转移表、观测映射、奖励状态和 probe maps 做规范化 JSON SHA-256。
+- `E0ShiftEvent`：定义零基 onset_step、变化分量、变化前规则和变化后规则。
+- `E0RuleSchedule`：保存初始规则与按 onset 排序的突变事件，提供 `rule_at(step)`。
+- `E0ChangeLabel`：由 schedule 生成 evaluator-only 真实变化标签，含 onset、变化类型和前后机制摘要。
+
+本切片支持三类确定性突变：
+1. `transition_structure`：确定性转移表发生变化；在当前单后继确定性表示中，这对应支持集变化。
+2. `observation_mapping`：只改变 observation_map。
+3. `reward_objective`：只改变 reward_states。
+
+所有事件校验状态数、动作数和 probe channel 数不变，并要求 probe maps 固定。每种 shift 都验证其余机制分量不变。事件按零基 action step 生效：onset_step=k 表示 step k 的动作使用新机制。
+
+## 2. 明确未实现的内容
+
+- 尚未把 E0RuleSchedule 接入 E0Environment.step；当前原型是独立的机制 schedule/验证层，不会自动改变正在运行的环境。
+- 尚未实现随机转移核，因此没有 transition-parameter shift。
+- 尚未实现渐变、通知条件、变化检测、变化类型预测、适应策略或恢复指标。
+- evaluator labels 目前是纯数据对象；尚未建立独立 evaluator 进程或权限隔离。
+- 目前 schedule 通过完整 before/after E0Rule 对象构造，后续集成时必须确保这些对象不进入 AgentView 或 agent 可访问命名空间。
+
+## 3. 测试覆盖（待执行）
+
+新增 `tests/test_e0_shifts.py`，覆盖：
+- 三类确定性变化的合法构造；
+- 各变化类型拒绝混入无关分量变化；
+- 零基 onset 边界和确定性重复；
+- 多事件链式规则一致性与重复 onset 拒绝；
+- evaluator label 和稳定 digest；
+- 负 step / onset 拒绝；
+- AgentView 字段契约不因 schedule 类型改变。
+
+这些是待运行测试，不代表测试通过。原有 E0 测试也尚未与本模块一起运行。本轮没有训练 agent、运行 hidden test 或验证 G0/G1。
+
+## 4. 下一步
+
+1. 在 E0Environment 中以可选 harness schedule 注入当前规则，但确保 AgentView 不包含 schedule/label/真实 change point。
+2. 对每个动作记录实际 active rule digest，明确变化 onset 的 step 语义。
+3. 新增环境级测试：变化前动作使用旧规则，变化边界动作使用新规则；延迟反馈仍按生成时刻规则记账。
+4. 设计并实现随机转移核，严格分离 support 与 probability，再实现参数变化。
+5. 最后才加入检测器基线和变化后适应比较。
