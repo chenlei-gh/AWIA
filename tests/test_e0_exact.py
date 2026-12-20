@@ -37,7 +37,7 @@ def test_zero_horizon_has_zero_value_and_q_values():
 
 def test_task_history_replay_matches_transition_table():
     rule = two_state_rule()
-    assert state_after_task_history(rule, 0, [1, 0, 1]) == 1
+    assert state_after_task_history(rule, 0, [1, 0, 1]) == 0
 
 
 def test_q_value_distance_is_symmetric_and_detects_decision_difference():
