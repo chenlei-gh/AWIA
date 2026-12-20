@@ -105,3 +105,10 @@ def test_manifest_rule_spec_rejects_bool_and_invalid_dimensions():
     ):
         with pytest.raises(ValueError):
             spec.validate()
+
+
+def test_dataset_plan_rejects_mutable_split_containers():
+    p = plan()
+    bad = E0DatasetPlan(list(p.train), p.validation, p.hidden_test_iid, p.hidden_test_ood)
+    with pytest.raises(ValueError):
+        bad.validate()
