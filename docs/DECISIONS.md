@@ -323,3 +323,14 @@
 - 实现：新增 src/awia/e0_abstention.py、tests/test_e0_abstention.py 和 docs/research/34-e0-abstention-scoring-protocol-v1.md。
 - 验证：十项 abstention 专项单元测试通过；没有训练或评估任何模型。
 - 边界：identifiable 标签由任务协议与允许的行动预算决定，必须由评估器独立提供，不得由模型成功与否反推。当前评分器只计算给定记录的指标，尚未自动推导一般环境的可识别性；尚无置信区间、跨种子风险曲线或校准结果。
+
+## D-039 — E0 非平稳机制变化必须分离检测、诊断与适应
+
+- 日期：2026-12-20
+- 决策：将 episode 内变化分为转移结构、转移参数、观测映射和奖励目标四类；每类单独操纵并设置稳定配对控制。变化检测、变化类型识别、变化后适应分别测量，不合并为单一准确率或加权总分。
+- 关键定义：结构变化改变转移支持集；参数变化保持支持集不变、仅改变支持集内转移概率；观测变化只改变观测核；奖励变化只改变奖励/目标核。现有 E0 确定性转移表不能表示转移参数变化，必须先引入随机转移核。
+- 可识别性：evaluator 根据生成器、允许策略集合和行动预算标注 identifiable、non-identifiable 或 underpowered/inconclusive。标签独立于 agent 成败且不得进入 AgentView；不可识别/统计功效不足的任务不得作为漏检失败计分。
+- 指标：检测延迟、稳定组误报率、漏报率、类型混淆矩阵、恢复步数、变化后 regret、旧任务保持、遗忘/干扰成本和完整资源账本。
+- 实现边界：新增 docs/research/35-e0-nonstationary-mechanism-shift-spec-v1.md 作为研究规格。当前环境尚未实现 shift schedule、随机转移核、检测器或适应基线；G0/G1 仍未通过。
+- 文献基础：Page (1954) CUSUM；Adams & MacKay (2007) BOCPD；Bifet & Gavaldà (2007) ADWIN；Gama et al. (2014) concept-drift adaptation survey。各方法依赖不同统计假设，不预设任何一种普遍最优。
+- 证据边界：本决策冻结实验设计原则，不代表代码实现、模型实验或任何候选架构获得支持。
