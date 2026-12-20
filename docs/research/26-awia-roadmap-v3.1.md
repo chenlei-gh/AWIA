@@ -118,3 +118,35 @@ V3.1 不宣称 AGI 已实现，也不预设已知最小规模、唯一正确架�
 ## 9. 版本关系
 
 V3.1 是当前正式研究基准。V2.0 及更早路线图保留为历史决策记录，不覆盖、不删除。V3.1 只确立研究顺序和验证要求，不代表新增机制已经实现或实验阶段已经通过。
+
+
+## 10. Task 01 当前执行路线：有限记忆与决策见证
+
+本节是 V3.1 的 Task 01 执行顺序补充，不替代 S0–S7、P1–P5 或 A/B/C/D 竞争框架。Decision Witness 是有限记忆决策损失的分析工具，不是预设记忆架构，也不是 AGI 的必要条件。
+
+### 10.1 当前阶段与阻塞优先级
+
+**当前阶段：E0 数学 oracle 与 benchmark 可信度建设；G0/G1 未通过；不得开始 AWIA agent 正式训练。** 执行顺序如下：
+
+1. **仓库可测试性修复。** 先确保所有测试文件可被 Python 解析；运行完整 pytest 收集和测试。不能以孤立 harness、手算或旧测试记录替代当前分支的真实测试。
+2. **E0 环境集成验证。** 分别运行 E0 核心、manifest、abstention、shift、exact-analysis 测试，再运行全仓库测试。记录 commit SHA、Python/依赖版本、测试命令、通过/失败数和失败日志。任何失败先修复再扩展。
+3. **Evaluator 安全边界。** 将 agent 可见接口与 evaluator 私有状态分离为窄消息协议；不得向 agent 传递 E0Environment、E0Rule、schedule、seed、evaluator records、belief oracle 或真值标签。进程隔离与权限审计完成前，不得宣称无信息泄漏。
+4. **最小 belief-tree oracle。** 从 2–4 个隐藏状态/规则、2–4 个动作、短有限时域开始。对隐藏规则建立精确 Bayesian belief；把影响未来观测和反馈的状态纳入扩展状态。只有在延迟反馈确实参与后续信息更新时，才把反馈队列纳入 belief state；明确区分 reward generation 与 delivery。
+5. **Bellman 与 oracle 自检。** 用手工可解案例逐项核验概率归一、belief update、奖励时序、动作可行性、terminal condition、折扣回报和 Bellman backward induction；再用穷举/独立实现交叉核验。当前 e0_exact.py 只覆盖确定性、机制已知、全状态可观测、task-action 子问题，不能当作 POMDP oracle。
+6. **Decision Witness 自动识别。** 对同一当前观测下的 belief/隐藏标签，计算最优动作签名与错误动作 Bellman gap。仅当动作签名满足所需单射条件且存在严格正 margin η 时标为 witness；动作并列、margin 不足或不可识别区域标记 null/non-witness，不强行分类。
+7. **有限记忆下界核验。** 分别实现论文定理的完整适用条件与较松 B-bit converse。逐项核对 witness event、条件熵、互信息、折扣因子、事件概率和 controller memory 定义。对具体有限状态控制器穷举或精确评估其 regret；若理论下界高于实际 regret，立即判定适配/实现错误，不得继续报告。
+8. **同预算策略比较。** 比较 witness-guided quantization、uniform belief quantization、sliding-window、FIFO，以及必要的简单递归状态基线。分别匹配并报告跨步 memory bits、更新 FLOPs、检索成本、交互预算；当前观测是每步可用输入，不计入跨步记忆，但跨步缓存、日志和外部检索必须计入。
+9. **扩展环境复杂度。** 仅在上述确定性 belief-tree oracle 通过后，再逐步加入 probe/intervention、随机干预服从率、随机转移核、延迟反馈与非平稳 shift。转移结构变化必须改变 support；转移参数变化必须保持 support 不变而改变其概率。为 stochastic kernel 使用可复现独立 RNG，并设置 no-shift 控制。
+10. **阶段门审计后再训练。** 完成任务可解性/覆盖率、IID/OOD 拆分、不可识别任务 abstention、负对照、进程隔离、资源账本和隐藏测试审计后，才训练 B0、Elman RNN、GRU 等基线。先验证 harness，不提前训练模型。
+
+### 10.2 数学与报告约束
+
+- 主要终点为决策 regret；预测误差、干预预测、迁移 regret、动态 regret 分开报告，不合成任意加权单分数。
+- 分开报告理论 converse 下界 D_converse、当前已知可行策略的性能/上界 D_best-known（明确其构造与适用条件）和实测 D_observed；不把三者写成未经证明的夹逼关系。
+- Decision-witness 下界仅在论文假设与 AWIA 扩展设定均被逐项验证时成立；不外推为未知机制学习、非平稳环境、跨领域通用智能或 AGI 的一般下界。
+- 资源账本包括参数、跨步状态/外部记忆字节、更新和推理 FLOPs、交互、延迟、数据、能耗及工具/人工成本。
+- 多随机种子、隐藏任务族、预注册、效应量/置信区间、负对照和消融是正式比较的前提。
+
+### 10.3 研究决策出口
+
+若 witness-guided 记忆在同预算隐藏任务上稳定优于强基线，才考虑把有效机制作为 A/B/C/D 的可组合候选；若收益仅来自额外容量、计算或任务先验，则不接受其机制优势；若理论下界过松或 witness 稀少，则保留为局部诊断工具或降级，不强行保留为核心路线。任何结果都不得改变 AWIA 的长期 AGI 研究目标。
