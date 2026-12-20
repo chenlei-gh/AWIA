@@ -94,12 +94,16 @@ Current E0 implementation status:
 - Exact-analysis slice: deterministic fully observed finite-horizon V/Q backward induction, task-history replay, Q-value distance, representative-action regret, and local 2ε-bound checker are implemented. This is not yet a POMDP/hidden-rule oracle; its new tests have not been run.
 - Outstanding before G0/G1: solvability/coverage audit, process-level evaluator isolation, a frozen benchmark release process, and integrated/full-suite test execution.
 
+Latest repository validation discovered a blocking syntax error in tests/test_e0.py (an unmatched closing brace at line 135) during pytest collection on PR #3 head bd8498e174079b05b20d27ade1a8d67ffbb83ec7. The offending brace has been removed in the current PR branch; a fresh CI run is required before claiming the suite passes.
+
 Next:
-1. Run the new exact-analysis tests and all E0 tests in the real repository environment; fix any integration defects.
-2. Extend the evaluator oracle to observation/probe/intervention trees and hidden-rule belief states, including delayed-feedback queues.
-3. Construct decision witnesses from optimal-action signatures and Bellman action gaps; compute memory-bit regret lower bounds for hand-solvable cases.
-4. Compare decision-witness-guided quantization with uniform belief quantization and sliding-window memory under matched bits and update FLOPs.
-5. Establish process-level agent/evaluator isolation and full benchmark audit before training B0, Elman RNN, or GRU.
+1. Confirm the syntax repair by rerunning pytest collection and the complete repository suite in GitHub Actions.
+2. Run and record E0 core, manifest, abstention, shift, and exact-analysis test groups; repair integration defects before adding oracle code.
+3. Establish process-level agent/evaluator isolation and audit all object/API paths for hidden-state, rule, schedule, seed, evaluator-record, and oracle leakage.
+4. Build a 2–4-state hidden-rule Bayesian belief-tree oracle with exact reward timing and delayed-feedback information state where applicable.
+5. Verify Bellman values and decision-witness conditions, then validate full and relaxed B-bit regret converses against exact controller regret.
+6. Compare witness-guided quantization, uniform belief quantization, sliding-window, and FIFO under matched cross-step memory bits, update FLOPs, retrieval, and interaction budgets.
+7. Only after G0/G1 and benchmark audits pass, train B0, Elman RNN, and GRU baselines.
 
 No architecture hypothesis has been supported or rejected by these software tests. No AGI, autonomy, personality, or consciousness milestone is claimed.
 
