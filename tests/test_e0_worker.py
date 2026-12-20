@@ -22,6 +22,7 @@ def evaluator_message(episode, sequence, kind, payload):
 def observation_payload():
     return {
         "observation": 1,
+        "request_token": "request-token-0001",
         "probe_result": None,
         "feedback": [],
         "step": 0,
@@ -68,7 +69,7 @@ def test_worker_emits_action_and_accepts_terminal_drain_feedback():
     assert len(output) == 1
     action = decode_line(output[0], direction="agent_to_evaluator")
     assert action["sequence"] == 0
-    assert action["payload"] == {"type": "task", "action": 1}
+    assert action["payload"] == {"type": "task", "action": 1, "request_token": "request-token-0001"}
     assert received_feedback == [feedback_payload()]
 
 
@@ -130,4 +131,4 @@ run_worker(lambda _: {"type": "task", "action": 0})
     messages = completed.stdout.splitlines()
     assert len(messages) == 1
     decoded = decode_line(messages[0], direction="agent_to_evaluator")
-    assert decoded["payload"] == {"type": "task", "action": 0}
+    assert decoded["payload"] == {"type": "task", "action": 0, "request_token": "request-token-0001"}
