@@ -232,3 +232,27 @@ def test_rule_validation_rejects_outputs_outside_declared_domains():
     )
     with pytest.raises(ValueError):
         missing_domain.validate()
+
+
+@pytest.mark.parametrize("changes", [
+    {"transitions": [[0], [1]]},
+    {"transitions": ((0,), [1])},
+    {"observation_map": [0, 1]},
+    {"reward_states": {1}},
+    {"probe_maps": [[0, 1]]},
+    {"intervention_transitions": [[[0], [1]]]},
+    {"probe_output_cardinalities": [2]},
+])
+def test_rule_validation_rejects_mutable_nested_containers(changes):
+    values = {
+        "transitions": ((0,), (1,)),
+        "observation_map": (0, 1),
+        "reward_states": frozenset({1}),
+        "probe_maps": ((0, 1),),
+        "intervention_transitions": (),
+        "n_observation_symbols": 2,
+        "probe_output_cardinalities": (2,),
+    }
+    values.update(changes)
+    with pytest.raises(ValueError):
+        E0Rule(**values).validate()
